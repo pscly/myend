@@ -23,7 +23,10 @@ def up_dns1(yuming1,yuming2, dns_id:int, dns_ip, dns_tokens:dict = {}, dns_type=
     域名对应:{
         'ny1':0,
         'wc1':0,
+        'hy':0,
     }
+    id 可以通过此接口获取
+        https://console.cloud.tencent.com/api/explorer?Product=dnspod&Version=2021-03-23&Action=DescribeRecordList
     """
     if isinstance(dns_id, str):
         if dns_id.isdigit():
