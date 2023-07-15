@@ -88,7 +88,7 @@ class MyMongo1:
     def find_many(self, tiaojian):
         if tiaojian:
             return self.table_user.find(tiaojian)
-        return self.table_user.find()   # 返回所有
+        return self.table_user.find()  # 返回所有
 
     def find_all(self):
         """
