@@ -63,7 +63,7 @@ webhook = ""
 secret = ""
 xiaoding = DingtalkChatbot(webhook, secret=secret)
 
-@bp.route("/", methods=["POST", "GET"])
+@bp.route("", methods=["POST", "GET"])
 def send_message():
     """
     发送消息到钉钉群的接口
@@ -93,6 +93,8 @@ def send_message():
     datas = myfuncs.get_datas(request)
     bt = datas.get('data', {}).get('bt')
     content = datas.get('data', {}).get('content') or datas.get('data', {})
+    if request.json and request.json.get('content'):
+        content = request.json.get('content')
 
     content = f"# {bt}\n\n{content}\n\n---\n\n> {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}"
     
