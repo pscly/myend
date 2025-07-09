@@ -64,6 +64,7 @@ webhook = ""
 secret = ""
 xiaoding = DingtalkChatbot(webhook, secret=secret)
 
+@bp.route("/", methods=["POST", "GET"])
 @bp.route("", methods=["POST", "GET"])
 def send_message():
     """
@@ -91,11 +92,16 @@ def send_message():
     """
 
     
-    datas = myfuncs.get_datas(request)
+    datas = request.get_json(silent=True)    
+    if not datas:
+        datas = myfuncs.get_datas(request)
+
     bt = datas.get('data', {}).get('bt')
     content = datas.get('data', {}).get('content') or datas.get('data', {})
-    if request.json and request.json.get('content'):
-        content = request.json.get('content')
+    
+    # if data is None:
+        # 如果不是JSON，就从 values (form 或 args) 中获取
+        # data = request.values.to_dict()
 
     content = f"# {bt}\n\n{content}\n\n---\n\n> {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}"
     
