@@ -96,8 +96,19 @@ def send_message():
     
     content = f"# {bt}\n\n{content}\n\n---\n\n> {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}"
     
+    access_token_url = "https://qyapi.weixin.qq.com/cgi-bin/gettoken?corpid=&corpsecret="
+    access_token = ''
+    try:
+        res1 = requests.get(access_token_url, timeout=10, proxies=None)
+        access_token = res1.json().get('access_token')
+    except:
+        return jsonify({
+        "message": "发送错误   accesstoken报错", 
+        "消息内容是": content,
+        "返回内容是": "accesstoken报错",
+            }), 201
     
-    url = "https://qyapi.weixin.qq.com/cgi-bin/message/send?access_token="
+    url = f"https://qyapi.weixin.qq.com/cgi-bin/message/send?access_token={access_token}"
 
     jqrid = datas.get('jqrid') or 0
     try:
