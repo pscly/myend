@@ -1,48 +1,55 @@
 {% extends "index.html" %}
-{% block title %}消息推送中心{% endblock %}
+{% block title %}删除推送设备{% endblock %}
 
 {% block content %}
+<section class="msg-panel">
+  <div class="panel-header-row">
+    <div>
+      <p class="page-kicker">Message Center</p>
+      <h1 class="page-title">删除推送设备</h1>
+      <p class="page-subtitle">你好 {{ request|islogin1 }} · {{ all_data['page_'] }}</p>
+    </div>
+    <div class="bento-actions">
+      <a class="btn-ui btn-ui--secondary btn-ui--sm" href="/msg1">设备主页</a>
+      <a class="btn-ui btn-ui--primary btn-ui--sm" href="/msg1/add">添加设备</a>
+    </div>
+  </div>
 
-你好 {{request|islogin1}}
-<br>
-这里是 {{ all_data['page_'] }}
-<h2>{{ all_data['err1'] }}</h2>
-<br>
-<a href="/msg1">设备主页</a>
-<a href="/msg1/add">添加设备</a>
-<a href="/msg1/del">删除设备</a>
-<hr>
+  {% if all_data['err1'] %}
+  <div class="ui-alert ui-alert--info">{{ all_data['err1'] }}</div>
+  {% endif %}
 
-<caption>你的设备</caption>
-<table>
-    <thead>
+  {% if all_data['user_devices'] %}
+  <div class="table-responsive">
+    <table class="table table-hover">
+      <thead>
         <tr>
-            <th>序号</th>
-            <th>别名</th>
-            <th>url</th>
-            <th>时间</th>
+          <th scope="col">序号</th>
+          <th scope="col">别名</th>
+          <th scope="col">URL</th>
+          <th scope="col">时间</th>
         </tr>
-    </thead>
-    <tbody>
+      </thead>
+      <tbody>
         {% for item in all_data['user_devices'] %}
         <tr>
-            <th scope="row">{{loop.index}}</th>
-            <td class="btn btn-light">{{item['device_name']}}</td>
-            <td>{{ item['device_url'] }}</td>
-            <td>{{ item['time2'] }}</td>
+          <th scope="row" class="table-idx">{{ loop.index }}</th>
+          <td><span class="count-pill">{{ item['device_name'] }}</span></td>
+          <td class="text-break">{{ item['device_url'] }}</td>
+          <td class="file-time">{{ item['time2'] }}</td>
         </tr>
         {% endfor %}
-    </tbody>
-</table>
+      </tbody>
+    </table>
+  </div>
+  {% endif %}
 
-<br>
-<form action="" method="post">
-    请输入你要删除的设备，一次一个
-    <div class="form-floating mb-3">
-        <input type="text" class="form-control" id="floatingInput" placeholder="Username" name="name">
-        <label for="floatingInput">设备别名</label>
+  <form class="upload-form" action="" method="post">
+    <div class="field-group">
+      <label class="form-label" for="deleteDeviceName">请输入要删除的设备别名（一次一个）</label>
+      <input type="text" class="form-control" id="deleteDeviceName" name="name" placeholder="输入准确的设备别名" required />
     </div>
-    <button type="submit" class="btn btn-primary">删除</button>
-</form>
-
+    <button type="submit" class="btn-ui btn-ui--danger btn-ui--full">确认删除</button>
+  </form>
+</section>
 {% endblock %}

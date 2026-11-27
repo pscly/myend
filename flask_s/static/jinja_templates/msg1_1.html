@@ -2,36 +2,48 @@
 {% block title %}消息推送中心{% endblock %}
 
 {% block content %}
+<section class="msg-panel">
+  <div class="panel-header-row">
+    <div>
+      <p class="page-kicker">Message Center</p>
+      <h1 class="page-title">消息推送中心</h1>
+      <p class="page-subtitle">你好 {{ request|islogin1 }}，当前位置：{{ all_data['page_'] }}</p>
+    </div>
+    <div class="bento-actions">
+      <a class="btn-ui btn-ui--primary btn-ui--sm" href="./add">添加设备</a>
+      <a class="btn-ui btn-ui--danger btn-ui--sm" href="./del">删除设备</a>
+    </div>
+  </div>
 
-你好 {{request|islogin1}}
-<br>
-这里是 {{ all_data['page_'] }}
-<h2>{{ all_data['err1'] }}</h2>
-<br>
-<a href="./add">添加设备</a>
-<a href="./del">删除设备</a>
-<hr>
-<table class="table table-hover">
-    <caption></caption>
-    <thead>
-        <tr class="table-primary">
-            <th scope="col">序号</th>
-            <th scope="col">名字</th>
-            <th scope="col">url</th>
-            <th scope="col">时间</th>
+  {% if all_data['err1'] %}
+  <div class="ui-alert ui-alert--info">{{ all_data['err1'] }}</div>
+  {% endif %}
+
+  {% if all_data['user_devices'] %}
+  <div class="table-responsive">
+    <table class="table table-hover">
+      <thead>
+        <tr>
+          <th scope="col">序号</th>
+          <th scope="col">设备别名</th>
+          <th scope="col">推送 URL</th>
+          <th scope="col">时间</th>
         </tr>
-    </thead>
-    <tbody>
+      </thead>
+      <tbody>
         {% for item in all_data['user_devices'] %}
         <tr>
-            <th scope="row">{{loop.index}}</th>
-            <td class="btn btn-light">{{item['device_name']}}</td>
-            <td>{{ item['device_url'] }}</td>
-            <td>{{ item['time2'] }}</td>
+          <th scope="row" class="table-idx">{{ loop.index }}</th>
+          <td><span class="count-pill">{{ item['device_name'] }}</span></td>
+          <td class="text-break">{{ item['device_url'] }}</td>
+          <td class="file-time">{{ item['time2'] }}</td>
         </tr>
         {% endfor %}
-    </tbody>
-</table>
-
-
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state">暂未绑定推送设备。</div>
+  {% endif %}
+</section>
 {% endblock %}

@@ -1,16 +1,33 @@
 {% extends "index.html" %}
 {% block title %}注册{% endblock %}
+{% block card_class %}content-card--narrow{% endblock %}
 
 {% block content %}
-<h1>{{ r_txt }}</h1>
-{% if error %}
-<p style="color: red;">{{ error }}</p>
-{% endif %}
-<form method="post">
-    <label>用户名:</label>
-    <input type="text" name="name"><br>
-    <label>密码:</label>
-    <input type="password" name="pwd"><br>
-    <input type="submit" value="注册">
-</form>
+<section class="auth-panel">
+  <div class="auth-head">
+    <p class="page-kicker">Account</p>
+    <h1 class="page-title">{{ r_txt or '注册' }}</h1>
+    <p class="page-subtitle">创建你的 pscly.cn 账号。</p>
+  </div>
+
+  {% if error %}
+  <div class="ui-alert ui-alert--error" role="alert">{{ error }}</div>
+  {% endif %}
+
+  <form class="auth-form" method="post">
+    <div class="field-group">
+      <label class="form-label" for="regUsername">用户名</label>
+      <input type="text" class="form-control" id="regUsername" name="name" placeholder="请输入用户名" required />
+    </div>
+    <div class="field-group">
+      <label class="form-label" for="regPassword">密码</label>
+      <input type="password" class="form-control" id="regPassword" name="pwd" placeholder="请输入密码" required />
+    </div>
+    <button type="submit" class="btn btn-primary upload-submit">注册</button>
+  </form>
+
+  <div class="auth-switch">
+    已有账号？<a href="/login">返回登录</a>
+  </div>
+</section>
 {% endblock %}
