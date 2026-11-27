@@ -48,6 +48,9 @@
             <li>
               <a class="nav-pill {% if request.path == '/' %}is-active{% endif %}" href="/" {% if request.path == '/' %}aria-current="page"{% endif %}>主页</a>
             </li>
+            <li>
+              <a class="nav-pill {% if ['/notes', request.path]|in_str or request.path in ['/bj1.html', '/4.快速排序.html'] %}is-active{% endif %}" href="/notes">笔记</a>
+            </li>
             {% if current_user_name %}
             <li>
               <a class="nav-pill {% if ['/files', request.path]|in_str and not ['/files2', request.path]|in_str %}is-active{% endif %}" href="/files">文件盘</a>
@@ -139,6 +142,9 @@
         <ul class="mobile-nav-list">
           <li>
             <a class="mobile-nav-link {% if request.path == '/' %}is-active{% endif %}" href="/">主页</a>
+          </li>
+          <li>
+            <a class="mobile-nav-link {% if ['/notes', request.path]|in_str or request.path in ['/bj1.html', '/4.快速排序.html'] %}is-active{% endif %}" href="/notes">技术笔记</a>
           </li>
           {% if current_user_name %}
           <li>

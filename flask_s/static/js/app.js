@@ -262,4 +262,124 @@
       }
     });
   }
+
+  // 10. Notes Category & Search Filtering (Homepage & /notes)
+  const notesGrid = document.querySelector("[data-notes-grid]");
+  if (notesGrid) {
+    const cards = Array.from(notesGrid.querySelectorAll("[data-note-card]"));
+    const filterButtons = Array.from(document.querySelectorAll("[data-note-filter]"));
+    const searchInput = document.getElementById("noteSearchInput");
+    const countEl = document.getElementById("notesVisibleCount");
+    const emptyEl = document.getElementById("notesEmptyState");
+    let activeCategory = "all";
+
+    function applyNotesFilter() {
+      const q = searchInput ? searchInput.value.trim().toLowerCase() : "";
+      let visible = 0;
+      cards.forEach(function (card) {
+        const cat = card.getAttribute("data-category") || "";
+        const text = card.getAttribute("data-search") || "";
+        const matchCat = activeCategory === "all" || cat === activeCategory;
+        const matchQuery = !q || text.includes(q);
+        const show = matchCat && matchQuery;
+        card.style.display = show ? "" : "none";
+        if (show) visible += 1;
+      });
+      if (countEl) {
+        countEl.textContent = "共 " + visible + " 篇";
+      }
+      if (emptyEl) {
+        emptyEl.hidden = visible > 0;
+      }
+    }
+
+    filterButtons.forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        activeCategory = btn.getAttribute("data-note-filter") || "all";
+        filterButtons.forEach(function (other) {
+          const isCurrent = other === btn;
+          other.classList.toggle("is-active", isCurrent);
+          other.setAttribute("aria-selected", String(isCurrent));
+        });
+        applyNotesFilter();
+      });
+    });
+
+    if (searchInput) {
+      searchInput.addEventListener("input", applyNotesFilter);
+    }
+  }
+
+  // 11. Note Reader: Reading Progress Bar, TOC Active Spy & Code Copy
+  const progressBar = document.getElementById("readingProgressBar");
+  const articleProse = document.getElementById("articleProse");
+  if (progressBar && articleProse) {
+    function updateReadingProgress() {
+      const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+      const ratio = docHeight > 0 ? Math.min(1, Math.max(0, window.scrollY / docHeight)) : 0;
+      progressBar.style.width = (ratio * 100).toFixed(1) + "%";
+    }
+    window.addEventListener("scroll", updateReadingProgress, { passive: true });
+    updateReadingProgress();
+  }
+
+  const tocLinks = Array.from(document.querySelectorAll("[data-toc-id]"));
+  if (tocLinks.length > 0 && "IntersectionObserver" in window) {
+    const headings = tocLinks
+      .map(function (link) {
+        return document.getElementById(link.getAttribute("data-toc-id") || "");
+      })
+      .filter(Boolean);
+
+    function setActiveToc(id) {
+      tocLinks.forEach(function (link) {
+        link.classList.toggle("is-active", link.getAttribute("data-toc-id") === id);
+      });
+    }
+
+    if (headings.length > 0) {
+      setActiveToc(headings[0].id);
+      const observer = new IntersectionObserver(
+        function (entries) {
+          entries.forEach(function (entry) {
+            if (entry.isIntersecting) {
+              setActiveToc(entry.target.id);
+            }
+          });
+        },
+        { rootMargin: "-90px 0px -65% 0px", threshold: 0 }
+      );
+      headings.forEach(function (h) {
+        observer.observe(h);
+      });
+    }
+  }
+
+  const backToTopLink = document.getElementById("backToTopLink");
+  if (backToTopLink) {
+    backToTopLink.addEventListener("click", function (e) {
+      e.preventDefault();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+  }
+
+  document.querySelectorAll("[data-copy-code]").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      const block = btn.closest(".code-block");
+      const codeEl = block ? block.querySelector("pre code") : null;
+      if (!codeEl) return;
+      const text = codeEl.textContent || "";
+      const finish = function () {
+        btn.textContent = "已复制";
+        setTimeout(function () {
+          btn.textContent = "复制代码";
+        }, 1500);
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(finish).catch(finish);
+      } else {
+        finish();
+      }
+    });
+  });
 })();

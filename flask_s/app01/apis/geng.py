@@ -26,6 +26,12 @@ from utils.login1 import (
     get_one_user,
     save_one_user,
 )
+from app01.notes_data import (
+    LEGACY_NOTE_MAP,
+    NOTES_CATEGORIES,
+    get_all_notes,
+    get_note_with_neighbors,
+)
 
 service_name = "/"
 bp = Blueprint(service_name, __name__)
@@ -41,9 +47,33 @@ def index():
         yyid=random.choice(yyids),
         imgid=str(random.randint(1, 18)),
         beian=os.y.data2.BEIAN,
+        notes=get_all_notes(),
+        categories=NOTES_CATEGORIES,
     )
-    # return render_template('down.html', files=files, imgid=str(random.randint(1, 18)))
-    # return render_template('down.html', datas={"files": files, "imgid": random.randint(1, 18)})
+
+
+@bp.route("/notes", methods=["GET"])
+@bp.route("/notes/", methods=["GET"])
+def notes_index():
+    return render_template(
+        "notes_list.html",
+        notes=get_all_notes(),
+        categories=NOTES_CATEGORIES,
+    )
+
+
+@bp.route("/notes/<string:slug>", methods=["GET"])
+def note_detail(slug):
+    note, prev_note, next_note = get_note_with_neighbors(slug)
+    if not note:
+        return render_template("404.html", msg="未找到对应的学习笔记"), 404
+    return render_template(
+        "note_detail.html",
+        note=note,
+        prev_note=prev_note,
+        next_note=next_note,
+        all_notes=get_all_notes(),
+    )
 
 
 @bp.route("/robot.txt", methods=["GET"])
@@ -71,6 +101,9 @@ def geng(filename):
     """
     todo: 上传文件处最好可以选择可以上传到此文件夹下 static/geng
     """
+    mapped_slug = LEGACY_NOTE_MAP.get(filename)
+    if mapped_slug:
+        return note_detail(mapped_slug)
     return send_from_directory(os.path.join(os.y.static_folder, "geng"), filename)
 
 

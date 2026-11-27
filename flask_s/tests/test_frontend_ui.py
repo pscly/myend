@@ -3,6 +3,7 @@ import unittest
 from unittest.mock import patch
 
 from app import app
+from app01.notes_data import get_all_notes
 
 
 class FrontendRedesignTest(unittest.TestCase):
@@ -18,12 +19,46 @@ class FrontendRedesignTest(unittest.TestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertIn("hero-banner", html)
-        self.assertIn("./bj1.html", html)
-        self.assertIn("./4.快速排序.html", html)
+        self.assertIn("/notes/big-o", html)
+        self.assertIn("/notes/quicksort", html)
         self.assertIn("./md", html)
         self.assertIn('id="mobileNavToggle"', html)
+        self.assertIn('data-note-filter="algorithm"', html)
         self.assertNotIn("no_ica", html)
         self.assertNotIn('class="content-card ', html)
+
+    def test_notes_catalog_and_all_note_detail_pages_render(self):
+        catalog = self.client.get("/notes")
+        self.assertEqual(catalog.status_code, 200)
+        catalog_html = catalog.data.decode("utf-8")
+        self.assertIn("技术笔记专栏", catalog_html)
+
+        notes = get_all_notes()
+        self.assertGreaterEqual(len(notes), 8)
+        for note in notes:
+            self.assertIn(f'/notes/{note["slug"]}', catalog_html)
+            resp = self.client.get(f'/notes/{note["slug"]}')
+            self.assertEqual(resp.status_code, 200)
+            body = resp.data.decode("utf-8")
+            self.assertIn(note["title"], body)
+            self.assertIn('id="articleToc"', body)
+            self.assertIn('id="readingProgressBar"', body)
+
+    def test_legacy_note_urls_render_upgraded_reader(self):
+        for path, expected in (
+            ("/bj1.html", "大O表示法"),
+            ("/4.快速排序.html", "快速排序"),
+        ):
+            resp = self.client.get(path)
+            self.assertEqual(resp.status_code, 200)
+            html = resp.data.decode("utf-8")
+            self.assertIn(expected, html)
+            self.assertIn("reader-layout", html)
+
+    def test_unknown_note_returns_404_page(self):
+        resp = self.client.get("/notes/non-existent-slug")
+        self.assertEqual(resp.status_code, 404)
+        self.assertIn("未找到对应的学习笔记", resp.data.decode("utf-8"))
 
     def test_login_and_register_pages_render_cleanly_with_beian(self):
         old_beian = os.y.data2.get("BEIAN")
