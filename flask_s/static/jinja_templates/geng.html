@@ -1,64 +1,40 @@
 {% extends "index.html" %}
 {% block title %}程序笔记分享{% endblock %}
+{% block body_class %}has-hero{% endblock %}
 
 {% block main %}
-<div class="home-stack">
-  <!-- Editorial Hero Banner -->
-  <section class="hero-banner" aria-label="站点概览">
-    <div class="hero-bg-layer" id="heroBgLayer" style="background-image: url('/static/images/1 (15).webp');"></div>
-    <div class="hero-scrim" aria-hidden="true"></div>
+<!-- First Screen: Full-Bleed Serene Scenery Cover -->
+<section class="hero-banner" aria-label="首页风景封面">
+  <div class="hero-bg-layer" id="heroBgLayer" style="background-image: url('/static/images/1 (2).webp');"></div>
+  <div class="hero-veil" aria-hidden="true"></div>
+  <div class="hero-dissolve" aria-hidden="true"></div>
 
-    <div class="hero-inner">
-      <div class="hero-copy">
-        <div class="hero-badge">
-          <span class="hero-badge-dot" aria-hidden="true"></span>
-          <span>个人学习记录站 · PSCLY.CN</span>
-        </div>
-        <h1 class="hero-title">程序笔记分享</h1>
-        <p class="hero-desc">
-          系统整理算法复杂度、数据结构、图论与 Python / Linux / Docker 工程实战笔记。一个轻盈、安静、纯粹的个人技术知识库与小工具空间。
-        </p>
-        <div class="hero-actions">
-          <a class="btn-hero-primary" href="#notes">
-            <span>浏览 {{ notes|length }} 篇精选笔记</span>
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <line x1="5" y1="12" x2="19" y2="12"></line>
-              <polyline points="12 5 19 12 12 19"></polyline>
-            </svg>
-          </a>
-          <a class="btn-hero-glass" href="/notes">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
-              <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
-            </svg>
-            <span>完整笔记专栏</span>
-          </a>
-        </div>
-      </div>
+  <div class="hero-center">
+    <p class="hero-greeting" id="heroGreeting">慢慢写代码，偶尔记点笔记</p>
+    <h1 class="hero-title">程序笔记分享</h1>
+    <p class="hero-whisper">把学过的算法、踩过的坑和安静的午后，都留在这里。</p>
+  </div>
 
-      <button type="button" class="artwork-switch-btn" id="heroArtworkBtn" title="切换首页插画壁纸">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <rect x="3" y="3" width="18" height="18" rx="3"></rect>
-          <circle cx="8.5" cy="8.5" r="1.5"></circle>
-          <polyline points="21 15 16 10 5 21"></polyline>
-        </svg>
-        <span>换张壁纸</span>
-        <span id="heroArtworkIdx">1/10</span>
-      </button>
-    </div>
-  </section>
+  <div class="hero-bottom-bar">
+    <a class="hero-scroll-cue" href="#notes">
+      <span>向下翻阅笔记</span>
+      <span class="scroll-line" aria-hidden="true"></span>
+    </a>
 
-  <!-- Filterable Technical Study Notes Gallery -->
-  <section id="notes" aria-labelledby="notes-heading">
-    <div class="section-head">
-      <div>
-        <p class="section-kicker">Study Notes</p>
-        <h2 class="section-title" id="notes-heading">算法与工程笔记</h2>
-      </div>
-      <a class="section-link" href="/notes">
-        <span>查看全部专栏 ({{ notes|length }})</span>
-        <span aria-hidden="true">→</span>
-      </a>
+    <button type="button" class="scenery-switcher" id="heroArtworkBtn" title="换一幅首页风景">
+      <span id="heroSceneryName">富士山晨湖</span>
+      <span class="scenery-sep" aria-hidden="true">·</span>
+      <span>换一幅</span>
+    </button>
+  </div>
+</section>
+
+<!-- Below the Dissolve: Warm Paper Editorial Notes Journal -->
+<section class="journal-stage" id="notes" aria-labelledby="notes-heading">
+  <div class="journal-container">
+    <div class="journal-intro">
+      <h2 class="journal-heading" id="notes-heading">近来记下的笔记</h2>
+      <a class="journal-all-link" href="/notes">全部专栏目录 →</a>
     </div>
 
     <div class="filter-bar">
@@ -75,131 +51,52 @@
         </button>
         {% endfor %}
       </div>
-      <span class="section-meta" id="notesVisibleCount">共 {{ notes|length }} 篇</span>
+      <span class="section-meta" id="notesVisibleCount">{{ notes|length }} 篇</span>
     </div>
 
-    <div class="notes-grid" data-notes-grid>
+    <div class="journal-list" data-notes-grid>
       {% for note in notes %}
       <a
-        class="note-card"
+        class="journal-row"
         href="/notes/{{ note.slug }}"
         data-note-card
         data-category="{{ note.category }}"
         data-search="{{ (note.title ~ ' ' ~ note.summary ~ ' ' ~ note.category_label ~ ' ' ~ note.tag)|lower }}"
       >
-        <div>
-          <div class="note-card-top">
-            <span class="note-chip note-chip--{{ note.chip_variant }}">笔记 {{ note.number }} · {{ note.category_label }}</span>
-            <span class="note-mono">{{ note.tag }}</span>
-          </div>
-          <h3 class="note-title">{{ note.short_title }}</h3>
-          <p class="note-summary">{{ note.summary }}</p>
+        <span class="journal-num">{{ note.number }}</span>
+        <div class="journal-body">
+          <h3 class="journal-title">{{ note.title }}</h3>
+          <p class="journal-excerpt">{{ note.summary }}</p>
         </div>
-        <div class="note-footer">
-          <span class="note-read-meta">阅读笔记 · {{ note.read_time }}</span>
-          <span class="note-arrow" aria-hidden="true">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-              <line x1="5" y1="12" x2="19" y2="12"></line>
-              <polyline points="12 5 19 12 12 19"></polyline>
-            </svg>
-          </span>
+        <div class="journal-meta">
+          <span class="journal-cat">{{ note.category_label }}</span>
+          <span>{{ note.read_time }}</span>
         </div>
       </a>
       {% endfor %}
     </div>
-  </section>
 
-  <!-- Interactive Utility & Workspace Row -->
-  <section aria-labelledby="tools-heading">
-    <div class="section-head">
-      <div>
-        <p class="section-kicker">Utilities &amp; Space</p>
-        <h2 class="section-title" id="tools-heading">实时状态与工作空间</h2>
+    <div class="quiet-colophon">
+      <div class="colophon-time">
+        <span>此刻服务端时间 <code id="serverTimeVal">读取中…</code></span>
+        <span>IP <code id="serverIpVal">--</code></span>
+        <button type="button" class="text-action-btn" id="fetchServerTimeBtn">刷新</button>
+        <a href="./md">/md</a>
       </div>
+
+      {% set user_name = request|islogin1 %}
+      {% if user_name %}
+      <div class="colophon-links">
+        <a href="/files2/">私密盘</a>
+        <a href="/files">文件盘</a>
+        <a href="/files2/up">上传</a>
+      </div>
+      {% else %}
+      <div class="colophon-links">
+        <a href="/notes">共 {{ notes|length }} 篇笔记</a>
+      </div>
+      {% endif %}
     </div>
-
-    <div class="bento-grid">
-      <div class="bento-card">
-        <div>
-          <div class="bento-head">
-            <span class="bento-label">
-              <span class="bento-icon" aria-hidden="true">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <circle cx="12" cy="12" r="10"></circle>
-                  <polyline points="12 6 12 12 16 14"></polyline>
-                </svg>
-              </span>
-              <span>实时时间与服务端快照</span>
-            </span>
-            <button type="button" class="btn-ui btn-ui--secondary btn-ui--sm" id="fetchServerTimeBtn">刷新同步</button>
-          </div>
-          <div class="mt-3">
-            <div class="clock-display" id="liveClockTime">--:--:--</div>
-            <div class="clock-date" id="liveClockDate">本地实时时钟</div>
-          </div>
-        </div>
-
-        <div class="server-meta-box">
-          <span>服务端时间：<code id="serverTimeVal">读取中…</code></span>
-          <span>访问 IP：<code id="serverIpVal">--</code></span>
-        </div>
-
-        <div class="bento-actions">
-          <a class="btn-ui btn-ui--secondary btn-ui--sm" href="./md">查看原始 /md JSON</a>
-        </div>
-      </div>
-
-      <div class="bento-card">
-        {% set user_name = request|islogin1 %}
-        {% if user_name %}
-        <div>
-          <div class="bento-head">
-            <span class="bento-label">
-              <span class="bento-icon" aria-hidden="true">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>
-                </svg>
-              </span>
-              <span>我的个人空间</span>
-            </span>
-            <span class="count-pill">已登录 · {{ user_name }}</span>
-          </div>
-          <p class="page-subtitle">
-            快速进入你的文件盘与私密上传通道，当前登录态自动免密访问私密文件盘。
-          </p>
-        </div>
-
-        <div class="workspace-pill-grid">
-          <a class="btn-ui btn-ui--primary btn-ui--sm" href="/files2/">私密文件盘</a>
-          <a class="btn-ui btn-ui--secondary btn-ui--sm" href="/files">公共文件盘</a>
-          <a class="btn-ui btn-ui--secondary btn-ui--sm" href="/files2/up">快速上传</a>
-        </div>
-        {% else %}
-        <div>
-          <div class="bento-head">
-            <span class="bento-label">
-              <span class="bento-icon" aria-hidden="true">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
-                  <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
-                </svg>
-              </span>
-              <span>个人工作空间</span>
-            </span>
-            <span class="count-pill">访客浏览模式</span>
-          </div>
-          <p class="page-subtitle">
-            公开区域展示精选算法与工程学习笔记及基础工具。登录后可使用个人文件传输与管理功能。
-          </p>
-        </div>
-
-        <div class="bento-actions">
-          <a class="btn-ui btn-ui--primary btn-ui--sm" href="/login">登录工作空间</a>
-          <a class="btn-ui btn-ui--secondary btn-ui--sm" href="/reg">邀请码注册</a>
-        </div>
-        {% endif %}
-      </div>
-    </div>
-  </section>
-</div>
+  </div>
+</section>
 {% endblock %}

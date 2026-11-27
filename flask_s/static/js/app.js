@@ -3,29 +3,37 @@
 
   // 1. Theme Toggle (Light / Dark)
   const root = document.documentElement;
-  const themeButtons = document.querySelectorAll("[data-theme-toggle]");
-
-  function applyTheme(theme) {
-    root.setAttribute("data-theme", theme);
-    try {
-      localStorage.setItem("pscly-theme", theme);
-    } catch (_) {}
-  }
-
-  themeButtons.forEach(function (btn) {
+  document.querySelectorAll("[data-theme-toggle]").forEach(function (btn) {
     btn.addEventListener("click", function () {
       const current = root.getAttribute("data-theme") === "dark" ? "dark" : "light";
-      applyTheme(current === "dark" ? "light" : "dark");
+      const next = current === "dark" ? "light" : "dark";
+      root.setAttribute("data-theme", next);
+      try {
+        localStorage.setItem("pscly-theme", next);
+      } catch (_) {}
     });
   });
 
-  // 2. Mobile Navigation Drawer
+  // 2. Transparent -> Warm Paper Header on Home Cover Scroll
+  if (document.body.classList.contains("has-hero")) {
+    function syncHeaderScroll() {
+      const threshold = Math.min(260, window.innerHeight * 0.34);
+      document.body.classList.toggle("is-scrolled", window.scrollY > threshold);
+    }
+    window.addEventListener("scroll", syncHeaderScroll, { passive: true });
+    syncHeaderScroll();
+  }
+
+  // 3. Mobile Navigation Drawer
   const mobileToggle = document.getElementById("mobileNavToggle");
   const mobileDrawer = document.getElementById("mobileNavDrawer");
   if (mobileToggle && mobileDrawer) {
     mobileToggle.addEventListener("click", function () {
       const isOpen = mobileDrawer.classList.toggle("is-open");
       mobileToggle.setAttribute("aria-expanded", String(isOpen));
+      if (isOpen && document.body.classList.contains("has-hero")) {
+        document.body.classList.add("is-scrolled");
+      }
     });
 
     document.addEventListener("keydown", function (e) {
@@ -36,7 +44,7 @@
     });
   }
 
-  // 3. User Popover Menu
+  // 4. User Popover Menu
   const userMenu = document.querySelector("[data-user-menu]");
   if (userMenu) {
     const trigger = userMenu.querySelector("[data-user-trigger]");
@@ -61,7 +69,7 @@
     });
   }
 
-  // 4. Copy Buttons (e.g. yy code)
+  // 5. Copy Text Buttons (yy code)
   document.querySelectorAll("[data-copy-text]").forEach(function (btn) {
     btn.addEventListener("click", function () {
       const value = btn.getAttribute("data-copy-text") || "";
@@ -81,7 +89,7 @@
     });
   });
 
-  // 5. Password Visibility Toggle
+  // 6. Password Visibility Toggle
   document.querySelectorAll("[data-toggle-password]").forEach(function (btn) {
     btn.addEventListener("click", function () {
       const targetId = btn.getAttribute("data-toggle-password");
@@ -93,90 +101,92 @@
     });
   });
 
-  // 6. Homepage Artwork Switcher (uses curated local webp gallery)
+  // 7. Curated Serene Scenery Cover Switcher
   const heroBg = document.getElementById("heroBgLayer");
-  const artworkBtn = document.getElementById("heroArtworkBtn");
-  const artworkIndexEl = document.getElementById("heroArtworkIdx");
-  if (heroBg && artworkBtn) {
-    const gallery = [
-      "/static/images/1 (15).webp",
-      "/static/images/1 (16).webp",
-      "/static/images/1 (12).webp",
-      "/static/images/1 (8).webp",
-      "/static/images/1 (3).webp",
-      "/static/images/1 (11).webp",
-      "/static/images/1 (6).webp",
-      "/static/images/1 (14).webp",
-      "/static/images/1 (1).webp",
-      "/static/images/1 (9).webp"
+  const sceneryBtn = document.getElementById("heroArtworkBtn");
+  const sceneryNameEl = document.getElementById("heroSceneryName");
+  if (heroBg && sceneryBtn) {
+    const sceneries = [
+      { url: "/static/images/1 (2).webp", name: "富士山晨湖" },
+      { url: "/static/images/1 (12).webp", name: "托斯卡纳日落" },
+      { url: "/static/images/1 (8).webp", name: "林间微光" },
+      { url: "/static/images/1 (14).webp", name: "桂林星空" },
+      { url: "/static/images/1 (16).webp", name: "翡翠河谷" },
+      { url: "/static/images/1 (3).webp", name: "暮色松林" },
+      { url: "/static/images/1 (1).webp", name: "雾海金门" },
+      { url: "/static/images/1 (11).webp", name: "雪山云帽" },
+      { url: "/static/images/1 (15).webp", name: "午后花房" }
     ];
 
     let idx = 0;
     try {
-      const saved = parseInt(localStorage.getItem("pscly-hero-art") || "0", 10);
-      if (!Number.isNaN(saved) && saved >= 0 && saved < gallery.length) {
+      const saved = parseInt(localStorage.getItem("pscly-scenery-v2") || "0", 10);
+      if (!Number.isNaN(saved) && saved >= 0 && saved < sceneries.length) {
         idx = saved;
       }
     } catch (_) {}
 
-    function renderArtwork(newIdx, animate) {
-      const url = gallery[newIdx];
+    function renderScenery(newIdx, animate) {
+      const item = sceneries[newIdx];
       if (animate) {
         const img = new Image();
         img.onload = function () {
           heroBg.style.opacity = "0.25";
           setTimeout(function () {
-            heroBg.style.backgroundImage = 'url("' + url + '")';
+            heroBg.style.backgroundImage = 'url("' + item.url + '")';
             heroBg.style.opacity = "1";
+            if (sceneryNameEl) {
+              sceneryNameEl.textContent = item.name;
+            }
           }, 160);
         };
-        img.src = url;
+        img.src = item.url;
       } else {
-        heroBg.style.backgroundImage = 'url("' + url + '")';
-      }
-      if (artworkIndexEl) {
-        artworkIndexEl.textContent = (newIdx + 1) + "/" + gallery.length;
+        heroBg.style.backgroundImage = 'url("' + item.url + '")';
+        if (sceneryNameEl) {
+          sceneryNameEl.textContent = item.name;
+        }
       }
     }
 
-    renderArtwork(idx, false);
+    renderScenery(idx, false);
 
-    artworkBtn.addEventListener("click", function () {
-      idx = (idx + 1) % gallery.length;
+    sceneryBtn.addEventListener("click", function () {
+      idx = (idx + 1) % sceneries.length;
       try {
-        localStorage.setItem("pscly-hero-art", String(idx));
+        localStorage.setItem("pscly-scenery-v2", String(idx));
       } catch (_) {}
-      renderArtwork(idx, true);
+      renderScenery(idx, true);
     });
   }
 
-  // 7. Homepage Live Clock & Server Time (/md) Snapshot
-  const clockTimeEl = document.getElementById("liveClockTime");
-  const clockDateEl = document.getElementById("liveClockDate");
-  if (clockTimeEl) {
-    const weekdays = ["周日", "周一", "周二", "周三", "周四", "周五", "周六"];
+  // 8. Calm Time-of-Day Greeting on Home Cover
+  const greetingEl = document.getElementById("heroGreeting");
+  if (greetingEl) {
     function pad(n) {
       return n < 10 ? "0" + n : String(n);
     }
-    function tick() {
+    function updateGreeting() {
       const now = new Date();
-      clockTimeEl.textContent =
-        pad(now.getHours()) + ":" + pad(now.getMinutes()) + ":" + pad(now.getSeconds());
-      if (clockDateEl) {
-        clockDateEl.textContent =
-          now.getFullYear() + "年" + (now.getMonth() + 1) + "月" + now.getDate() + "日 · " + weekdays[now.getDay()];
-      }
+      const h = now.getHours();
+      let label = "夜深了，慢慢看";
+      if (h >= 5 && h < 11) label = "早安，新的一天";
+      else if (h >= 11 && h < 14) label = "午安，歇一会";
+      else if (h >= 14 && h < 18) label = "午后好，慢慢写点代码";
+      else if (h >= 18 && h < 22) label = "傍晚好，欢迎来坐坐";
+      greetingEl.textContent = pad(h) + ":" + pad(now.getMinutes()) + " · " + label;
     }
-    tick();
-    setInterval(tick, 1000);
+    updateGreeting();
+    setInterval(updateGreeting, 30000);
   }
 
+  // 9. Quiet Server Time (/md) Colophon Snapshot
   const fetchServerBtn = document.getElementById("fetchServerTimeBtn");
   const serverTimeVal = document.getElementById("serverTimeVal");
   const serverIpVal = document.getElementById("serverIpVal");
-  if (fetchServerBtn && serverTimeVal) {
+  if (serverTimeVal) {
     function loadServerSnapshot() {
-      fetchServerBtn.disabled = true;
+      if (fetchServerBtn) fetchServerBtn.disabled = true;
       fetch("/md", { headers: { Accept: "application/json" } })
         .then(function (r) {
           if (!r.ok) throw new Error("HTTP " + r.status);
@@ -189,17 +199,19 @@
           }
         })
         .catch(function () {
-          serverTimeVal.textContent = "获取失败";
+          serverTimeVal.textContent = "暂时不可用";
         })
         .finally(function () {
-          fetchServerBtn.disabled = false;
+          if (fetchServerBtn) fetchServerBtn.disabled = false;
         });
     }
-    fetchServerBtn.addEventListener("click", loadServerSnapshot);
+    if (fetchServerBtn) {
+      fetchServerBtn.addEventListener("click", loadServerSnapshot);
+    }
     loadServerSnapshot();
   }
 
-  // 8. File List Instant Filter (down.html)
+  // 10. File List Instant Filter (down.html)
   const fileSearchInput = document.getElementById("fileSearchInput");
   const fileTableBody = document.getElementById("fileTableBody");
   const fileCountBadge = document.getElementById("fileCountBadge");
@@ -221,7 +233,7 @@
     });
   }
 
-  // 9. Upload Dropzone Enhancement (up_file.html)
+  // 11. Upload Dropzone Enhancement (up_file.html)
   const dropzone = document.getElementById("uploadDropzone");
   const fileInput = document.getElementById("uploadFile");
   const filePicked = document.getElementById("uploadFilePicked");
@@ -263,7 +275,7 @@
     });
   }
 
-  // 10. Notes Category & Search Filtering (Homepage & /notes)
+  // 12. Notes Category & Search Filtering (Homepage & /notes)
   const notesGrid = document.querySelector("[data-notes-grid]");
   if (notesGrid) {
     const cards = Array.from(notesGrid.querySelectorAll("[data-note-card]"));
@@ -286,7 +298,7 @@
         if (show) visible += 1;
       });
       if (countEl) {
-        countEl.textContent = "共 " + visible + " 篇";
+        countEl.textContent = visible + " 篇";
       }
       if (emptyEl) {
         emptyEl.hidden = visible > 0;
@@ -310,7 +322,7 @@
     }
   }
 
-  // 11. Note Reader: Reading Progress Bar, TOC Active Spy & Code Copy
+  // 13. Note Reader: Reading Progress Bar, TOC Active Spy & Code Copy
   const progressBar = document.getElementById("readingProgressBar");
   const articleProse = document.getElementById("articleProse");
   if (progressBar && articleProse) {
@@ -347,7 +359,7 @@
             }
           });
         },
-        { rootMargin: "-90px 0px -65% 0px", threshold: 0 }
+        { rootMargin: "-84px 0px -65% 0px", threshold: 0 }
       );
       headings.forEach(function (h) {
         observer.observe(h);
