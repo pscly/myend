@@ -1,7 +1,18 @@
+{% extends "index.html" %}
+{% block title %}支付成功{% endblock %}
+{% block card_class %}content-card--centered{% endblock %}
 
-{{time1}}
-
-<hr>
-
-恭喜，订单{{ order_id }}支付成功！
-
+{% block content %}
+<div class="status-illustration status-illustration--success" aria-hidden="true">
+  <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+    <polyline points="20 6 9 17 4 12"></polyline>
+  </svg>
+</div>
+<p class="page-kicker">Payment Confirmed</p>
+<h1 class="page-title">支付成功</h1>
+<p class="page-subtitle">恭喜，订单 <strong>{{ order_id }}</strong> 支付成功！</p>
+<p class="file-time mt-2">{{ time1 }}</p>
+<div class="status-actions">
+  <a href="/" class="btn-ui btn-ui--primary">返回主页</a>
+</div>
+{% endblock %}

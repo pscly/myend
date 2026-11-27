@@ -1,138 +1,193 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="zh-CN">
 
 <head>
   <meta charset="UTF-8" />
   <meta http-equiv="X-UA-Compatible" content="IE=edge" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>{% block title %}{% endblock %}</title>
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/bootstrap5.3.0.min.css')}}" />
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css')}}" />
-  <meta name="baidu_union_verify" content="d4f492925bc3f3ee46df80885be178c9">
+  <title>{% block title %}程序笔记分享{% endblock %} · pscly.cn</title>
+  <meta name="description" content="pscly.cn 个人程序笔记分享与轻量工具空间，记录算法推导与开发实践。" />
+  <meta name="baidu_union_verify" content="d4f492925bc3f3ee46df80885be178c9" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%232563eb'/%3E%3Cstop offset='100%25' stop-color='%234f46e5'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='32' height='32' rx='9' fill='url(%23g)'/%3E%3Cpath d='M10 11l-4 5 4 5M22 11l4 5-4 5M18 9l-4 14' stroke='%23fff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3C/svg%3E" />
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem("pscly-theme");
+        var preferDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+        if (saved === "dark" || (!saved && preferDark)) {
+          document.documentElement.setAttribute("data-theme", "dark");
+        }
+      } catch (_) {}
+    })();
+  </script>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/bootstrap5.3.0.min.css') }}" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}" />
   {% block head %}{% endblock %}
 </head>
 
 <body>
-  <header class="navbar navbar-expand-lg bd-navbar sticky-top">
-    <nav class="container-xxl bd-gutter flex-wrap flex-lg-nowrap" aria-label="主导航" _mstaria-label="260078" _msthash="3">
-      <div class="offcanvas-lg offcanvas-end flex-grow-1" tabindex="-1" id="bdNavbar"
-        aria-labelledby="bdNavbarOffcanvasLabel" data-bs-scroll="true">
-        <div class="offcanvas-header px-4 pb-0" _msthidden="2">
-          <h5 class="offcanvas-title text-white" id="bdNavbarOffcanvasLabel" _msttexthash="138918" _msthidden="1"
-            _msthash="11">Bootstrap</h5>
-          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="offcanvas" aria-label="Close"
-            data-bs-target="#bdNavbar" _msthidden="A" _mstaria-label="59709" _msthash="12"></button>
-        </div>
+  {% set current_user_name = request|islogin1 %}
+  <header class="site-header">
+    <div class="site-container">
+      <nav class="nav-shell" aria-label="主导航">
+        <a class="site-brand" href="/">
+          <span class="brand-mark" aria-hidden="true">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="16 18 22 12 16 6"></polyline>
+              <polyline points="8 6 2 12 8 18"></polyline>
+            </svg>
+          </span>
+          <span class="brand-text">
+            <span class="brand-name">pscly.cn</span>
+            <span class="brand-tag">程序笔记分享</span>
+          </span>
+        </a>
 
-        <div class="offcanvas-body p-4 pt-0 p-lg-0">
-          <hr class="d-lg-none text-white-50">
-          <ul class="nav nav-tabs">
-            <li class="nav-item">
-              <!-- 如果路由地址是geng -->
-              {% if request.path == '/' %}
-              <a class="nav-link active" aria-current="page" href="/">主页</a>
-              <!-- 如果路由地址是geng -->
-              {% else %}
-              <a class="nav-link" href="/">主页</a>
-              {% endif %}
+        <div class="nav-desktop">
+          <ul class="nav-links">
+            <li>
+              <a class="nav-pill {% if request.path == '/' %}is-active{% endif %}" href="/" {% if request.path == '/' %}aria-current="page"{% endif %}>主页</a>
             </li>
-
-            {% if request|islogin1 %}
-
-            <!-- 登录后有的东西 -->
-            {% if ['/files',request.path]|in_str %}
-            <li class="nav-item">
-              <a class="nav-link active" aria-current="page" href="/files">文件盘</a>
+            {% if current_user_name %}
+            <li>
+              <a class="nav-pill {% if ['/files', request.path]|in_str and not ['/files2', request.path]|in_str %}is-active{% endif %}" href="/files">文件盘</a>
             </li>
-            <li class="nav-item">
-              <a class="nav-link" aria-current="page" href="/files/up">上传</a>
+            <li>
+              <a class="nav-pill {% if ['/files2', request.path]|in_str %}is-active{% endif %}" href="/files2/">私密盘</a>
             </li>
-
-            {% else %}
-            <li class="nav-item">
-              <a class="nav-link" aria-current="page" href="/files">文件盘</a>
+            <li>
+              <a class="nav-pill {% if request.path == '/files/up' or request.path == '/files2/up' %}is-active{% endif %}" href="{% if ['/files2', request.path]|in_str %}/files2/up{% else %}/files/up{% endif %}">上传</a>
             </li>
-            {% endif %}
-
-            <!-- 登录后有的东西 -->
-            {% if ['/msg1',request.path]|in_str %}
-            <li class="nav-item">
-              <a class="nav-link active" aria-current="page" href="/msg1">消息推送</a>
-            </li>
-            {% else %}
-            <li class="nav-item">
-              <a class="nav-link" aria-current="page" href="/msg1">消息推送</a>
-            </li>
-            {% endif %}
-
-
-            {% else %}
-            <!-- 没登录的菜单栏 -->
-
             {% endif %}
           </ul>
 
+          <div class="nav-actions">
+            <button type="button" class="icon-btn" data-theme-toggle aria-label="切换浅色/深色主题" title="切换主题">
+              <svg class="theme-icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+              </svg>
+              <svg class="theme-icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="5"></circle>
+                <line x1="12" y1="1" x2="12" y2="3"></line>
+                <line x1="12" y1="21" x2="12" y2="23"></line>
+                <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+                <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+                <line x1="1" y1="12" x2="3" y2="12"></line>
+                <line x1="21" y1="12" x2="23" y2="12"></line>
+                <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+                <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+              </svg>
+            </button>
 
-          <hr class="d-lg-none text-white-50">
-          <!-- <ul class="navbar-nav flex-row flex-wrap ms-md-auto"> -->
-          <ul class="nav ms-md-auto">
-            {% if request|islogin1 %}
-            <!-- {{ request|islogin1 }} -->
-            <li class="nav-item dropdown">
-              <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown"
-                aria-expanded="false">
-                {{ request|islogin1 }}
-              </a>
-              <ul class="dropdown-menu">
-                <li>
-                  <p class="dropdown-item">yy: {{request|get_y1}}</p>
-                  <hr class="dropdown-divider">
-                </li>
-                <li><a class="dropdown-item" href="#">Action</a></li>
-                <li><a class="dropdown-item" href="#">Another</a></li>
-                <li>
-                  <hr class="dropdown-divider">
-                </li>
-                <li><a class="dropdown-item" href="#">Something </a></li>
-              </ul>
-            </li>
-
-            <button type="button" class="btn btn-light"><a class="dropdown-item" href="/logout">退出登录</a></button>
-
-            <!-- {{ request|islogin1 }} -->
-
+            {% if current_user_name %}
+            <div class="user-menu" data-user-menu>
+              <button type="button" class="user-trigger" data-user-trigger aria-expanded="false" aria-haspopup="true">
+                <span class="user-avatar">{{ current_user_name[0] }}</span>
+                <span>{{ current_user_name }}</span>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="6 9 12 15 18 9"></polyline>
+                </svg>
+              </button>
+              <div class="user-popover" role="menu">
+                <div class="popover-meta">
+                  <span>校验码 <span class="popover-code">{{ request|get_y1 }}</span></span>
+                  <button type="button" class="copy-mini-btn" data-copy-text="{{ request|get_y1 }}">复制</button>
+                </div>
+                <a class="popover-item" href="/files" role="menuitem">公共文件盘</a>
+                <a class="popover-item" href="/files2/" role="menuitem">私密文件盘</a>
+                <a class="popover-item" href="/files2/up" role="menuitem">上传到私密盘</a>
+                <div class="popover-divider"></div>
+                <a class="popover-item is-danger" href="/logout" role="menuitem">退出登录</a>
+              </div>
+            </div>
             {% else %}
-            <li class="nav-item">
-              {% if request.path == '/login' %}
-              <a class="nav-link" aria-current="page" href="/login">登录</a>
-              {% else %}
-              <a class="nav-link" href="/login">登录</a>
-              {% endif %}
-            </li>
+            <a class="nav-cta {% if request.path == '/login' or request.path == '/reg' %}is-active{% endif %}" href="/login" {% if request.path == '/login' %}aria-current="page"{% endif %}>
+              <span>登录</span>
+            </a>
             {% endif %}
-            <li class="nav-item py-2 py-lg-1 col-12 col-lg-auto">
-              <div class="vr d-none d-lg-flex h-100 mx-lg-2 text-white"></div>
-              <hr class="d-lg-none my-2 text-white-50">
-            </li>
-
-          </ul>
+          </div>
         </div>
+
+        <div class="nav-mobile-controls">
+          <button type="button" class="icon-btn" data-theme-toggle aria-label="切换浅色/深色主题">
+            <svg class="theme-icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+            </svg>
+            <svg class="theme-icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="5"></circle>
+              <line x1="12" y1="1" x2="12" y2="3"></line>
+              <line x1="12" y1="21" x2="12" y2="23"></line>
+              <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+              <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+              <line x1="1" y1="12" x2="3" y2="12"></line>
+              <line x1="21" y1="12" x2="23" y2="12"></line>
+              <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+              <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+            </svg>
+          </button>
+          <button type="button" class="icon-btn" id="mobileNavToggle" aria-expanded="false" aria-controls="mobileNavDrawer" aria-label="打开导航菜单">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="3" y1="6" x2="21" y2="6"></line>
+              <line x1="3" y1="12" x2="21" y2="12"></line>
+              <line x1="3" y1="18" x2="21" y2="18"></line>
+            </svg>
+          </button>
+        </div>
+      </nav>
+
+      <div class="mobile-drawer" id="mobileNavDrawer">
+        <ul class="mobile-nav-list">
+          <li>
+            <a class="mobile-nav-link {% if request.path == '/' %}is-active{% endif %}" href="/">主页</a>
+          </li>
+          {% if current_user_name %}
+          <li>
+            <a class="mobile-nav-link {% if ['/files', request.path]|in_str and not ['/files2', request.path]|in_str %}is-active{% endif %}" href="/files">文件盘</a>
+          </li>
+          <li>
+            <a class="mobile-nav-link {% if ['/files2', request.path]|in_str %}is-active{% endif %}" href="/files2/">私密盘</a>
+          </li>
+          <li>
+            <a class="mobile-nav-link {% if request.path == '/files/up' or request.path == '/files2/up' %}is-active{% endif %}" href="{% if ['/files2', request.path]|in_str %}/files2/up{% else %}/files/up{% endif %}">上传文件</a>
+          </li>
+          <li>
+            <div class="mobile-nav-meta">
+              <span>{{ current_user_name }} · 校验码 <strong class="popover-code">{{ request|get_y1 }}</strong></span>
+              <button type="button" class="copy-mini-btn" data-copy-text="{{ request|get_y1 }}">复制</button>
+            </div>
+          </li>
+          <li>
+            <a class="mobile-nav-link is-danger" href="/logout">退出登录</a>
+          </li>
+          {% else %}
+          <li>
+            <a class="mobile-nav-link {% if request.path == '/login' %}is-active{% endif %}" href="/login">登录</a>
+          </li>
+          {% endif %}
+        </ul>
       </div>
-    </nav>
+    </div>
   </header>
 
-  <main class="container page-shell">
-    <section class="content-card">
-      {% block content %}
+  <main class="site-main">
+    <div class="site-container">
+      {% block main %}
+      <section class="content-card {% block card_class %}{% endblock %}">
+        {% block content %}{% endblock %}
+      </section>
       {% endblock %}
-    </section>
+      {% block content2 %}{% endblock %}
+    </div>
   </main>
-  
-  {% block content2 %}{% endblock %}
-  <footer class="page-footer">
-    {% include "page_end.html" %}
+
+  <footer class="site-footer">
+    <div class="site-container">
+      {% include "page_end.html" %}
+    </div>
   </footer>
+
+  <script src="{{ url_for('static', filename='js/bootstrap5.3.0.min.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/app.js') }}"></script>
 </body>
-<script src="{{ url_for('static', filename='js/bootstrap5.3.0.min.js')}}"></script>
 
 </html>

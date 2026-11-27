@@ -1,7 +1,20 @@
 {% extends "index.html" %}
-{% block title %}下载{% endblock %}
+{% block title %}上传成功{% endblock %}
+{% block card_class %}content-card--centered{% endblock %}
 
 {% block content %}
-<h1>上传成功</h1>
-<a href="/files" class="btn btn-link">返回文件下载  </a>
+<div class="status-illustration status-illustration--success" aria-hidden="true">
+  <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+    <polyline points="20 6 9 17 4 12"></polyline>
+  </svg>
+</div>
+<p class="page-kicker">Upload Complete</p>
+<h1 class="page-title">上传成功</h1>
+<p class="page-subtitle">你的文件已经安全保存，可以立即前往文件列表查看或继续上传。</p>
+
+<div class="status-actions">
+  <a href="{% if ['/files2', request.path]|in_str %}/files2/{% else %}/files{% endif %}" class="btn-ui btn-ui--primary">返回文件下载</a>
+  <a href="{{ request.path }}" class="btn-ui btn-ui--secondary">继续上传</a>
+  <a href="/" class="btn-ui btn-ui--secondary">回到主页</a>
+</div>
 {% endblock %}

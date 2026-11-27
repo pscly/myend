@@ -1,29 +1,103 @@
 {% extends "index.html" %}
-{% block title %}{{ r_txt }}{% endblock %}
+{% block title %}{{ r_txt or '登录' }}{% endblock %}
+{% block card_class %}content-card--narrow{% endblock %}
 
 {% block content %}
-<h1>{{ r_txt }}</h1>
-<p style="color: turquoise;">{{ msg_txt }}</p>
-<p style="color: red;">{{ error }}</p>
-<form method="post">
-    <div class="form-floating mb-3">
-        <input type="text" class="form-control" id="floatingInput" placeholder="name@example.com" name="name">
-        <label for="floatingInput">用户名</label>
+<section class="auth-panel">
+  <div class="auth-head">
+    <div class="auth-icon" aria-hidden="true">
+      {% if request.path == '/reg' %}
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+        <circle cx="8.5" cy="7" r="4"></circle>
+        <line x1="20" y1="8" x2="20" y2="14"></line>
+        <line x1="23" y1="11" x2="17" y2="11"></line>
+      </svg>
+      {% else %}
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+        <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+      </svg>
+      {% endif %}
     </div>
-    <div class="form-floating">
-        <input type="password" class="form-control" id="floatingPassword" placeholder="Password" name="pwd">
-        <label for="floatingPassword">密码</label>
+    <p class="page-kicker">{% if request.path == '/reg' %}Invite Register{% else %}Account{% endif %}</p>
+    <h1 class="page-title">{{ r_txt }}</h1>
+    <p class="page-subtitle">
+      {% if request.path == '/reg' %}
+      请输入用户名、密码及有效邀请码完成账号注册。
+      {% else %}
+      登录 pscly.cn 个人空间以访问文件盘与管理功能。
+      {% endif %}
+    </p>
+  </div>
+
+  {% if msg_txt %}
+  <div class="ui-alert ui-alert--info" role="status">{{ msg_txt }}</div>
+  {% endif %}
+
+  {% if error %}
+  <div class="ui-alert ui-alert--error" role="alert">{{ error }}</div>
+  {% endif %}
+
+  <form class="auth-form" method="post">
+    <div class="field-group">
+      <label class="form-label" for="loginUsername">用户名</label>
+      <input
+        type="text"
+        class="form-control"
+        id="loginUsername"
+        name="name"
+        placeholder="请输入用户名"
+        autocomplete="username"
+        required
+      />
     </div>
-    <br>
+
+    <div class="field-group">
+      <label class="form-label" for="loginPassword">密码</label>
+      <div class="input-with-action">
+        <input
+          type="password"
+          class="form-control"
+          id="loginPassword"
+          name="pwd"
+          placeholder="请输入密码"
+          autocomplete="{% if request.path == '/reg' %}new-password{% else %}current-password{% endif %}"
+          required
+        />
+        <button type="button" class="input-eye-btn" data-toggle-password="loginPassword" aria-label="显示密码">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+            <circle cx="12" cy="12" r="3"></circle>
+          </svg>
+        </button>
+      </div>
+    </div>
+
     {% if request.path == '/reg' %}
-    <div class="form-floating">
-        <input type="text" class="form-control" id="floatingPassword" placeholder="code" name="y_code">
-        <label for="floatingPassword">邀请码</label>
+    <div class="field-group">
+      <label class="form-label" for="inviteCode">邀请码</label>
+      <input
+        type="text"
+        class="form-control"
+        id="inviteCode"
+        name="y_code"
+        placeholder="请输入邀请码"
+        autocomplete="off"
+        required
+      />
     </div>
-    <br>
-    {% else %}
-    <p></p>
     {% endif %}
-    <button type="submit" class="btn btn-primary">{{ r_txt }}</button>
-</form>
+
+    <button type="submit" class="btn btn-primary upload-submit">{{ r_txt }}</button>
+  </form>
+
+  <div class="auth-switch">
+    {% if request.path == '/reg' %}
+    已有账号？<a href="/login">返回登录</a>
+    {% else %}
+    有邀请码？<a href="/reg">注册新账号</a>
+    {% endif %}
+  </div>
+</section>
 {% endblock %}
