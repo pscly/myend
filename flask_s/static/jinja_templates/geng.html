@@ -16,22 +16,22 @@
         </div>
         <h1 class="hero-title">程序笔记分享</h1>
         <p class="hero-desc">
-          记录算法复杂度推导、经典数据结构与日常开发心得。一个轻盈、安静、纯粹的个人技术笔记与小工具空间。
+          系统整理算法复杂度、数据结构、图论与 Python / Linux / Docker 工程实战笔记。一个轻盈、安静、纯粹的个人技术知识库与小工具空间。
         </p>
         <div class="hero-actions">
           <a class="btn-hero-primary" href="#notes">
-            <span>开始阅读笔记</span>
+            <span>浏览 {{ notes|length }} 篇精选笔记</span>
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <line x1="5" y1="12" x2="19" y2="12"></line>
               <polyline points="12 5 19 12 12 19"></polyline>
             </svg>
           </a>
-          <a class="btn-hero-glass" href="./md">
+          <a class="btn-hero-glass" href="/notes">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <circle cx="12" cy="12" r="10"></circle>
-              <polyline points="12 6 12 12 16 14"></polyline>
+              <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
+              <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
             </svg>
-            <span>查看当前时间</span>
+            <span>完整笔记专栏</span>
           </a>
         </div>
       </div>
@@ -48,52 +48,55 @@
     </div>
   </section>
 
-  <!-- Featured Algorithm Notes -->
+  <!-- Filterable Technical Study Notes Gallery -->
   <section id="notes" aria-labelledby="notes-heading">
     <div class="section-head">
       <div>
         <p class="section-kicker">Study Notes</p>
-        <h2 class="section-title" id="notes-heading">算法与编程笔记</h2>
+        <h2 class="section-title" id="notes-heading">算法与工程笔记</h2>
       </div>
-      <span class="section-meta">2 篇精选静态笔记</span>
+      <a class="section-link" href="/notes">
+        <span>查看全部专栏 ({{ notes|length }})</span>
+        <span aria-hidden="true">→</span>
+      </a>
     </div>
 
-    <div class="notes-grid">
-      <a class="note-card" href="./bj1.html">
-        <div>
-          <div class="note-card-top">
-            <span class="note-chip">笔记 01 · 时间复杂度</span>
-            <span class="note-mono">O(log n) · O(n)</span>
-          </div>
-          <h3 class="note-title">算法 · 大O表示法</h3>
-          <p class="note-summary">
-            从输入规模增长出发，梳理渐进时间复杂度与常见复杂度阶梯，直观对比不同算法在海量数据下的运行效率差异。
-          </p>
-        </div>
-        <div class="note-footer">
-          <span>阅读完整笔记</span>
-          <span class="note-arrow" aria-hidden="true">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-              <line x1="5" y1="12" x2="19" y2="12"></line>
-              <polyline points="12 5 19 12 12 19"></polyline>
-            </svg>
-          </span>
-        </div>
-      </a>
+    <div class="filter-bar">
+      <div class="filter-pills" role="tablist" aria-label="按主题筛选笔记">
+        {% for cat in categories %}
+        <button
+          type="button"
+          class="filter-pill {% if cat.id == 'all' %}is-active{% endif %}"
+          data-note-filter="{{ cat.id }}"
+          role="tab"
+          aria-selected="{% if cat.id == 'all' %}true{% else %}false{% endif %}"
+        >
+          {{ cat.label }}
+        </button>
+        {% endfor %}
+      </div>
+      <span class="section-meta" id="notesVisibleCount">共 {{ notes|length }} 篇</span>
+    </div>
 
-      <a class="note-card" href="./4.快速排序.html">
+    <div class="notes-grid" data-notes-grid>
+      {% for note in notes %}
+      <a
+        class="note-card"
+        href="/notes/{{ note.slug }}"
+        data-note-card
+        data-category="{{ note.category }}"
+        data-search="{{ (note.title ~ ' ' ~ note.summary ~ ' ' ~ note.category_label ~ ' ' ~ note.tag)|lower }}"
+      >
         <div>
           <div class="note-card-top">
-            <span class="note-chip note-chip--amber">笔记 02 · 分治排序</span>
-            <span class="note-mono">O(n log n)</span>
+            <span class="note-chip note-chip--{{ note.chip_variant }}">笔记 {{ note.number }} · {{ note.category_label }}</span>
+            <span class="note-mono">{{ note.tag }}</span>
           </div>
-          <h3 class="note-title">算法 · 快速排序</h3>
-          <p class="note-summary">
-            拆解分而治之的递归思想，结合基准值（Pivot）划分过程、代码实现以及平均与最坏情况下的复杂度分析。
-          </p>
+          <h3 class="note-title">{{ note.short_title }}</h3>
+          <p class="note-summary">{{ note.summary }}</p>
         </div>
         <div class="note-footer">
-          <span>阅读完整笔记</span>
+          <span class="note-read-meta">阅读笔记 · {{ note.read_time }}</span>
           <span class="note-arrow" aria-hidden="true">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
               <line x1="5" y1="12" x2="19" y2="12"></line>
@@ -102,6 +105,7 @@
           </span>
         </div>
       </a>
+      {% endfor %}
     </div>
   </section>
 
@@ -185,7 +189,7 @@
             <span class="count-pill">访客浏览模式</span>
           </div>
           <p class="page-subtitle">
-            公开区域展示精选学习笔记与基础工具。登录后可使用个人文件传输与管理功能。
+            公开区域展示精选算法与工程学习笔记及基础工具。登录后可使用个人文件传输与管理功能。
           </p>
         </div>
 
