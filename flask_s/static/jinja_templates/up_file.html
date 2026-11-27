@@ -5,12 +5,11 @@
 <section class="upload-panel">
   <div class="panel-header-row">
     <div>
-      <p class="page-kicker">File Share</p>
       <h1 class="page-title">上传文件</h1>
-      <p class="page-subtitle">选择文件、按需改名，然后提交。files2 上传会在提交时校验密码。</p>
+      <p class="page-subtitle">选择文件、按需改名后提交；files2 上传会在提交时校验密码。</p>
     </div>
     <a class="btn-ui btn-ui--secondary btn-ui--sm" href="{% if ['/files2', request.path]|in_str %}/files2/{% if require_pwd and pwd %}?pwd={{ pwd|urlencode }}{% endif %}{% else %}/files{% endif %}">
-      返回文件列表
+      返回列表
     </a>
   </div>
 
@@ -23,14 +22,7 @@
       <label class="form-label" for="uploadFile">选择上传文件</label>
       <div class="dropzone" id="uploadDropzone">
         <input type="file" class="dropzone-input" id="uploadFile" name="file" />
-        <span class="dropzone-icon" aria-hidden="true">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-            <polyline points="17 8 12 3 7 8"></polyline>
-            <line x1="12" y1="3" x2="12" y2="15"></line>
-          </svg>
-        </span>
-        <span class="dropzone-title">点击选择文件，或将文件拖拽到此处</span>
+        <span class="dropzone-title">点击选择文件，或拖拽到此处</span>
         <span class="dropzone-hint">建议单个文件不超过 150MB</span>
         <span class="dropzone-file" id="uploadFilePicked" hidden></span>
       </div>
@@ -38,7 +30,7 @@
 
     <div class="field-group">
       <label class="form-label" for="fileName">自定义文件名（选填）</label>
-      <input type="text" class="form-control" id="fileName" name="file_name" placeholder="留空则保持原文件名，改名请带后缀名" />
+      <input type="text" class="form-control" id="fileName" name="file_name" placeholder="留空保持原文件名，改名请带上后缀" />
     </div>
 
     {% if require_pwd %}
@@ -47,7 +39,7 @@
       <div class="input-with-action">
         <input type="password" class="form-control" id="files2Password" name="pwd" value="{{ pwd or '' }}" required />
         <button type="button" class="input-eye-btn" data-toggle-password="files2Password" aria-label="显示密码">
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
             <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
             <circle cx="12" cy="12" r="3"></circle>
           </svg>

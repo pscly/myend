@@ -5,17 +5,11 @@
 <section class="file-panel">
   <div class="panel-header-row">
     <div>
-      <p class="page-kicker">{% if ['/files2', request.path]|in_str %}Private Share{% else %}Download{% endif %}</p>
       <h1 class="page-title">文件列表</h1>
       <p class="page-subtitle">点击文件名即可下载；files2 文件链接会自动保留当前密码。</p>
     </div>
     <a class="btn-ui btn-ui--primary btn-ui--sm" href="{% if ['/files2', request.path]|in_str %}/files2/up{% if require_pwd and pwd %}?pwd={{ pwd|urlencode }}{% endif %}{% else %}/files/up{% endif %}">
-      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-        <polyline points="17 8 12 3 7 8"></polyline>
-        <line x1="12" y1="3" x2="12" y2="15"></line>
-      </svg>
-      <span>上传新文件</span>
+      上传新文件
     </a>
   </div>
 
@@ -26,7 +20,7 @@
         <circle cx="11" cy="11" r="8"></circle>
         <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
       </svg>
-      <input type="search" class="form-control" id="fileSearchInput" placeholder="输入关键词快速筛选文件…" aria-label="筛选文件名" />
+      <input type="search" class="form-control" id="fileSearchInput" placeholder="筛选文件名…" aria-label="筛选文件名" />
     </div>
     <span class="count-pill" id="fileCountBadge">{{ files|length }} 个文件</span>
   </div>
@@ -58,10 +52,7 @@
     </table>
   </div>
   {% else %}
-  <div class="empty-state">
-    <p class="mb-2 fw-semibold">暂无可下载文件</p>
-    <p class="mb-0 small">点击右上角“上传新文件”即可添加。</p>
-  </div>
+  <div class="empty-state">暂无可下载文件。</div>
   {% endif %}
 </section>
 {% endblock %}

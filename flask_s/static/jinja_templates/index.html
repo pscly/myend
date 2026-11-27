@@ -5,16 +5,15 @@
   <meta charset="UTF-8" />
   <meta http-equiv="X-UA-Compatible" content="IE=edge" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>{% block title %}程序笔记分享{% endblock %} · pscly.cn</title>
-  <meta name="description" content="pscly.cn 个人程序笔记分享与轻量工具空间，记录算法推导与开发实践。" />
+  <title>{% block title %}程序笔记分享{% endblock %} · pscly</title>
+  <meta name="description" content="pscly 的个人小站，安静记录算法、数据结构与日常开发笔记。" />
   <meta name="baidu_union_verify" content="d4f492925bc3f3ee46df80885be178c9" />
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%232563eb'/%3E%3Cstop offset='100%25' stop-color='%234f46e5'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='32' height='32' rx='9' fill='url(%23g)'/%3E%3Cpath d='M10 11l-4 5 4 5M22 11l4 5-4 5M18 9l-4 14' stroke='%23fff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3C/svg%3E" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232f5d50'/%3E%3Ctext x='16' y='22' text-anchor='middle' font-family='Georgia,serif' font-size='18' fill='%23f6f3ec'%3Ep%3C/text%3E%3C/svg%3E" />
   <script>
     (function () {
       try {
         var saved = localStorage.getItem("pscly-theme");
-        var preferDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
-        if (saved === "dark" || (!saved && preferDark)) {
+        if (saved === "dark") {
           document.documentElement.setAttribute("data-theme", "dark");
         }
       } catch (_) {}
@@ -25,51 +24,43 @@
   {% block head %}{% endblock %}
 </head>
 
-<body>
+<body class="{% block body_class %}{% endblock %}">
   {% set current_user_name = request|islogin1 %}
   <header class="site-header">
     <div class="site-container">
-      <nav class="nav-shell" aria-label="主导航">
+      <nav class="nav-bar" aria-label="主导航">
         <a class="site-brand" href="/">
-          <span class="brand-mark" aria-hidden="true">
-            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-              <polyline points="16 18 22 12 16 6"></polyline>
-              <polyline points="8 6 2 12 8 18"></polyline>
-            </svg>
-          </span>
-          <span class="brand-text">
-            <span class="brand-name">pscly.cn</span>
-            <span class="brand-tag">程序笔记分享</span>
-          </span>
+          <span class="brand-name">pscly</span>
+          <span class="brand-sub">程序笔记</span>
         </a>
 
         <div class="nav-desktop">
           <ul class="nav-links">
             <li>
-              <a class="nav-pill {% if request.path == '/' %}is-active{% endif %}" href="/" {% if request.path == '/' %}aria-current="page"{% endif %}>主页</a>
+              <a class="nav-link-clean {% if request.path == '/' %}is-active{% endif %}" href="/" {% if request.path == '/' %}aria-current="page"{% endif %}>首页</a>
             </li>
             <li>
-              <a class="nav-pill {% if ['/notes', request.path]|in_str or request.path in ['/bj1.html', '/4.快速排序.html'] %}is-active{% endif %}" href="/notes">笔记</a>
+              <a class="nav-link-clean {% if ['/notes', request.path]|in_str or request.path in ['/bj1.html', '/4.快速排序.html'] %}is-active{% endif %}" href="/notes">笔记</a>
             </li>
             {% if current_user_name %}
             <li>
-              <a class="nav-pill {% if ['/files', request.path]|in_str and not ['/files2', request.path]|in_str %}is-active{% endif %}" href="/files">文件盘</a>
+              <a class="nav-link-clean {% if ['/files', request.path]|in_str and not ['/files2', request.path]|in_str %}is-active{% endif %}" href="/files">文件盘</a>
             </li>
             <li>
-              <a class="nav-pill {% if ['/files2', request.path]|in_str %}is-active{% endif %}" href="/files2/">私密盘</a>
+              <a class="nav-link-clean {% if ['/files2', request.path]|in_str %}is-active{% endif %}" href="/files2/">私密盘</a>
             </li>
             <li>
-              <a class="nav-pill {% if request.path == '/files/up' or request.path == '/files2/up' %}is-active{% endif %}" href="{% if ['/files2', request.path]|in_str %}/files2/up{% else %}/files/up{% endif %}">上传</a>
+              <a class="nav-link-clean {% if request.path == '/files/up' or request.path == '/files2/up' %}is-active{% endif %}" href="{% if ['/files2', request.path]|in_str %}/files2/up{% else %}/files/up{% endif %}">上传</a>
             </li>
             {% endif %}
           </ul>
 
           <div class="nav-actions">
-            <button type="button" class="icon-btn" data-theme-toggle aria-label="切换浅色/深色主题" title="切换主题">
-              <svg class="theme-icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <button type="button" class="icon-btn" data-theme-toggle aria-label="切换浅色/深色主题" title="切换日间/夜间模式">
+              <svg class="theme-icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
               </svg>
-              <svg class="theme-icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <svg class="theme-icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                 <circle cx="12" cy="12" r="5"></circle>
                 <line x1="12" y1="1" x2="12" y2="3"></line>
                 <line x1="12" y1="21" x2="12" y2="23"></line>
@@ -85,9 +76,8 @@
             {% if current_user_name %}
             <div class="user-menu" data-user-menu>
               <button type="button" class="user-trigger" data-user-trigger aria-expanded="false" aria-haspopup="true">
-                <span class="user-avatar">{{ current_user_name[0] }}</span>
                 <span>{{ current_user_name }}</span>
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                   <polyline points="6 9 12 15 18 9"></polyline>
                 </svg>
               </button>
@@ -104,19 +94,17 @@
               </div>
             </div>
             {% else %}
-            <a class="nav-cta {% if request.path == '/login' or request.path == '/reg' %}is-active{% endif %}" href="/login" {% if request.path == '/login' %}aria-current="page"{% endif %}>
-              <span>登录</span>
-            </a>
+            <a class="nav-link-clean {% if request.path == '/login' or request.path == '/reg' %}is-active{% endif %}" href="/login" {% if request.path == '/login' %}aria-current="page"{% endif %}>登录</a>
             {% endif %}
           </div>
         </div>
 
         <div class="nav-mobile-controls">
           <button type="button" class="icon-btn" data-theme-toggle aria-label="切换浅色/深色主题">
-            <svg class="theme-icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <svg class="theme-icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
               <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
             </svg>
-            <svg class="theme-icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <svg class="theme-icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
               <circle cx="12" cy="12" r="5"></circle>
               <line x1="12" y1="1" x2="12" y2="3"></line>
               <line x1="12" y1="21" x2="12" y2="23"></line>
@@ -129,7 +117,7 @@
             </svg>
           </button>
           <button type="button" class="icon-btn" id="mobileNavToggle" aria-expanded="false" aria-controls="mobileNavDrawer" aria-label="打开导航菜单">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
               <line x1="3" y1="6" x2="21" y2="6"></line>
               <line x1="3" y1="12" x2="21" y2="12"></line>
               <line x1="3" y1="18" x2="21" y2="18"></line>
@@ -137,53 +125,54 @@
           </button>
         </div>
       </nav>
+    </div>
 
-      <div class="mobile-drawer" id="mobileNavDrawer">
-        <ul class="mobile-nav-list">
-          <li>
-            <a class="mobile-nav-link {% if request.path == '/' %}is-active{% endif %}" href="/">主页</a>
-          </li>
-          <li>
-            <a class="mobile-nav-link {% if ['/notes', request.path]|in_str or request.path in ['/bj1.html', '/4.快速排序.html'] %}is-active{% endif %}" href="/notes">技术笔记</a>
-          </li>
-          {% if current_user_name %}
-          <li>
-            <a class="mobile-nav-link {% if ['/files', request.path]|in_str and not ['/files2', request.path]|in_str %}is-active{% endif %}" href="/files">文件盘</a>
-          </li>
-          <li>
-            <a class="mobile-nav-link {% if ['/files2', request.path]|in_str %}is-active{% endif %}" href="/files2/">私密盘</a>
-          </li>
-          <li>
-            <a class="mobile-nav-link {% if request.path == '/files/up' or request.path == '/files2/up' %}is-active{% endif %}" href="{% if ['/files2', request.path]|in_str %}/files2/up{% else %}/files/up{% endif %}">上传文件</a>
-          </li>
-          <li>
-            <div class="mobile-nav-meta">
-              <span>{{ current_user_name }} · 校验码 <strong class="popover-code">{{ request|get_y1 }}</strong></span>
-              <button type="button" class="copy-mini-btn" data-copy-text="{{ request|get_y1 }}">复制</button>
-            </div>
-          </li>
-          <li>
-            <a class="mobile-nav-link is-danger" href="/logout">退出登录</a>
-          </li>
-          {% else %}
-          <li>
-            <a class="mobile-nav-link {% if request.path == '/login' %}is-active{% endif %}" href="/login">登录</a>
-          </li>
-          {% endif %}
-        </ul>
-      </div>
+    <div class="mobile-drawer" id="mobileNavDrawer">
+      <ul class="mobile-nav-list">
+        <li>
+          <a class="mobile-nav-link {% if request.path == '/' %}is-active{% endif %}" href="/">首页</a>
+        </li>
+        <li>
+          <a class="mobile-nav-link {% if ['/notes', request.path]|in_str or request.path in ['/bj1.html', '/4.快速排序.html'] %}is-active{% endif %}" href="/notes">技术笔记</a>
+        </li>
+        {% if current_user_name %}
+        <li>
+          <a class="mobile-nav-link {% if ['/files', request.path]|in_str and not ['/files2', request.path]|in_str %}is-active{% endif %}" href="/files">文件盘</a>
+        </li>
+        <li>
+          <a class="mobile-nav-link {% if ['/files2', request.path]|in_str %}is-active{% endif %}" href="/files2/">私密盘</a>
+        </li>
+        <li>
+          <a class="mobile-nav-link {% if request.path == '/files/up' or request.path == '/files2/up' %}is-active{% endif %}" href="{% if ['/files2', request.path]|in_str %}/files2/up{% else %}/files/up{% endif %}">上传文件</a>
+        </li>
+        <li>
+          <div class="mobile-nav-meta">
+            <span>{{ current_user_name }} · 校验码 <strong class="popover-code">{{ request|get_y1 }}</strong></span>
+            <button type="button" class="copy-mini-btn" data-copy-text="{{ request|get_y1 }}">复制</button>
+          </div>
+        </li>
+        <li>
+          <a class="mobile-nav-link is-danger" href="/logout">退出登录</a>
+        </li>
+        {% else %}
+        <li>
+          <a class="mobile-nav-link {% if request.path == '/login' %}is-active{% endif %}" href="/login">登录</a>
+        </li>
+        {% endif %}
+      </ul>
     </div>
   </header>
 
   <main class="site-main">
+    {% block full_bleed %}{% endblock %}
+    {% block main %}
     <div class="site-container">
-      {% block main %}
       <section class="content-card {% block card_class %}{% endblock %}">
         {% block content %}{% endblock %}
       </section>
-      {% endblock %}
       {% block content2 %}{% endblock %}
     </div>
+    {% endblock %}
   </main>
 
   <footer class="site-footer">

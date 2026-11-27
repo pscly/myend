@@ -6,92 +6,95 @@
   <div class="reading-progress-bar" id="readingProgressBar"></div>
 </div>
 
-<div class="reader-layout">
-  <article class="article-shell">
-    <header class="article-header">
-      <nav class="article-breadcrumb" aria-label="面包屑导航">
-        <a href="/">主页</a>
-        <span aria-hidden="true">/</span>
-        <a href="/notes">笔记专栏</a>
-        <span aria-hidden="true">/</span>
-        <span>{{ note.category_label }}</span>
+<div class="site-container">
+  <div class="reader-layout">
+    <article class="article-shell">
+      <header class="article-header">
+        <nav class="article-breadcrumb" aria-label="面包屑导航">
+          <a href="/">首页</a>
+          <span aria-hidden="true">/</span>
+          <a href="/notes">笔记</a>
+          <span aria-hidden="true">/</span>
+          <span>{{ note.category_label }}</span>
+        </nav>
+
+        <h1 class="article-title">{{ note.title }}</h1>
+        <p class="article-lead">{{ note.summary }}</p>
+
+        <div class="article-meta-row">
+          <span class="article-meta-tag">{{ note.category_label }}</span>
+          <span aria-hidden="true">·</span>
+          <span class="article-meta-mono">{{ note.tag }}</span>
+          <span aria-hidden="true">·</span>
+          <span>约 {{ note.read_time }}阅读</span>
+          <span aria-hidden="true">·</span>
+          <span>更新于 {{ note.updated_at }}</span>
+        </div>
+      </header>
+
+      <div class="article-prose" id="articleProse">
+        {{ note.body_html|safe }}
+      </div>
+
+      <nav class="article-pager" aria-label="上下篇笔记">
+        {% if prev_note %}
+        <a class="pager-card" href="/notes/{{ prev_note.slug }}">
+          <span class="pager-label">上一篇</span>
+          <span class="pager-title">{{ prev_note.number }} · {{ prev_note.short_title }}</span>
+        </a>
+        {% else %}
+        <a class="pager-card" href="/notes">
+          <span class="pager-label">返回目录</span>
+          <span class="pager-title">查看全部笔记</span>
+        </a>
+        {% endif %}
+
+        {% if next_note %}
+        <a class="pager-card pager-card--next" href="/notes/{{ next_note.slug }}">
+          <span class="pager-label">下一篇</span>
+          <span class="pager-title">{{ next_note.number }} · {{ next_note.short_title }}</span>
+        </a>
+        {% else %}
+        <a class="pager-card pager-card--next" href="/notes">
+          <span class="pager-label">已至末篇</span>
+          <span class="pager-title">返回笔记专栏</span>
+        </a>
+        {% endif %}
       </nav>
+    </article>
 
-      <div class="article-meta-row">
-        <span class="note-chip note-chip--{{ note.chip_variant }}">笔记 {{ note.number }} · {{ note.category_label }}</span>
-        <span class="note-mono">{{ note.tag }}</span>
-        <span class="article-meta-sep" aria-hidden="true">·</span>
-        <span class="article-meta-item">约 {{ note.read_time }}阅读</span>
-        <span class="article-meta-sep" aria-hidden="true">·</span>
-        <span class="article-meta-item">更新于 {{ note.updated_at }}</span>
+    <aside class="reader-sidebar" aria-label="文章目录与导航">
+      <div class="sidebar-block">
+        <div class="sidebar-head">
+          <span class="sidebar-title">目录</span>
+          <a class="sidebar-back" href="#top" id="backToTopLink">回到顶部</a>
+        </div>
+        <ul class="toc-list" id="articleToc">
+          {% for item in note.toc %}
+          <li>
+            <a class="toc-link" href="#{{ item.id }}" data-toc-id="{{ item.id }}">{{ item.title }}</a>
+          </li>
+          {% endfor %}
+        </ul>
       </div>
 
-      <h1 class="article-title">{{ note.title }}</h1>
-      <p class="article-lead">{{ note.summary }}</p>
-    </header>
-
-    <div class="article-prose" id="articleProse">
-      {{ note.body_html|safe }}
-    </div>
-
-    <nav class="article-pager" aria-label="上下篇笔记">
-      {% if prev_note %}
-      <a class="pager-card" href="/notes/{{ prev_note.slug }}">
-        <span class="pager-label">← 上一篇</span>
-        <span class="pager-title">{{ prev_note.number }} · {{ prev_note.short_title }}</span>
-      </a>
-      {% else %}
-      <a class="pager-card" href="/notes">
-        <span class="pager-label">← 返回目录</span>
-        <span class="pager-title">查看全部笔记</span>
-      </a>
-      {% endif %}
-
-      {% if next_note %}
-      <a class="pager-card pager-card--next" href="/notes/{{ next_note.slug }}">
-        <span class="pager-label">下一篇 →</span>
-        <span class="pager-title">{{ next_note.number }} · {{ next_note.short_title }}</span>
-      </a>
-      {% else %}
-      <a class="pager-card pager-card--next" href="/notes">
-        <span class="pager-label">全部读完 ✓</span>
-        <span class="pager-title">返回笔记专栏</span>
-      </a>
-      {% endif %}
-    </nav>
-  </article>
-
-  <aside class="reader-sidebar" aria-label="文章目录与导航">
-    <div class="sidebar-card">
-      <div class="sidebar-head">
-        <span class="sidebar-title">本篇目录</span>
-        <a class="sidebar-back" href="#top" id="backToTopLink">顶部 ↑</a>
+      <div class="sidebar-block">
+        <div class="sidebar-head">
+          <span class="sidebar-title">全部笔记</span>
+          <a class="sidebar-back" href="/notes">目录</a>
+        </div>
+        <ul class="series-list">
+          {% for item in all_notes %}
+          <li>
+            <a class="series-link {% if item.slug == note.slug %}is-current{% endif %}" href="/notes/{{ item.slug }}">
+              <span class="series-num">{{ item.number }}</span>
+              <span class="series-name">{{ item.short_title }}</span>
+            </a>
+          </li>
+          {% endfor %}
+        </ul>
       </div>
-      <ul class="toc-list" id="articleToc">
-        {% for item in note.toc %}
-        <li>
-          <a class="toc-link" href="#{{ item.id }}" data-toc-id="{{ item.id }}">{{ item.title }}</a>
-        </li>
-        {% endfor %}
-      </ul>
-    </div>
-
-    <div class="sidebar-card">
-      <div class="sidebar-head">
-        <span class="sidebar-title">系列笔记</span>
-        <a class="sidebar-back" href="/notes">全部</a>
-      </div>
-      <ul class="series-list">
-        {% for item in all_notes %}
-        <li>
-          <a class="series-link {% if item.slug == note.slug %}is-current{% endif %}" href="/notes/{{ item.slug }}">
-            <span class="series-num">{{ item.number }}</span>
-            <span class="series-name">{{ item.short_title }}</span>
-          </a>
-        </li>
-        {% endfor %}
-      </ul>
-    </div>
-  </aside>
+    </aside>
+  </div>
 </div>
 {% endblock %}

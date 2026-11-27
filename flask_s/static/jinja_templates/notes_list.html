@@ -2,14 +2,11 @@
 {% block title %}技术笔记专栏{% endblock %}
 
 {% block main %}
-<div class="home-stack">
-  <section class="notes-catalog-hero">
+<div class="journal-container">
+  <div class="catalog-header">
     <div>
-      <p class="page-kicker">Knowledge Garden</p>
       <h1 class="page-title">技术笔记专栏</h1>
-      <p class="page-subtitle">
-        涵盖算法复杂度、排序分治、数据结构与图论，以及 Python / Flask / Linux / Docker 实战速查。持续补充与打磨。
-      </p>
+      <p class="page-subtitle">记录算法复杂度、数据结构、图论以及 Python / Linux / Docker 的日常工程笔记。</p>
     </div>
 
     <div class="catalog-toolbar">
@@ -32,49 +29,39 @@
           <circle cx="11" cy="11" r="8"></circle>
           <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
         </svg>
-        <input type="search" class="form-control" id="noteSearchInput" placeholder="搜索笔记标题、关键词…" aria-label="搜索笔记" />
+        <input type="search" class="form-control" id="noteSearchInput" placeholder="搜索笔记关键词…" aria-label="搜索笔记" />
       </div>
     </div>
-  </section>
+  </div>
 
-  <section aria-label="笔记列表">
-    <div class="section-head">
-      <span class="section-meta" id="notesVisibleCount">共 {{ notes|length }} 篇精选笔记</span>
-    </div>
+  <div class="filter-bar">
+    <span class="section-meta" id="notesVisibleCount">共 {{ notes|length }} 篇</span>
+  </div>
 
-    <div class="notes-grid" data-notes-grid>
-      {% for note in notes %}
-      <a
-        class="note-card"
-        href="/notes/{{ note.slug }}"
-        data-note-card
-        data-category="{{ note.category }}"
-        data-search="{{ (note.title ~ ' ' ~ note.summary ~ ' ' ~ note.category_label ~ ' ' ~ note.tag)|lower }}"
-      >
-        <div>
-          <div class="note-card-top">
-            <span class="note-chip note-chip--{{ note.chip_variant }}">笔记 {{ note.number }} · {{ note.category_label }}</span>
-            <span class="note-mono">{{ note.tag }}</span>
-          </div>
-          <h2 class="note-title">{{ note.title }}</h2>
-          <p class="note-summary">{{ note.summary }}</p>
-        </div>
-        <div class="note-footer">
-          <span class="note-read-meta">阅读全文 · 约 {{ note.read_time }}</span>
-          <span class="note-arrow" aria-hidden="true">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-              <line x1="5" y1="12" x2="19" y2="12"></line>
-              <polyline points="12 5 19 12 12 19"></polyline>
-            </svg>
-          </span>
-        </div>
-      </a>
-      {% endfor %}
-    </div>
+  <div class="journal-list" data-notes-grid>
+    {% for note in notes %}
+    <a
+      class="journal-row"
+      href="/notes/{{ note.slug }}"
+      data-note-card
+      data-category="{{ note.category }}"
+      data-search="{{ (note.title ~ ' ' ~ note.summary ~ ' ' ~ note.category_label ~ ' ' ~ note.tag)|lower }}"
+    >
+      <span class="journal-num">{{ note.number }}</span>
+      <div class="journal-body">
+        <h2 class="journal-title">{{ note.title }}</h2>
+        <p class="journal-excerpt">{{ note.summary }}</p>
+      </div>
+      <div class="journal-meta">
+        <span class="journal-cat">{{ note.category_label }}</span>
+        <span>{{ note.read_time }}</span>
+      </div>
+    </a>
+    {% endfor %}
+  </div>
 
-    <div class="empty-state mt-3" id="notesEmptyState" hidden>
-      未找到匹配的笔记，试试切换分类或清空搜索关键词。
-    </div>
-  </section>
+  <div class="empty-state mt-3" id="notesEmptyState" hidden>
+    没有找到匹配的笔记，换个关键词或分类试试。
+  </div>
 </div>
 {% endblock %}
