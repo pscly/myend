@@ -1,0 +1,54 @@
+/* V7 studio, adapted from design/v7-neon.txt */
+.iconStudio{display:flex;align-items:flex-start;gap:14px;font-size:12px;min-width:0}
+.iconStudio-box{--side:60px;flex:none;display:grid;place-items:center}
+#styleDemo{--side:60px}
+.iconStudio-main,.iconStudio-pane,.manualIcons{display:grid;min-width:0;gap:9px}
+.iconStudio-main{flex:1}
+.iconStudio [hidden],.manualIcons[hidden]{display:none!important}
+.iconStudio-tabs,.iconStudio-seg{display:flex;align-items:center;background:var(--paper);border:1px solid var(--line);border-radius:9px;gap:3px;padding:3px}
+.iconStudio button{font-size:13px;min-height:30px;padding-inline:8px;border-radius:7px;gap:5px;color:var(--muted);white-space:nowrap}
+.iconStudio-tabs button{flex:1}
+.iconStudio button:is(:hover,[aria-pressed=true]){color:var(--accent);background:var(--soft);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 43%,transparent)}
+.iconStudio-row{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px}
+.iconStudio .refreshSite,.iconStudio .pickImage{color:var(--accent);border:1px solid var(--line)}
+.iconStudio .clearPicture{color:#e0796b}
+.iconStudio small{font-size:12px;line-height:1.6}
+.siteState{display:flex;align-items:center;gap:6px}
+.siteState:before{content:'';width:6px;height:6px;border-radius:50%;background:var(--accent)}
+.siteState[data-state=ok]:before{background:#62c3a9}
+.siteState[data-state=fallback]:before{background:#db9664}
+.iconStudio-zoom{display:grid;grid-template-columns:auto 1fr 34px;gap:10px;align-items:center;color:var(--muted)}
+.iconStudio-zoom input{padding:0;width:100%;accent-color:var(--accent)}
+.iconStudio-zoom output{font-variant-numeric:tabular-nums;text-align:right}
+.iconStudio.dragOver{outline:2px dashed var(--accent);outline-offset:5px;border-radius:6px}
+.iconStudio-seg button{min-height:24px}
+.tileFields{grid-template-columns:minmax(0,1fr)}
+.sizeOptions label span{display:flex;justify-content:center;align-items:center;gap:6px}
+.siteBadge,.photoBadge,.appIcon.siteBadge,.miniIcon.siteBadge,.appIcon.photoBadge,.miniIcon.photoBadge{position:relative;isolation:isolate;overflow:hidden;display:block;background:#fafaf9;box-shadow:0 5px 12px #02061522,inset 0 0 0 1px #0308100a}
+.photoBadge.appIcon,.photoBadge.miniIcon{background:color-mix(in srgb,var(--tile) 16%,#f7f8fb)}
+.tilePicture{display:block;position:absolute;inset:0;width:100%;height:100%;max-width:none;user-select:none;-webkit-user-drag:none;pointer-events:none}
+.tilePicture.insetIcon{inset:10%;width:80%;height:80%}
+.miniIcon .tilePicture.insetIcon{inset:7%;width:86%;height:86%}
+.kindBadge{display:grid;place-items:center;pointer-events:none;position:absolute;right:0;top:calc(var(--side) - 8px);width:22px;height:22px;border-radius:50%;background:var(--tile);color:white;box-shadow:0 0 0 2px var(--paper)}
+.kindBadge .ico{width:13px;height:13px;stroke-width:2}
+.board.is-editing .kindBadge,.boardList .kindBadge,.tile:not([data-size="1x1"]) .kindBadge,.dragGhost .kindBadge{display:none}
+.compactIcon{display:inline-flex;align-items:center;flex:none}
+#view .compactIcon .miniIcon,#hits .compactIcon .miniIcon{width:23px;height:23px;--side:23px;border-radius:6px;box-shadow:none;margin:0}
+#view .compactIcon .ico,#hits .compactIcon .ico{width:15px;height:15px;display:block}
+@media(max-width:540px){
+ .iconStudio{gap:9px}
+ #styleDemo{--side:48px}
+ .iconStudio button{padding-inline:5px;font-size:12px;min-height:32px}
+ .iconStudio-tabs{gap:1px;padding:2px}
+ .iconStudio .siteState{font-size:11px}
+ .iconStudio small{font-size:11px}
+ .tileFields .sizeOptions span{gap:4px;font-size:12px}
+ .kindBadge{width:18px;height:18px;top:calc(var(--side) - 5px);right:2px}
+ .kindBadge .ico{width:11px;height:11px}
+}
+@media(max-width:370px){
+ .iconStudio{flex-direction:column;align-items:center}
+ .iconStudio-main{width:100%}
+}
+.iconStudio-box:has(.photoBadge){touch-action:none;cursor:grab;user-select:none}
+.iconStudio-box:has(.photoBadge):active{cursor:grabbing}

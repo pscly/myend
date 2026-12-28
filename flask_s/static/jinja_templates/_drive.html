@@ -1,0 +1,15 @@
+{% extends "_space.html" %}
+{% from "_controls.html" import icon, password %}
+{% from "_file_art.html" import landscape %}
+{% set private = request.path.startswith('/files2/') %}
+{% set legacy = request.path in ['/files/geng/', '/files/up_geng'] %}
+{% set disk = '私密盘' if private else ('站点文件' if legacy else '文件盘') %}
+{% set root = '/files2/' if private else '/files/' %}
+{% set query = '?pwd=' ~ (pwd|urlencode) if private and require_pwd and pwd else '' %}
+{% block main %}
+<div class="site-container">
+  <div class="drive{% if private %} private-drive{% endif %}{% if request.path.endswith(('/up','/up_geng')) %} transfer{% endif %}">
+    {% block drive %}{% endblock %}
+  </div>
+</div>
+{% endblock %}

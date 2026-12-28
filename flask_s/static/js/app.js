@@ -1,7 +1,7 @@
 (function () {
   "use strict";
 
-  // 1. Theme Toggle (Light / Dark)
+  // Theme Toggle (Light / Dark)
   const root = document.documentElement;
   document.querySelectorAll("[data-theme-toggle]").forEach(function (btn) {
     btn.addEventListener("click", function () {
@@ -14,37 +14,44 @@
     });
   });
 
-  // 2. Transparent -> Warm Paper Header on Home Cover Scroll
-  if (document.body.classList.contains("has-hero")) {
-    function syncHeaderScroll() {
-      const threshold = Math.min(260, window.innerHeight * 0.34);
-      document.body.classList.toggle("is-scrolled", window.scrollY > threshold);
-    }
-    window.addEventListener("scroll", syncHeaderScroll, { passive: true });
-    syncHeaderScroll();
-  }
-
-  // 3. Mobile Navigation Drawer
+  // Keep the translucent cover header in sync with keyboard and touch navigation.
   const mobileToggle = document.getElementById("mobileNavToggle");
   const mobileDrawer = document.getElementById("mobileNavDrawer");
+  const header = document.querySelector(".site-header");
+  const hasHero = document.body.classList.contains("has-hero");
+  function syncHeader() {
+    if (hasHero) {
+      document.body.classList.toggle("is-scrolled", window.scrollY > 48 || mobileDrawer.classList.contains("is-open"));
+    }
+  }
+  if (hasHero) {
+    window.addEventListener("scroll", syncHeader, { passive: true });
+    window.addEventListener("pageshow", syncHeader);
+    syncHeader();
+  }
+  function toggleDrawer(open) {
+    mobileDrawer.classList.toggle("is-open", open);
+    mobileToggle.setAttribute("aria-expanded", String(open));
+    mobileToggle.setAttribute("aria-label", open ? "关闭导航菜单" : "打开导航菜单");
+    syncHeader();
+  }
   if (mobileToggle && mobileDrawer) {
-    mobileToggle.addEventListener("click", function () {
-      const isOpen = mobileDrawer.classList.toggle("is-open");
-      mobileToggle.setAttribute("aria-expanded", String(isOpen));
-      if (isOpen && document.body.classList.contains("has-hero")) {
-        document.body.classList.add("is-scrolled");
+    mobileToggle.addEventListener("click", () => toggleDrawer(!mobileDrawer.classList.contains("is-open")));
+    document.addEventListener("keydown", event => {
+      if (event.key === "Escape" && mobileDrawer.classList.contains("is-open")) {
+        toggleDrawer(false);
+        mobileToggle.focus();
       }
     });
-
-    document.addEventListener("keydown", function (e) {
-      if (e.key === "Escape" && mobileDrawer.classList.contains("is-open")) {
-        mobileDrawer.classList.remove("is-open");
-        mobileToggle.setAttribute("aria-expanded", "false");
-      }
-    });
+    function dismissDrawer(event) {
+      if (!header.contains(event.target) && mobileDrawer.classList.contains("is-open")) toggleDrawer(false);
+    }
+    document.addEventListener("click", dismissDrawer);
+    document.addEventListener("focusin", dismissDrawer);
+    window.matchMedia("(max-width: 720px)").addEventListener("change", () => toggleDrawer(false));
   }
 
-  // 4. User Popover Menu
+  // User Popover Menu
   const userMenu = document.querySelector("[data-user-menu]");
   if (userMenu) {
     const trigger = userMenu.querySelector("[data-user-trigger]");
@@ -62,34 +69,42 @@
       }
     });
     document.addEventListener("keydown", function (e) {
-      if (e.key === "Escape") {
+      if (e.key === "Escape" && userMenu.classList.contains("is-open")) {
+        trigger?.focus();
         userMenu.classList.remove("is-open");
         if (trigger) trigger.setAttribute("aria-expanded", "false");
       }
     });
   }
 
-  // 5. Copy Text Buttons (yy code)
-  document.querySelectorAll("[data-copy-text]").forEach(function (btn) {
-    btn.addEventListener("click", function () {
-      const value = btn.getAttribute("data-copy-text") || "";
-      if (!value) return;
-      const done = function () {
-        const prev = btn.textContent;
+  // Both code snippets and the signed-in user's copy button need a real success signal.
+  document.querySelectorAll("[data-copy-code], [data-copy-text]").forEach(btn => {
+    const label = btn.textContent;
+    let timer;
+    btn.setAttribute("aria-live", "polite");
+    btn.addEventListener("click", async () => {
+      const code = btn.closest(".code-block")?.querySelector("pre code");
+      const text = code?.textContent || btn.dataset.copyText;
+      if (!text) return;
+      try {
+        await navigator.clipboard.writeText(text);
         btn.textContent = "已复制";
-        setTimeout(function () {
-          btn.textContent = prev;
-        }, 1400);
-      };
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(value).then(done).catch(done);
-      } else {
-        done();
+      } catch (_) {
+        if (code) {
+          const range = document.createRange();
+          range.selectNodeContents(code);
+          const selection = window.getSelection();
+          selection.removeAllRanges();
+          selection.addRange(range);
+        }
+        btn.textContent = "请手动复制";
       }
+      clearTimeout(timer);
+      timer = setTimeout(() => { btn.textContent = label; }, 2200);
     });
   });
 
-  // 6. Password Visibility Toggle
+  // Password Visibility Toggle
   document.querySelectorAll("[data-toggle-password]").forEach(function (btn) {
     btn.addEventListener("click", function () {
       const targetId = btn.getAttribute("data-toggle-password");
@@ -101,7 +116,7 @@
     });
   });
 
-  // 7. Curated Serene Scenery Cover Switcher
+  // Curated Serene Scenery Cover Switcher
   const heroBg = document.getElementById("heroBgLayer");
   const sceneryBtn = document.getElementById("heroArtworkBtn");
   const sceneryNameEl = document.getElementById("heroSceneryName");
@@ -119,48 +134,44 @@
     ];
 
     let idx = 0;
+    let requested = 0;
     try {
       const saved = parseInt(localStorage.getItem("pscly-scenery-v2") || "0", 10);
       if (!Number.isNaN(saved) && saved >= 0 && saved < sceneries.length) {
-        idx = saved;
+        requested = saved;
       }
     } catch (_) {}
 
-    function renderScenery(newIdx, animate) {
-      const item = sceneries[newIdx];
-      if (animate) {
-        const img = new Image();
-        img.onload = function () {
-          heroBg.style.opacity = "0.25";
-          setTimeout(function () {
-            heroBg.style.backgroundImage = 'url("' + item.url + '")';
-            heroBg.style.opacity = "1";
-            if (sceneryNameEl) {
-              sceneryNameEl.textContent = item.name;
-            }
-          }, 160);
-        };
-        img.src = item.url;
-      } else {
+    const previous = document.getElementById("prevScene");
+    function changeScene(step) {
+      requested = (requested + step + sceneries.length) % sceneries.length;
+      const target = requested;
+      const item = sceneries[target];
+      const img = new Image();
+      img.onload = () => {
+        if (target !== requested) return;
+        idx = target;
+        heroBg.dataset.scene = String(idx);
         heroBg.style.backgroundImage = 'url("' + item.url + '")';
-        if (sceneryNameEl) {
-          sceneryNameEl.textContent = item.name;
+        sceneryNameEl.textContent = item.name;
+        if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches && step && heroBg.animate) {
+          heroBg.animate([{ opacity: .55 }, { opacity: 1 }], { duration: 420, easing: "ease-out" });
         }
-      }
+        try { localStorage.setItem("pscly-scenery-v2", String(idx)); } catch (_) {}
+      };
+      img.onerror = () => {
+        if (target !== requested) return;
+        requested = idx;
+        sceneryNameEl.textContent = "暂时无法加载";
+      };
+      img.src = item.url;
     }
-
-    renderScenery(idx, false);
-
-    sceneryBtn.addEventListener("click", function () {
-      idx = (idx + 1) % sceneries.length;
-      try {
-        localStorage.setItem("pscly-scenery-v2", String(idx));
-      } catch (_) {}
-      renderScenery(idx, true);
-    });
+    if (requested) changeScene(0);
+    previous?.addEventListener("click", () => changeScene(-1));
+    sceneryBtn.addEventListener("click", () => changeScene(1));
   }
 
-  // 8. Calm Time-of-Day Greeting on Home Cover
+  // Calm Time-of-Day Greeting on Home Cover
   const greetingEl = document.getElementById("heroGreeting");
   if (greetingEl) {
     function pad(n) {
@@ -180,7 +191,7 @@
     setInterval(updateGreeting, 30000);
   }
 
-  // 9. Quiet Server Time (/md) Colophon Snapshot
+  // Quiet Server Time (/md) Colophon Snapshot
   const fetchServerBtn = document.getElementById("fetchServerTimeBtn");
   const serverTimeVal = document.getElementById("serverTimeVal");
   const serverIpVal = document.getElementById("serverIpVal");
@@ -208,190 +219,208 @@
     if (fetchServerBtn) {
       fetchServerBtn.addEventListener("click", loadServerSnapshot);
     }
-    loadServerSnapshot();
+    const info = document.getElementById("serverInfo");
+    if (info) {
+      info.addEventListener("toggle", () => {
+        if (info.open && !fetchServerBtn?.disabled) loadServerSnapshot();
+      });
+    } else loadServerSnapshot();
   }
 
-  // 10. File List Instant Filter (down.html)
-  const fileSearchInput = document.getElementById("fileSearchInput");
-  const fileTableBody = document.getElementById("fileTableBody");
-  const fileCountBadge = document.getElementById("fileCountBadge");
-  if (fileSearchInput && fileTableBody) {
-    const rows = Array.from(fileTableBody.querySelectorAll("tr[data-filename]"));
-    const total = rows.length;
-    fileSearchInput.addEventListener("input", function () {
-      const q = fileSearchInput.value.trim().toLowerCase();
-      let visible = 0;
-      rows.forEach(function (row) {
-        const name = (row.getAttribute("data-filename") || "").toLowerCase();
-        const show = !q || name.includes(q);
-        row.style.display = show ? "" : "none";
-        if (show) visible += 1;
-      });
-      if (fileCountBadge) {
-        fileCountBadge.textContent = q ? (visible + " / " + total + " 个文件") : (total + " 个文件");
-      }
-    });
-  }
-
-  // 11. Upload Dropzone Enhancement (up_file.html)
-  const dropzone = document.getElementById("uploadDropzone");
-  const fileInput = document.getElementById("uploadFile");
-  const filePicked = document.getElementById("uploadFilePicked");
-  if (dropzone && fileInput) {
-    function formatSize(bytes) {
-      if (bytes < 1024) return bytes + " B";
-      if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + " KB";
-      return (bytes / (1024 * 1024)).toFixed(2) + " MB";
-    }
-    function updateSelected() {
-      const file = fileInput.files && fileInput.files[0];
-      if (!filePicked) return;
-      if (file) {
-        filePicked.textContent = file.name + " (" + formatSize(file.size) + ")";
-        filePicked.hidden = false;
-      } else {
-        filePicked.hidden = true;
-      }
-    }
-    fileInput.addEventListener("change", updateSelected);
-
-    ["dragenter", "dragover"].forEach(function (evt) {
-      dropzone.addEventListener(evt, function (e) {
-        e.preventDefault();
-        dropzone.classList.add("is-dragover");
-      });
-    });
-    ["dragleave", "drop"].forEach(function (evt) {
-      dropzone.addEventListener(evt, function (e) {
-        e.preventDefault();
-        dropzone.classList.remove("is-dragover");
-      });
-    });
-    dropzone.addEventListener("drop", function (e) {
-      if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length > 0) {
-        fileInput.files = e.dataTransfer.files;
-        updateSelected();
-      }
-    });
-  }
-
-  // 12. Notes Category & Search Filtering (Homepage & /notes)
+  // One index for home and catalog, including section titles and shareable filters.
   const notesGrid = document.querySelector("[data-notes-grid]");
   if (notesGrid) {
-    const cards = Array.from(notesGrid.querySelectorAll("[data-note-card]"));
-    const filterButtons = Array.from(document.querySelectorAll("[data-note-filter]"));
-    const searchInput = document.getElementById("noteSearchInput");
-    const countEl = document.getElementById("notesVisibleCount");
-    const emptyEl = document.getElementById("notesEmptyState");
-    let activeCategory = "all";
+    const cards = [...notesGrid.querySelectorAll("[data-note-card]")];
+    const filters = [...document.querySelectorAll("[data-note-filter]")];
+    const input = document.getElementById("noteSearchInput");
+    const count = document.getElementById("notesVisibleCount");
+    const empty = document.getElementById("notesEmptyState");
+    const panel = document.getElementById("searchPanel");
+    const trigger = document.querySelector(".journal-find");
+    const notes = document.getElementById("notes");
+    let active = "all";
 
-    function applyNotesFilter() {
-      const q = searchInput ? searchInput.value.trim().toLowerCase() : "";
-      let visible = 0;
-      cards.forEach(function (card) {
-        const cat = card.getAttribute("data-category") || "";
-        const text = card.getAttribute("data-search") || "";
-        const matchCat = activeCategory === "all" || cat === activeCategory;
-        const matchQuery = !q || text.includes(q);
-        const show = matchCat && matchQuery;
-        card.style.display = show ? "" : "none";
-        if (show) visible += 1;
-      });
-      if (countEl) {
-        countEl.textContent = visible + " 篇";
+    function setPanel(open) {
+      if (!panel) return;
+      panel.hidden = !open;
+      trigger.setAttribute("aria-expanded", String(open));
+    }
+
+    function matchNotes(save = true) {
+      const query = input.value.trim().toLowerCase();
+      const terms = query.split(/\s+/);
+      let total = 0;
+      for (const card of cards) {
+        const categoryMatches = active === "all" || card.dataset.category === active;
+        const match = categoryMatches && terms.every(term => card.dataset.search.includes(term));
+        card.hidden = !match;
+        if (match) total++;
       }
-      if (emptyEl) {
-        emptyEl.hidden = visible > 0;
+      count.textContent = total + " 篇";
+      empty.hidden = total !== 0;
+      for (const button of filters) {
+        const current = button.dataset.noteFilter === active;
+        button.classList.toggle("is-active", current);
+        button.setAttribute("aria-pressed", String(current));
+      }
+      if (save) {
+        const url = new URL(location.href);
+        if (active === "all") url.searchParams.delete("category");
+        else url.searchParams.set("category", active);
+        if (query) url.searchParams.set("q", input.value.trim());
+        else url.searchParams.delete("q");
+        if (panel) url.hash = "notes";
+        if (url.href !== location.href) history.replaceState(history.state, "", url);
       }
     }
 
-    filterButtons.forEach(function (btn) {
-      btn.addEventListener("click", function () {
-        activeCategory = btn.getAttribute("data-note-filter") || "all";
-        filterButtons.forEach(function (other) {
-          const isCurrent = other === btn;
-          other.classList.toggle("is-active", isCurrent);
-          other.setAttribute("aria-selected", String(isCurrent));
-        });
-        applyNotesFilter();
+    function readFilters() {
+      const params = new URLSearchParams(location.search);
+      const category = params.get("category");
+      active = filters.some(button => button.dataset.noteFilter === category) ? category : "all";
+      input.value = params.get("q") || "";
+      setPanel(Boolean(input.value));
+      matchNotes(false);
+    }
+
+    function openSearch() {
+      setPanel(true);
+      input.focus({ preventScroll: true });
+      input.select();
+      if (panel) notes.scrollIntoView({ block: "start" });
+      else input.scrollIntoView({ block: "center" });
+    }
+    function closeSearch() {
+      input.value = "";
+      setPanel(false);
+      matchNotes();
+      (trigger || input).focus({ preventScroll: true });
+    }
+    document.querySelectorAll("[data-find]").forEach(button => {
+      button.addEventListener("click", event => {
+        if (event.metaKey || event.ctrlKey || event.shiftKey) return;
+        event.preventDefault();
+        if (button === trigger && !panel.hidden) closeSearch();
+        else openSearch();
       });
     });
-
-    if (searchInput) {
-      searchInput.addEventListener("input", applyNotesFilter);
-    }
-  }
-
-  // 13. Note Reader: Reading Progress Bar, TOC Active Spy & Code Copy
-  const progressBar = document.getElementById("readingProgressBar");
-  const articleProse = document.getElementById("articleProse");
-  if (progressBar && articleProse) {
-    function updateReadingProgress() {
-      const docHeight = document.documentElement.scrollHeight - window.innerHeight;
-      const ratio = docHeight > 0 ? Math.min(1, Math.max(0, window.scrollY / docHeight)) : 0;
-      progressBar.style.width = (ratio * 100).toFixed(1) + "%";
-    }
-    window.addEventListener("scroll", updateReadingProgress, { passive: true });
-    updateReadingProgress();
-  }
-
-  const tocLinks = Array.from(document.querySelectorAll("[data-toc-id]"));
-  if (tocLinks.length > 0 && "IntersectionObserver" in window) {
-    const headings = tocLinks
-      .map(function (link) {
-        return document.getElementById(link.getAttribute("data-toc-id") || "");
-      })
-      .filter(Boolean);
-
-    function setActiveToc(id) {
-      tocLinks.forEach(function (link) {
-        link.classList.toggle("is-active", link.getAttribute("data-toc-id") === id);
-      });
-    }
-
-    if (headings.length > 0) {
-      setActiveToc(headings[0].id);
-      const observer = new IntersectionObserver(
-        function (entries) {
-          entries.forEach(function (entry) {
-            if (entry.isIntersecting) {
-              setActiveToc(entry.target.id);
-            }
-          });
-        },
-        { rootMargin: "-84px 0px -65% 0px", threshold: 0 }
-      );
-      headings.forEach(function (h) {
-        observer.observe(h);
-      });
-    }
-  }
-
-  const backToTopLink = document.getElementById("backToTopLink");
-  if (backToTopLink) {
-    backToTopLink.addEventListener("click", function (e) {
-      e.preventDefault();
-      window.scrollTo({ top: 0, behavior: "smooth" });
+    document.getElementById("closeSearch")?.addEventListener("click", closeSearch);
+    document.getElementById("resetFilters").addEventListener("click", () => {
+      active = "all";
+      input.value = "";
+      matchNotes();
+      (panel?.hidden ? filters[0] : input).focus();
     });
-  }
-
-  document.querySelectorAll("[data-copy-code]").forEach(function (btn) {
-    btn.addEventListener("click", function () {
-      const block = btn.closest(".code-block");
-      const codeEl = block ? block.querySelector("pre code") : null;
-      if (!codeEl) return;
-      const text = codeEl.textContent || "";
-      const finish = function () {
-        btn.textContent = "已复制";
-        setTimeout(function () {
-          btn.textContent = "复制代码";
-        }, 1500);
-      };
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(text).then(finish).catch(finish);
-      } else {
-        finish();
+    filters.forEach(button => {
+      button.addEventListener("click", () => {
+        active = button.dataset.noteFilter;
+        matchNotes();
+      });
+    });
+    input.addEventListener("input", event => {
+      if (!event.isComposing) matchNotes();
+    });
+    input.addEventListener("compositionend", () => matchNotes());
+    document.addEventListener("keydown", event => {
+      if (event.isComposing || event.metaKey || event.altKey || event.ctrlKey || event.defaultPrevented) return;
+      if (event.key === "Escape" && event.target === input) {
+        event.preventDefault();
+        if (input.value) {
+          input.value = "";
+          matchNotes();
+        } else if (panel) closeSearch();
+        else input.blur();
       }
+      if (event.key === "Enter" && event.target === input && input.value.trim()) {
+        const first = cards.find(card => !card.hidden);
+        if (first) first.click();
+      }
+      if (event.key !== "/" || event.target.closest("input,textarea,select,[contenteditable]")) return;
+      event.preventDefault();
+      if (mobileDrawer?.classList.contains("is-open")) toggleDrawer(false);
+      openSearch();
     });
-  });
+    readFilters();
+    window.addEventListener("popstate", readFilters);
+    window.addEventListener("pageshow", event => {
+      if (event.persisted) matchNotes(false);
+    });
+  }
+
+  // Both chapter menus refer to the same headings. Track the last one above the fold.
+  const prose = document.getElementById("articleProse");
+  if (prose) {
+    const bar = document.getElementById("readingProgressBar");
+    const details = document.getElementById("mobileToc");
+    const label = document.getElementById("currentSection");
+    const links = [...document.querySelectorAll("[data-toc-id]")];
+    const headings = [...prose.querySelectorAll("h2[id]")];
+    const compact = window.matchMedia("(max-width: 920px)");
+    const diagram = prose.querySelector(".note-diagram");
+    if (diagram) {
+      const hint = document.createElement("div");
+      hint.className = "diagram-hint";
+      hint.textContent = "左右滑动查看完整图表 ↔";
+      diagram.after(hint);
+      function fitDiagram() {
+        hint.hidden = diagram.scrollWidth <= diagram.clientWidth;
+        diagram.tabIndex = hint.hidden ? -1 : 0;
+      }
+      fitDiagram();
+      window.addEventListener("resize", fitDiagram);
+    }
+    let activeID;
+    let pending = false;
+
+    function updateReading() {
+      pending = false;
+      const start = prose.getBoundingClientRect().top;
+      const distance = Math.max(1, prose.offsetHeight - window.innerHeight + 145);
+      const ratio = Math.min(1, Math.max(0, (145 - start) / distance));
+      bar.style.width = (ratio * 100).toFixed(1) + "%";
+      const threshold = compact.matches ? 146 : 100;
+      let current;
+      for (const heading of headings) {
+        if (heading.getBoundingClientRect().top > threshold) break;
+        current = heading;
+      }
+      if (window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 1) current = headings[headings.length - 1];
+      if (current?.id === activeID) return;
+      activeID = current?.id;
+      if (label) label.textContent = current?.textContent || "";
+      for (const link of links) {
+        const active = link.dataset.tocId === activeID;
+        link.classList.toggle("is-active", active);
+        if (active) link.setAttribute("aria-current", "location");
+        else link.removeAttribute("aria-current");
+      }
+    }
+    function requestUpdate() {
+      if (!pending) window.requestAnimationFrame(updateReading);
+      pending = true;
+    }
+    if (details) {
+      const dismiss = () => { if (details.open) details.open = false; };
+      details.addEventListener("focusout", event => {
+        if (event.relatedTarget && !details.contains(event.relatedTarget)) dismiss();
+      });
+      details.addEventListener("click", event => {
+        if (event.target.closest("a")) dismiss();
+      });
+      document.addEventListener("click", event => {
+        if (!details.contains(event.target)) dismiss();
+      });
+      document.addEventListener("keydown", event => {
+        if (event.key === "Escape" && details.open) {
+          dismiss();
+          details.querySelector("summary").focus();
+        }
+      });
+      compact.addEventListener("change", dismiss);
+    }
+    window.addEventListener("scroll", requestUpdate, { passive: true });
+    window.addEventListener("resize", requestUpdate);
+    if ("ResizeObserver" in window) new ResizeObserver(requestUpdate).observe(prose);
+    updateReading();
+  }
 })();

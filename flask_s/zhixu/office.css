@@ -1,0 +1,50 @@
+.folderBtn{width:100%;margin-top:26px;gap:20px;background:var(--hi);border:1px solid var(--line);border-radius:var(--round);padding:22px 26px;text-align:left;justify-content:flex-start;position:relative;overflow:hidden}
+.folderBtn:before{content:"";position:absolute;inset:0;background:radial-gradient(ellipse 55% 240% at right,var(--soft),transparent);pointer-events:none}
+.folderBtn>*{position:relative}
+.folderBtn:hover{border-color:var(--accent)}
+.folderName{display:grid;gap:4px;min-width:0}
+.folderName small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.openFolder{display:flex;gap:6px;align-items:center;flex:none;margin-left:auto;font-size:13px;color:var(--accent)}
+.folioIcon{background:var(--accent);border-radius:3px 6px 6px 6px;width:54px;height:38px;display:grid;place-items:center;margin-top:5px;color:var(--paper);position:relative;flex:none}
+.folioIcon:before{content:'';position:absolute;width:46%;height:5px;left:0;top:-5px;border-radius:5px 7px 0 0;background:var(--accent)}
+.office{padding:0;max-width:96vw;max-height:88svh;overflow:hidden}
+.office[open]{display:grid;grid-template-rows:auto auto minmax(0,1fr) auto}
+.office .g{overflow:auto;overscroll-behavior:contain;align-content:start;scrollbar-width:thin}
+.office .it{gap:0;padding:10px 8px 10px 13px}
+.office .jump{text-align:left;justify-content:flex-start}
+.office .jump span:not(.ic){display:block}
+.office .sch{align-items:center;gap:9px;color:var(--mt)}
+.office .sch input{padding:2px}
+.office .sch:focus-within{border-color:var(--gd)}
+.office .x{flex-shrink:0}
+.office .x.pinned svg{fill:var(--gd);color:var(--gd)}
+.office .x[data-act=star] svg{width:14px}
+.office .nm{margin-bottom:3px}
+.office .fl button{white-space:nowrap}
+.office .officeEmpty{grid-column:1/-1;text-align:center;color:var(--mt);padding:25px 0}
+.office .tabs{position:relative;height:auto}
+.office .tabs .t{height:30px}
+.office .bar{min-width:0}
+.office .ft{padding-block:16px}
+.office.light{--gd:#825521}
+.office.light .b.p{background:var(--tx);color:var(--sf)}
+.office .b:hover{filter:brightness(1.15)}
+.office[open]::backdrop{background:#070d19a8;backdrop-filter:blur(9px)}
+@media(max-width:620px){
+.office{max-height:92svh}.office .sch input{font-size:16px}.office .it{padding:9px 7px}.office .g{gap:7px}.office .ft>.s{display:none}.office .ft .fl{width:100%}.office .ft button{flex:1;padding-inline:4px}
+.folderBtn{padding:18px 14px;gap:13px}.openFolder{font-size:0;gap:0}.folioIcon{width:42px;height:32px}.folioIcon svg{width:20px}
+}
+#office{grid-template-columns:minmax(0,1fr)}
+#office .g{grid-template-columns:repeat(2,minmax(0,1fr));overflow-x:hidden;min-width:0}
+#office :is(.it,.jump,.hd,.ft,.tabs){min-width:0}
+#office .sch{min-width:0}
+#office .bar{grid-template-columns:minmax(0,1fr)}
+#office .tabs{height:auto;padding-bottom:3px}
+#office .t.on{color:var(--gd)}
+#office .jump{overflow:hidden}
+@media(max-width:600px){#office .g{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){
+#office .tabs{gap:4px;flex-wrap:wrap}
+#office .tabs .t{padding-inline:8px}
+#office .bar{gap:8px}
+}

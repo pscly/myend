@@ -7,6 +7,7 @@ import time
 import os
 from entities import data_saves
 from utils import core
+from .drive import simple_name, sizes_for, web_upload
 
 service_name = 'files'
 
@@ -36,7 +37,7 @@ def index():
     datas = myfuncs.get_datas(request)
     data_saves.save_data(datas, 1, service_name)
     files = core.get_files(os.y.up_files_path)
-    return render_template('down.html', files=files)
+    return render_template('down.html', files=files, file_sizes=sizes_for(os.y.up_files_path, files))
 
 
 @bp.route('/<string:file_name>', methods=('GET',))
@@ -45,7 +46,10 @@ def down(file_name):
     data_saves.save_data(datas, 1, f'{service_name}/down')
     x = os.path.join(os.y.up_files_path, file_name)
     if os.path.isfile(x):
-        return send_file(x)
+        response = send_file(x, as_attachment=request.args.get("download") == "1")
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        response.headers["Content-Security-Policy"] = "sandbox"
+        return response
     return jsonify({'msg': '文件不存在'})
 
 
@@ -60,14 +64,18 @@ def up_file():
         return jsonify({'msg': '请求错误，此页面暂时不允许访问 -y1'})
 
     if request.method == 'POST':
+        if request.form.get("drive_ui") == "1":
+            return web_upload(os.y.up_files_path, limit=150 * 1024 * 1024)
         file = request.files.get('file')
-        if not get_size(file):
+        if not file or not get_size(file):
             return jsonify({'msg': "没得正确的文件"})
         # 如果文件大小超过300mb, 则返回错误
         if get_size(file) > 150 << 10*2 and request.form.get('y2') != time.strftime("%d%H"):
             return jsonify({'msg': '文件过大'})
 
         file_name = request.form.get('file_name') or file.filename
+        if not simple_name(file_name):
+            return jsonify({"msg": "文件名无效，请使用不含路径的文件名。"}), 400
         myfuncs.save_file(request.files.get('file'),
                             os.path.join(os.y.up_files_path, file_name))
         return render_template('down_ok.html')
@@ -97,6 +105,8 @@ def up_file_geng():
         file = request.files.get('file')
 
         file_name = request.form.get('file_name') or file.filename
+        if not simple_name(file_name):
+            return jsonify({"msg": "文件名无效，请使用不含路径的文件名。"}), 400
         myfuncs.save_file(request.files.get('file'),
                             os.path.join(os.y.static_folder, 'geng', file_name))
         return render_template('down_ok.html')

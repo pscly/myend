@@ -1,0 +1,65 @@
+<style>
+.t0{position:absolute;inset:0;width:100%;height:100%;min-height:600px;overflow:hidden;background:#0d1620;color:#fff;font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei",-apple-system,sans-serif;-webkit-font-smoothing:antialiased;user-select:none}
+.t0,.t0 *,.t0 *::before,.t0 *::after{box-sizing:border-box}
+.t0-bg{position:absolute;inset:-2%;background:#0d1620 url("art/lake.webp") center 45%/cover no-repeat;transform:scale(1.02);animation:t0-pan 26s ease-in-out infinite alternate;will-change:transform}
+.t0-glow{position:absolute;inset:0;pointer-events:none;background:radial-gradient(58% 34% at 50% 24%,rgba(255,244,228,.13),transparent 70%),radial-gradient(45% 28% at 50% 62%,rgba(196,222,246,.07),transparent 72%);animation:t0-breathe 11s ease-in-out infinite alternate}
+.t0-veil{position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(8,14,22,.34) 0%,rgba(8,14,22,.10) 14%,transparent 28%),linear-gradient(0deg,rgba(7,13,21,.56) 0%,rgba(7,13,21,.22) 22%,transparent 46%),radial-gradient(46% 36% at 14% 88%,rgba(6,11,18,.28),transparent 74%)}
+.t0-wrap{position:relative;z-index:2;width:100%;height:100%;min-height:600px;display:flex;flex-direction:column;justify-content:space-between;padding:84px clamp(20px,5vw,64px) 74px}
+.t0-top{display:flex;justify-content:space-between;align-items:flex-start;gap:16px}
+.t0-mast{display:flex;flex-direction:column;align-items:flex-start}
+.t0-kicker{display:inline-flex;align-items:center;gap:12px}
+.t0-title{font-family:"Songti SC","STSong","Source Han Serif SC","Noto Serif CJK SC",SimSun,serif;font-size:clamp(15px,1.4vw,18px);font-weight:400;letter-spacing:.34em;color:rgba(255,255,255,.96);text-shadow:0 2px 14px rgba(6,12,20,.42)}
+.t0-hair{display:block;width:28px;height:1px;background:rgba(255,255,255,.46)}
+.t0-sub{font-size:12px;font-weight:300;letter-spacing:.22em;color:rgba(255,255,255,.76);text-shadow:0 1px 10px rgba(6,12,20,.45)}
+.t0-weather{margin-top:10px;display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:300;letter-spacing:.08em;color:rgba(255,255,255,.86);text-shadow:0 2px 12px rgba(6,12,20,.45)}
+.t0-wdot{width:5px;height:5px;border-radius:50%;background:rgba(255,247,232,.92);box-shadow:0 0 10px rgba(255,242,216,.85);flex-shrink:0}
+.t0-almanac{display:flex;flex-direction:row-reverse;align-items:flex-start;gap:10px;text-shadow:0 2px 12px rgba(6,12,20,.42)}
+.t0-seal{writing-mode:vertical-rl;text-orientation:upright;font-family:"Songti SC","STSong",SimSun,serif;font-size:12px;line-height:1;letter-spacing:.26em;color:rgba(255,255,255,.94);padding:7px 5px 5px;border:1px solid rgba(255,255,255,.34);border-radius:2px;background:rgba(255,255,255,.07);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.t0-col{display:flex;flex-direction:column;align-items:center;gap:6px;padding-top:2px}
+.t0-vtxt{writing-mode:vertical-rl;text-orientation:upright;font-family:"Songti SC","STSong",SimSun,serif;font-size:12px;line-height:1;letter-spacing:.24em;color:rgba(255,255,255,.78)}
+.t0-vdot{width:3px;height:3px;border-radius:50%;background:rgba(255,255,255,.46)}
+.t0-bot{display:flex;justify-content:space-between;align-items:flex-end;gap:24px}
+.t0-clock{display:flex;flex-direction:column;align-items:flex-start}
+.t0-time{font-family:"PingFang SC","Helvetica Neue",-apple-system,sans-serif;font-size:clamp(3.6rem,8.8vw,7.4rem);font-weight:200;line-height:.92;letter-spacing:-.025em;font-variant-numeric:tabular-nums;color:rgba(255,255,255,.97);text-shadow:0 12px 38px rgba(6,12,20,.38),0 2px 6px rgba(6,12,20,.24)}
+.t0-dates{margin-top:14px;display:inline-flex;align-items:center;gap:10px;font-size:clamp(12.5px,1.15vw,14.5px);font-weight:300;letter-spacing:.1em;color:rgba(255,255,255,.88);text-shadow:0 2px 12px rgba(6,12,20,.48)}
+.t0-dot{width:3px;height:3px;border-radius:50%;background:rgba(255,255,255,.58)}
+.t0-lunar{font-family:"Songti SC","STSong",SimSun,serif;color:rgba(255,255,255,.82);letter-spacing:.12em}
+.t0-side{display:flex;flex-direction:column;align-items:flex-end;gap:14px;text-align:right}
+.t0-rule{display:block;width:30px;height:1px;background:rgba(255,255,255,.42)}
+.t0-poem{margin:0;font-family:"Songti SC","STSong","Source Han Serif SC",SimSun,serif;font-size:clamp(13px,1.15vw,15px);font-weight:400;letter-spacing:.22em;line-height:1.7;color:rgba(255,255,255,.86);text-shadow:0 2px 14px rgba(6,12,20,.5)}
+.t0-btn{appearance:none;display:inline-flex;align-items:center;gap:9px;padding:9px 18px 9px 14px;border-radius:999px;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.11);backdrop-filter:blur(12px) saturate(130%);-webkit-backdrop-filter:blur(12px) saturate(130%);color:rgba(255,255,255,.94);font:300 13px/1 "PingFang SC","Hiragino Sans GB",sans-serif;letter-spacing:.14em;cursor:pointer;transition:background .28s ease,border-color .28s ease,transform .28s ease,box-shadow .28s ease}
+.t0-btn:hover{background:rgba(255,255,255,.21);border-color:rgba(255,255,255,.58);transform:translateY(-1px);box-shadow:0 8px 24px rgba(5,10,18,.3)}
+.t0-btn:active{transform:translateY(0) scale(.98)}
+.t0-btn:focus-visible{outline:2px solid rgba(255,255,255,.78);outline-offset:3px}
+.t0-ico{position:relative;width:12px;height:12px;border-radius:50%;border:1px solid rgba(255,255,255,.78);transition:transform .3s ease,border-color .3s ease}
+.t0-ico::after{content:"";position:absolute;inset:3.5px;border-radius:50%;background:rgba(255,255,255,.9);transition:transform .3s ease}
+.t0-btn:hover .t0-ico{transform:scale(1.12);border-color:#fff}
+.t0-btn:hover .t0-ico::after{transform:scale(1.25)}
+@keyframes t0-pan{0%{transform:scale(1.01)}100%{transform:scale(1.045)}}
+@keyframes t0-breathe{0%{opacity:.72}100%{opacity:1}}
+@media (max-width:640px){
+.t0-bg{background-position:center 40%}
+.t0-wrap{padding:84px 20px 74px}
+.t0-hair{width:18px}
+.t0-sub{font-size:11px;letter-spacing:.16em}
+.t0-weather{margin-top:8px;font-size:12px}
+.t0-almanac{gap:8px}
+.t0-seal{font-size:11px;padding:6px 4px 4px}
+.t0-vtxt{font-size:11px;letter-spacing:.18em}
+.t0-bot{flex-direction:column;align-items:stretch;gap:18px}
+.t0-time{font-size:clamp(3.6rem,16vw,4.6rem)}
+.t0-dates{margin-top:10px;gap:8px;font-size:12.5px;letter-spacing:.08em}
+.t0-side{flex-direction:row;align-items:center;justify-content:space-between;gap:12px;text-align:left;padding-top:14px;border-top:1px solid rgba(255,255,255,.16)}
+.t0-rule{display:none}
+.t0-poem{font-size:12px;letter-spacing:.12em}
+.t0-btn{padding:8px 14px 8px 12px;font-size:12px;letter-spacing:.1em;flex-shrink:0}
+}
+@media (max-height:680px){
+.t0-time{font-size:clamp(3.2rem,7.8vw,5.4rem)}
+.t0-dates{margin-top:8px}
+}
+@media (prefers-reduced-motion:reduce){
+.t0-bg,.t0-glow{animation:none}
+.t0-btn,.t0-ico,.t0-ico::after{transition:none}
+}
+</style><div class="t0"><div class="t0-bg" aria-hidden="true"></div><div class="t0-glow" aria-hidden="true"></div><div class="t0-veil" aria-hidden="true"></div><div class="t0-wrap"><div class="t0-top"><div class="t0-mast"><div class="t0-kicker"><span class="t0-title">湖光</span><i class="t0-hair" aria-hidden="true"></i><span class="t0-sub">山影晨色</span></div><div class="t0-weather"><i class="t0-wdot" aria-hidden="true"></i><span>{{weather}}</span></div></div><div class="t0-almanac"><span class="t0-seal">{{term}}</span><div class="t0-col"><span class="t0-vtxt">{{ganzhi}}</span><i class="t0-vdot" aria-hidden="true"></i><span class="t0-vtxt">{{hour}}</span></div></div></div><div class="t0-bot"><div class="t0-clock"><div class="t0-time">{{time}}</div><div class="t0-dates"><span>{{date}}</span><i class="t0-dot" aria-hidden="true"></i><span class="t0-lunar">{{lunar}}</span></div></div><div class="t0-side"><i class="t0-rule" aria-hidden="true"></i><p class="t0-poem">微光浮水面，远雪静无声</p><button class="t0-btn" type="button" data-act="scene"><i class="t0-ico" aria-hidden="true"></i><span>切换风景</span></button></div></div></div></div>

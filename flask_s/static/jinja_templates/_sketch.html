@@ -1,0 +1,107 @@
+{% macro sketch(slug) -%}
+{% set palettes = {
+  'big-o':                  ('#e0ece2', '#244b42', '#b6552c', '#bed7c5'),
+  'selection-sort':         ('#f6e9d7', '#334e4b', '#bb562b', '#d2dbca'),
+  'recursion':              ('#e5ebf0', '#2b455a', '#b85b35', '#c4d5de'),
+  'quicksort':              ('#e7eddd', '#294c41', '#ae552a', '#c6d8b8'),
+  'hash-tables':            ('#f3e8dc', '#344856', '#b65629', '#d8ded8'),
+  'bfs-dijkstra':           ('#deecec', '#244754', '#b2562e', '#b7d6d5'),
+  'python-flask-cheatsheet':('#e6eee3', '#254d42', '#b9532c', '#c0d9c7'),
+  'linux-docker-nginx':     ('#e6ebef', '#304959', '#b45a34', '#c4d4de')
+} %}
+{% set paper, ink, accent, wash = palettes.get(slug, palettes['linux-docker-nginx']) %}
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 112" width="180" height="112" aria-hidden="true" focusable="false" fill="none" stroke="{{ ink }}" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round">
+  <rect width="180" height="112" fill="{{ paper }}" stroke="none"/>
+  <path d="{% for y in range(6, 112, 10) %}M5 {{ y }}h171 {% endfor %}" stroke-dasharray=".1 9.9" stroke-width="1.3" opacity=".16"/>
+  {% if slug == 'big-o' %}
+  <path d="M24 37H151V91M24 64H151M66 91V37M108 91V37" stroke-width="1" opacity=".14" stroke-dasharray="3 4"/>
+  <path d="M24 14V91H162M20 19l4-6 4 6M156 87l6 4-6 4"/>
+  <path d="M24 89C28 69 45 56 69 49S121 39 151 36" stroke-width="2.7"/>
+  <path d="M24 89Q74 89 122 18" stroke="{{ accent }}" stroke-width="2.8"/>
+  <g stroke="none" fill="{{ ink }}" font-family="Georgia, 'Times New Roman', serif" font-style="italic">
+    <text x="128" y="23" font-size="18" fill="{{ accent }}">n²</text>
+    <text x="119" y="56" font-size="15"><tspan font-style="normal">log</tspan> n</text>
+    <text x="148" y="105" font-size="14">n</text>
+  </g>
+  {% elif slug == 'selection-sort' %}
+  <path d="M17 91H163"/>
+  {% for h in (15, 46, 30, 38, 23, 54, 63) %}
+  <rect x="{{ 23 + loop.index0 * 20 }}" y="{{ 91 - h }}" width="14" height="{{ h }}" rx="2" fill="{{ accent if loop.index in (2,5) else wash }}" stroke="{{ accent if loop.index in (2,5) else ink }}"/>
+  {% endfor %}
+  <path d="M50 37C53 8 110 5 110 58M44 29l6 8 7-6M104 51l6 7 6-7" stroke-width="2.3"/>
+  <path d="M46 98h8m52 0h8" stroke="{{ accent }}" stroke-width="2.5"/>
+  {% elif slug == 'recursion' %}
+  {% for offset in (36,18,0) %}
+  <g transform="translate(0 {{ offset }})">
+    <path d="M35 35L78 13l52 19v7L87 62 35 42Z" fill="{{ wash }}"/>
+    <path d="M35 35L78 13l52 19L87 55Z" fill="{{ paper }}"/>
+    <path d="M87 55v7"/>
+  </g>
+  {% endfor %}
+  <g transform="matrix(1 .36 -.84 .44 82 33)" stroke="{{ accent }}" stroke-width="3.4">
+    <path d="M-9-9l-9 9 9 9M9-9l9 9-9 9M2-12l-4 24"/>
+  </g>
+  <path d="M140 34c22 4 24 40-1 44m5-8-6 8 9 4" stroke="{{ accent }}" stroke-width="2.4"/>
+  {% elif slug == 'quicksort' %}
+  <path d="M90 33v8H47v10M90 41h43v10M47 66v8H27v9M47 74h20v9M133 66v8h-20v9M133 74h20v9"/>
+  <g fill="{{ wash }}">
+    <rect x="34" y="15" width="112" height="18" rx="3"/>
+    <rect x="23" y="49" width="48" height="17" rx="3"/>
+    <rect x="109" y="49" width="48" height="17" rx="3"/>
+    {% for x in (19,59,105,145) %}
+    <rect x="{{ x }}" y="82" width="16" height="15" rx="3"/>
+    {% endfor %}
+  </g>
+  <path d="M50 15v18M66 15v18M114 15v18M130 15v18" stroke-width="1.4"/>
+  <path d="M82 15h16v18H82zM39 49h16v17H39zM125 49h16v17h-16z" fill="{{ accent }}" stroke="{{ accent }}"/>
+  <path d="M87 24h6M44 57.5h6M130 57.5h6" stroke="{{ paper }}" stroke-width="2.5"/>
+  {% elif slug == 'hash-tables' %}
+  <g fill="{{ paper }}">
+    {% for y in (16,46,76) %}
+    <rect x="22" y="{{ y }}" width="34" height="20" rx="5"/>
+    {% endfor %}
+    <rect x="119" y="12" width="39" height="88" rx="4" fill="{{ wash }}"/>
+  </g>
+  <path d="M119 34h39M119 56h39M119 78h39"/>
+  <g font-family="Georgia, 'Times New Roman', serif" font-size="15" font-style="italic" stroke="none" fill="{{ ink }}" text-anchor="middle">
+    <text x="39" y="31">k₁</text><text x="39" y="61" fill="{{ accent }}">k₂</text><text x="39" y="91">k₃</text>
+  </g>
+  <path d="M56 26C82 26 83 45 111 45m-6-5 7 5-7 5M56 86C72 86 84 89 111 89m-6-5 7 5-7 5"/>
+  <path d="M56 56C82 56 87 23 111 23" stroke="{{ paper }}" stroke-width="6"/>
+  <path d="M56 56C82 56 87 23 111 23m-6-5 7 5-7 5" stroke="{{ accent }}" stroke-width="2.4"/>
+  <path d="M131 23h15" stroke="{{ accent }}" stroke-width="3"/>
+  <path d="M131 45h15M131 89h15" stroke-width="2.5"/>
+  {% elif slug == 'bfs-dijkstra' %}
+  <path d="M25 56L63 87 110 91 155 55 114 22 64 25 63 87 107 56 110 91M114 22l-7 34"/>
+  <path d="M25 56L64 25 107 56 155 55" stroke="{{ accent }}" stroke-width="3.5"/>
+  <g fill="{{ paper }}">
+    <circle cx="63" cy="87" r="7"/><circle cx="110" cy="91" r="7"/><circle cx="114" cy="22" r="7"/>
+    <circle cx="64" cy="25" r="7.5" stroke="{{ accent }}" stroke-width="2.6"/>
+    <circle cx="107" cy="56" r="7.5" stroke="{{ accent }}" stroke-width="2.6"/>
+    <circle cx="25" cy="56" r="9" fill="{{ ink }}"/><circle cx="155" cy="55" r="9" fill="{{ accent }}" stroke="{{ accent }}"/>
+  </g>
+  <path d="M23 56h4M153 55h4" stroke="{{ paper }}" stroke-width="3.5"/>
+  {% elif slug == 'python-flask-cheatsheet' %}
+  <path d="M55 18v25L32 81c-4 7 0 12 7 12h56c7 0 11-5 7-12L79 43V18" fill="{{ paper }}" stroke-width="2.4"/>
+  <rect x="50" y="13" width="34" height="7" rx="3" fill="{{ wash }}" stroke-width="2.2"/>
+  <path d="M47 63c15-9 21 9 40-1l12 20q4 8-5 8H40q-9 0-5-8Z" fill="{{ wash }}" stroke="none"/>
+  <path d="M46 62c16-10 22 10 42-1" stroke-width="2.1"/>
+  <circle cx="60" cy="73" r="3.5" fill="{{ accent }}" stroke="none"/>
+  <circle cx="75" cy="81" r="2.8" fill="{{ accent }}" stroke="none"/>
+  <circle cx="69" cy="50" r="3" stroke="{{ accent }}"/>
+  <path d="M115 38l-10 10 10 10M142 38l10 10-10 10" stroke-width="3"/>
+  <path d="M133 32l-9 32" stroke="{{ accent }}" stroke-width="3"/>
+  {% else %}
+  {% for x,y in ((41,49),(91,49),(66,17)) %}
+  <g transform="translate({{ x }} {{ y }})">
+    <path d="M0 11L22 0l29 11v23L29 46 0 34Z" fill="{{ paper }}"/>
+    <path d="M0 11l29 11 22-11-29-11Z" fill="{{ wash }}"/>
+    <path d="M29 22l22-11v23L29 46Z" fill="{{ ink }}" fill-opacity=".15"/>
+    <path d="M6 19v12M12 21.5v12M18 24v12M24 26.5v12" stroke-width="1.65"/>
+    <path d="M36 24l9-5" stroke="{{ accent }}" stroke-width="3"/>
+  </g>
+  {% endfor %}
+  <path d="M18 51h14l-5-5m5 5-5 5M146 39h14l-5-5m5 5-5 5" stroke="{{ accent }}" stroke-width="2.3"/>
+  {% endif %}
+</svg>
+{%- endmacro %}

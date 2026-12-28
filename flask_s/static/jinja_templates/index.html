@@ -6,7 +6,7 @@
   <meta http-equiv="X-UA-Compatible" content="IE=edge" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>{% block title %}程序笔记分享{% endblock %} · pscly</title>
-  <meta name="description" content="pscly 的个人小站，安静记录算法、数据结构与日常开发笔记。" />
+  <meta name="description" content="{{ note.summary if note is defined and note else 'pscly 的个人小站，安静记录算法、数据结构与日常开发笔记。' }}" />
   <meta name="baidu_union_verify" content="d4f492925bc3f3ee46df80885be178c9" />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232f5d50'/%3E%3Ctext x='16' y='22' text-anchor='middle' font-family='Georgia,serif' font-size='18' fill='%23f6f3ec'%3Ep%3C/text%3E%3C/svg%3E" />
   <script>
@@ -20,18 +20,24 @@
     })();
   </script>
   <link rel="stylesheet" href="{{ url_for('static', filename='css/bootstrap5.3.0.min.css') }}" />
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}?v=20261224b" />
   {% block head %}{% endblock %}
 </head>
 
-<body class="{% block body_class %}{% endblock %}">
+<body id="top" class="{% block body_class %}{% endblock %}">
   {% set current_user_name = request|islogin1 %}
+  <a class="skip-link" href="#main">跳到主要内容</a>
+  {% set return_here = request.path in ['/files', '/files/', '/files/up', '/files2/', '/files2/up','/notes','/notes/'] or request.path.startswith('/notes/') %}
+  {% set sign_in_url = '/login?next=' ~ (request.path|urlencode) if return_here else '/login' %}
   <header class="site-header">
     <div class="site-container">
       <nav class="nav-bar" aria-label="主导航">
         <a class="site-brand" href="/">
+          <svg class="brand-mark" viewBox="0 0 48 36" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="34" cy="7" r="4" fill="currentColor" stroke="none"/>
+            <path d="M2 26 17 6l9 12 5-6 15 14M12 25l10-12m-9-1 4 3 3-4M23 27l8-9M7 30h31m-26 4h16"/>
+          </svg>
           <span class="brand-name">pscly</span>
-          <span class="brand-sub">程序笔记</span>
         </a>
 
         <div class="nav-desktop">
@@ -40,14 +46,14 @@
               <a class="nav-link-clean {% if request.path == '/' %}is-active{% endif %}" href="/" {% if request.path == '/' %}aria-current="page"{% endif %}>首页</a>
             </li>
             <li>
-              <a class="nav-link-clean {% if ['/notes', request.path]|in_str or request.path in ['/bj1.html', '/4.快速排序.html'] %}is-active{% endif %}" href="/notes">笔记</a>
+              <a class="nav-link-clean {% if ['/notes', request.path]|in_str or request.path in ['/bj1.html', '/4.快速排序.html'] %}is-active{% endif %}" href="/notes" {% if request.path.startswith('/notes') %}aria-current="page"{% endif %}>笔记目录</a>
             </li>
             {% if current_user_name %}
             <li>
-              <a class="nav-link-clean {% if ['/files', request.path]|in_str and not ['/files2', request.path]|in_str %}is-active{% endif %}" href="/files">文件盘</a>
+              <a class="nav-link-clean {% if request.path in ['/files', '/files/'] %}is-active{% endif %}" href="/files/">文件盘</a>
             </li>
             <li>
-              <a class="nav-link-clean {% if ['/files2', request.path]|in_str %}is-active{% endif %}" href="/files2/">私密盘</a>
+              <a class="nav-link-clean {% if request.path == '/files2/' %}is-active{% endif %}" href="/files2/">私密盘</a>
             </li>
             <li>
               <a class="nav-link-clean {% if request.path == '/files/up' or request.path == '/files2/up' %}is-active{% endif %}" href="{% if ['/files2', request.path]|in_str %}/files2/up{% else %}/files/up{% endif %}">上传</a>
@@ -86,15 +92,18 @@
                   <span>校验码 <span class="popover-code">{{ request|get_y1 }}</span></span>
                   <button type="button" class="copy-mini-btn" data-copy-text="{{ request|get_y1 }}">复制</button>
                 </div>
-                <a class="popover-item" href="/files" role="menuitem">公共文件盘</a>
+                <a class="popover-item" href="/files/" role="menuitem">公共文件盘</a>
                 <a class="popover-item" href="/files2/" role="menuitem">私密文件盘</a>
                 <a class="popover-item" href="/files2/up" role="menuitem">上传到私密盘</a>
                 <div class="popover-divider"></div>
-                <a class="popover-item is-danger" href="/logout" role="menuitem">退出登录</a>
+                <form action="/logout" method="post">
+                  <input type="hidden" name="csrf_token" value="{{ form_token() }}">
+                  <button class="popover-item is-danger" type="submit" role="menuitem">退出登录</button>
+                </form>
               </div>
             </div>
             {% else %}
-            <a class="nav-link-clean {% if request.path == '/login' or request.path == '/reg' %}is-active{% endif %}" href="/login" {% if request.path == '/login' %}aria-current="page"{% endif %}>登录</a>
+            <a class="nav-link-clean login-link {% if request.path == '/login' or request.path == '/reg' %}is-active{% endif %}" href="{{ sign_in_url }}" {% if request.path == '/login' %}aria-current="page"{% endif %}><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7.5" r="3.6"/><path d="M5 20v-1a7 5 0 0 1 14 0v1"/></svg>登录</a>
             {% endif %}
           </div>
         </div>
@@ -137,10 +146,10 @@
         </li>
         {% if current_user_name %}
         <li>
-          <a class="mobile-nav-link {% if ['/files', request.path]|in_str and not ['/files2', request.path]|in_str %}is-active{% endif %}" href="/files">文件盘</a>
+          <a class="mobile-nav-link {% if request.path in ['/files', '/files/'] %}is-active{% endif %}" href="/files/">文件盘</a>
         </li>
         <li>
-          <a class="mobile-nav-link {% if ['/files2', request.path]|in_str %}is-active{% endif %}" href="/files2/">私密盘</a>
+          <a class="mobile-nav-link {% if request.path == '/files2/' %}is-active{% endif %}" href="/files2/">私密盘</a>
         </li>
         <li>
           <a class="mobile-nav-link {% if request.path == '/files/up' or request.path == '/files2/up' %}is-active{% endif %}" href="{% if ['/files2', request.path]|in_str %}/files2/up{% else %}/files/up{% endif %}">上传文件</a>
@@ -152,18 +161,21 @@
           </div>
         </li>
         <li>
-          <a class="mobile-nav-link is-danger" href="/logout">退出登录</a>
+          <form action="/logout" method="post">
+                  <input type="hidden" name="csrf_token" value="{{ form_token() }}">
+                  <button class="mobile-nav-link is-danger" type="submit">退出登录</button>
+                </form>
         </li>
         {% else %}
         <li>
-          <a class="mobile-nav-link {% if request.path == '/login' %}is-active{% endif %}" href="/login">登录</a>
+          <a class="mobile-nav-link {% if request.path == '/login' %}is-active{% endif %}" href="{{ sign_in_url }}">登录</a>
         </li>
         {% endif %}
       </ul>
     </div>
   </header>
 
-  <main class="site-main">
+  <main id="main" class="site-main">
     {% block full_bleed %}{% endblock %}
     {% block main %}
     <div class="site-container">
@@ -182,7 +194,7 @@
   </footer>
 
   <script src="{{ url_for('static', filename='js/bootstrap5.3.0.min.js') }}"></script>
-  <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/app.js') }}?v=20261224b"></script>
 </body>
 
 </html>

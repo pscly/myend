@@ -106,7 +106,7 @@ class Files2PasswordTest(unittest.TestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertIn(b'name="pwd"', response.data)
-        self.assertIn("files2 上传需要输入密码才能成功".encode(), response.data)
+        self.assertIn("私密盘访问密码".encode(), response.data)
 
     def test_logged_in_upload_page_hides_password_input(self):
         self._login()
@@ -115,7 +115,7 @@ class Files2PasswordTest(unittest.TestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertNotIn(b'name="pwd"', response.data)
-        self.assertNotIn("files2 上传需要输入密码才能成功".encode(), response.data)
+        self.assertNotIn("私密盘访问密码".encode(), response.data)
 
     def test_upload_page_uses_custom_clean_card_styles(self):
         response = self.client.get("/files2/up")

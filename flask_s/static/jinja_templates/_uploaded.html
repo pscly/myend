@@ -1,0 +1,18 @@
+<section class="saved-pane" id="uploadDone" {% if form_page %}hidden{% endif %} tabindex="-1">
+  <span class="saved-icon">{{ icon('check') }}</span>
+  <h2>上传成功</h2>
+  <p>已保存到{{ disk }}</p>
+  <bdi id="savedName">{{ saved_name or '' }}</bdi>
+  <p id="renamedNotice" {% if not renamed %}hidden{% endif %}>已自动为同名文件添加序号，原文件保留。</p>
+  <div class="saved-links">
+    {% if require_pwd and not query %}
+    <form method="post" action="/files2/" id="returnPrivate" {% if not request.form.get('pwd') %}hidden{% endif %}>
+      <input type="hidden" name="pwd" value="{{ request.form.get('pwd','') }}">
+      <button class="solid-action" type="submit">查看私密盘</button>
+    </form>
+    {% else %}
+    <a class="solid-action" href="{{ root }}{{ query }}">查看{{ disk }}</a>
+    {% endif %}
+    <a class="soft-action" id="uploadMore" href="{{ request.path }}{{ query }}">继续上传</a>
+  </div>
+</section>

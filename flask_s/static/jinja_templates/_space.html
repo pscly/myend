@@ -1,0 +1,8 @@
+{% extends "index.html" %}
+{% block body_class %}in-space{% endblock %}
+{% block head %}
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="referrer" content="no-referrer">
+  <link rel="stylesheet" href="{{ url_for('static',filename='css/space.css') }}?v=20261224b">
+  <script defer src="{{ url_for('static',filename='js/space.js') }}?v=20261224b"></script>
+{% endblock %}

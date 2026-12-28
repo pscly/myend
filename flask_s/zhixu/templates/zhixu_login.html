@@ -1,0 +1,21 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>知序 · {{ '注册' if registering else '登录' }}</title>
+<link rel="stylesheet" href="/brand.css"><style>
+body{margin:0;background:linear-gradient(#071a1bb0,#071a1be3),url(/hou/42.webp) center/cover fixed;min-height:100svh;display:grid;place-items:center}
+.zx-auth{padding:30px 0;color:#f6dfb0}.zx-mark{font-size:32px}.zx-form input{font:16px system-ui;color:#fffbef;box-sizing:border-box}
+.zx-form label{color:#e7d9be}.zx-btn{background:#e6c791;color:#19272a;border-radius:8px;font:15px system-ui;padding:12px}.zx-switch{font:13px system-ui;opacity:1}
+p{text-align:center}a{color:inherit}small{display:block;text-align:center;margin:25px auto 0;color:#c1c5bb}
+</style><main class="zx-auth"><h1 class="zx-mark">知序</h1>
+{% if registering and mode=='closed' %}<p>暂时关闭注册</p><p><a href="/login">登录已有账号</a> · <a href="/">返回首页</a></p>
+{% else %}<form class="zx-form" method="post">
+<input type="hidden" name="csrf_token" value="{{ form_token() }}">
+{% if error %}<span role="alert">{{ error }}</span>{% endif %}
+<label>用户名<input name="name" value="{{ username }}" required maxlength="40" autocomplete="username"></label>
+<label>密码<input type="password" name="pwd" required autocomplete="{{'new-password' if registering else 'current-password'}}" {% if registering %}placeholder="至少 8 个字符"{% endif %}></label>
+{% if registering %}
+<label>确认密码<input name="confirm_pwd" type="password" autocomplete="new-password" required></label>
+{% if mode=='invite' %}<label>邀请码<input name="y_code" autocomplete="off" required></label>{% endif %}
+{% endif %}
+<button class="zx-btn">{{ '注册并登录' if registering else '登录' }}</button>
+<div class="zx-switch"><a href="{{ '/login' if registering else '/reg' }}?next=/home">{{ '已有账号，去登录' if registering else '创建账号' }}</a><a href="/">返回游客首页</a></div>
+</form>{% endif %}
+<small><a href="/explore">站内导航</a> · <a href="https://beian.miit.gov.cn/">{{ site_beian }}</a></small></main></html>

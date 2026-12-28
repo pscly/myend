@@ -1,87 +1,48 @@
-{% extends "index.html" %}
-{% block title %}{{ r_txt or '登录' }}{% endblock %}
-{% block card_class %}content-card--narrow{% endblock %}
-
-{% block content %}
-<section class="auth-panel">
-  <div class="auth-head">
-    <h1 class="page-title">{{ r_txt }}</h1>
-    <p class="page-subtitle">
-      {% if request.path == '/reg' %}
-      填写用户名、密码与邀请码即可完成注册。
-      {% else %}
-      登录 pscly 个人空间以访问文件盘与管理功能。
-      {% endif %}
-    </p>
-  </div>
-
-  {% if msg_txt %}
-  <div class="ui-alert ui-alert--info" role="status">{{ msg_txt }}</div>
-  {% endif %}
-
-  {% if error %}
-  <div class="ui-alert ui-alert--error" role="alert">{{ error }}</div>
-  {% endif %}
-
-  <form class="auth-form" method="post">
-    <div class="field-group">
-      <label class="form-label" for="loginUsername">用户名</label>
-      <input
-        type="text"
-        class="form-control"
-        id="loginUsername"
-        name="name"
-        placeholder="请输入用户名"
-        autocomplete="username"
-        required
-      />
-    </div>
-
-    <div class="field-group">
-      <label class="form-label" for="loginPassword">密码</label>
-      <div class="input-with-action">
-        <input
-          type="password"
-          class="form-control"
-          id="loginPassword"
-          name="pwd"
-          placeholder="请输入密码"
-          autocomplete="{% if request.path == '/reg' %}new-password{% else %}current-password{% endif %}"
-          required
-        />
-        <button type="button" class="input-eye-btn" data-toggle-password="loginPassword" aria-label="显示密码">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
-            <circle cx="12" cy="12" r="3"></circle>
-          </svg>
-        </button>
+{% extends "_space.html" %}
+{% from "_controls.html" import icon, password %}
+{% block title %}{{ '注册' if registering else '登录' }}{% endblock %}
+{% block main %}
+{% set tail = '?next=' ~ (next_page|urlencode) if next_page and next_page != '/' else '' %}
+<div class="site-container">
+  <div class="account-shell">
+    <div class="account-scene">
+      <div>
+        <span class="scene-signature">pscly</span>
+        <h1>{{ '创建账号' if registering else '欢迎回来' }}</h1>
+        <p>{{ '创建自己的知序首页。' if registering else '继续阅读笔记，管理你的文件。' }}</p>
       </div>
     </div>
-
-    {% if request.path == '/reg' %}
-    <div class="field-group">
-      <label class="form-label" for="inviteCode">邀请码</label>
-      <input
-        type="text"
-        class="form-control"
-        id="inviteCode"
-        name="y_code"
-        placeholder="请输入邀请码"
-        autocomplete="off"
-        required
-      />
-    </div>
-    {% endif %}
-
-    <button type="submit" class="btn btn-primary upload-submit">{{ r_txt }}</button>
-  </form>
-
-  <div class="auth-switch">
-    {% if request.path == '/reg' %}
-    已有账号？<a href="/login">返回登录</a>
-    {% else %}
-    有邀请码？<a href="/reg">注册新账号</a>
-    {% endif %}
+    <section class="auth-panel" aria-label="账号">
+      <nav class="space-tabs" aria-label="账号操作">
+        <a href="/login{{ tail }}" {% if not registering %}aria-current="page"{% endif %}>登录</a>
+        <a href="/reg{{ tail }}" {% if registering %}aria-current="page"{% endif %}>{{ '邀请注册' if mode=='invite' else '注册' }}</a>
+      </nav>
+      {% if registering and mode=="closed" %}<p>暂时关闭注册，已有账号仍可登录。</p>{% else %}
+      <form class="auth-form" id="accountForm" method="post">
+        <input type="hidden" name="csrf_token" value="{{ form_token() }}">
+        <div id="formError" class="ui-alert ui-alert--error" role="alert" {% if not error %}hidden{% endif %}>{{ error or '' }}</div>
+        <div class="field-group">
+          <label class="form-label" for="loginUsername">用户名</label>
+          <input type="text" class="form-control" id="loginUsername" name="name" value="{{ username or '' }}"
+                 autocomplete="username" autocapitalize="none" spellcheck="false" required
+                 {% if registering %}maxlength="40"{% endif %} {% if error_field == 'name' %}aria-invalid="true" aria-describedby="formError"{% endif %}
+                 placeholder="{{ '设置用户名' if registering else '请输入用户名' }}">
+        </div>
+        {{ password('loginPassword','密码','pwd','至少 8 个字符' if registering else '请输入密码','new-password' if registering else 'current-password',invalid=error_field=='pwd') }}
+        {% if registering %}
+        {{ password('confirmPassword','确认密码','confirm_pwd','再次输入密码','new-password',invalid=error_field=='confirm_pwd') }}
+        {% if mode=="invite" %}<div class="field-group">
+          <label class="form-label" for="inviteCode">邀请码</label>
+          <input type="text" class="form-control" id="inviteCode" name="y_code" placeholder="请输入收到的邀请码" autocomplete="off" required {% if error_field=='y_code' %}aria-invalid="true" aria-describedby="formError"{% endif %}>
+        </div>{% endif %}
+        {% endif %}
+        <button type="submit" class="solid-action">{{ '注册并登录' if registering else '登录' }} {{ icon('right') }}</button>
+      </form>{% endif %}
+      <div class="auth-switch">
+        {% if registering %}已有账号？<a href="/login{{ tail }}">返回登录</a>
+        {% else %}还没有账号？<a href="/reg{{ tail }}">创建账号</a>{% endif %}
+      </div>
+    </section>
   </div>
-</section>
+</div>
 {% endblock %}

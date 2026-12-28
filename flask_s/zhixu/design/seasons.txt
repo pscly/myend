@@ -1,0 +1,21 @@
+<style>
+.t2{position:absolute;inset:0;padding:85px 36px 70px;box-sizing:border-box;display:flex;flex-direction:column;justify-content:space-between;color:#f5f2ea;background:linear-gradient(#0a0c0f75,transparent 28%,transparent 52%,#080a0dc2);font-family:"Songti SC","Noto Serif SC",serif;overflow:hidden}
+.t2 button{all:unset;cursor:pointer;padding:5px 12px;font-size:12px;letter-spacing:.14em;border:1px solid #f5f2ea4d;border-radius:99px;background:#0a0c0f47;backdrop-filter:blur(8px);transition:.2s}
+.t2 button:hover{background:#f5f2ea2e}
+.t2-hd,.t2-ft{display:flex;justify-content:space-between;gap:16px}
+.t2-hd,.t2-tm{align-items:flex-start}
+.t2-ft{align-items:flex-end}
+.t2-tm,.t2-act{display:flex;gap:10px}
+.t2-tm h1{margin:0;font-size:clamp(2.1rem,5vw,3.4rem);font-weight:400;line-height:1;letter-spacing:.14em;writing-mode:vertical-rl;text-shadow:0 4px 20px #0006}
+.t2-hou{writing-mode:vertical-rl;font-size:13px;letter-spacing:.24em;opacity:.88;border-left:1px solid #f5f2ea59;padding-left:9px;display:flex;align-items:center;gap:8px}
+.t2-hou i{width:6px;height:6px;background:#c64232;border-radius:1px}
+.t2-mt{display:flex;align-items:center;gap:10px;margin-bottom:6px;font-size:12px;letter-spacing:.12em;opacity:.9}
+.t2-t{font-size:clamp(3rem,8vw,5.2rem);font-weight:300;line-height:.96;font-variant-numeric:tabular-nums;text-shadow:0 4px 24px #0007}
+.t2-c{margin-top:8px;font:12px/1 system-ui,sans-serif;letter-spacing:.12em;opacity:.72}
+.t2 .pillars{display:flex;padding:11px 14px;border:1px solid #f5f2ea33;background:#0a0c0f57;backdrop-filter:blur(10px);border-radius:4px}
+.t2 .pillars>div{display:flex;flex-direction:column;align-items:center;gap:3px;padding:0 13px}
+.t2 .pillars>div+div{border-left:1px solid #f5f2ea29}
+.t2 .pillars small{font-size:10px;opacity:.6;letter-spacing:.12em}
+.t2 .pillars b{font-size:1.15rem;font-weight:400;line-height:1.25}
+@media(max-width:640px){.t2{padding:85px 18px 70px}.t2-ft{flex-direction:column;align-items:stretch}.t2 .pillars{padding:10px 4px}.t2 .pillars>div{flex:1;padding:0 4px}}
+</style><div class="t2"><header class="t2-hd"><div class="t2-tm"><h1>{{term}}</h1><div class="t2-hou"><i></i><span>{{hou}}</span></div></div><nav class="t2-act"><button data-act="seasons">换景</button><button data-act="records">记录</button></nav></header><footer class="t2-ft"><div><div class="t2-mt"><button data-act="location">{{city}}</button><span>真太阳时</span></div><div class="t2-t">{{time}}</div><div class="t2-c">北京时间 {{civil}}</div></div><div class="pillars">{{pillars}}</div></footer></div>

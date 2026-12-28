@@ -1,0 +1,43 @@
+#view .t2-tm{position:relative;z-index:6;flex:none}
+#view .t2-tm [role=button]{cursor:help;text-shadow:0 1px 5px #05151bb3,0 3px 17px #05151b99;white-space:nowrap}
+#view .t2-tm [role=button]:focus-visible{outline:1px solid #fff9da;outline-offset:5px}
+#view .t2-tm [aria-expanded=true]{color:#fff1ce}
+#view .t2-hou{padding-right:6px}
+#view .season-note{position:absolute;left:calc(100% + 16px);top:0;width:332px;padding:18px 20px 13px;background:#101817e0;backdrop-filter:blur(16px);color:#f6f0e3;border:1px solid #ebe5d842;border-left:2px solid #c4563c;border-radius:3px;box-shadow:0 8px 28px #0004;text-shadow:none;font:15px/1.85 "Songti SC","Noto Serif SC",serif}
+#view .season-note[hidden]{display:none}
+.noteHead{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;line-height:1.4}
+.noteHead strong{font-size:22px;font-weight:500;letter-spacing:.1em}
+.noteHead span{color:#e7bf90;font:12px "PingFang SC",sans-serif;letter-spacing:.08em}
+.season-note p{margin:9px 0 13px;color:#efece1}
+.season-note nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px;padding-top:8px;border-top:1px solid #ebe5d82c}
+#view .t2 .season-note button{font:14px/1.5 "Songti SC","Noto Serif SC",serif;display:flex;flex-direction:column;align-items:flex-start;gap:3px;justify-content:flex-start;background:none;border:none;border-radius:2px;padding:4px 1px;color:#e1ded2;letter-spacing:0;backdrop-filter:none}
+#view .t2 .season-note button:hover{background:#fff1}
+#view .t2 .season-note button small{font:11px "PingFang SC",sans-serif;opacity:.76;letter-spacing:.12em}
+#view .t2 .season-note button[aria-pressed=true]{color:#f8d39c}
+.season-note button[aria-pressed=true] small:before{content:'';display:inline-block;width:6px;height:6px;margin-right:5px;background:#ff7857;vertical-align:2px}
+.seasonRead{font:15px/1.8 "Songti SC","Noto Serif SC",serif}
+.seasonRead b{color:var(--accent);margin-right:.75em;font-weight:600}
+.seasonRead p{margin:0}
+.seasonRead p+p{margin-top:6px}
+#modal.seasonModal form{gap:14px}
+@media(max-width:900px){
+ #view .season-note{top:calc(100% + 14px);left:0;width:min(336px,100vw - 40px);font-size:14px;padding:14px 16px 10px;max-height:calc(100svh - 316px);overflow:auto}
+ #view .t2 .season-note button{font-size:13px}
+ #view .t2 .t2-hou{padding-right:3px;letter-spacing:.13em}
+}
+@media(max-width:460px){
+ #view .t2 .t2-act{gap:7px;min-width:0}
+ #view .t2 #sceneNav{gap:5px}
+ #view .t2 .t2-act button{white-space:nowrap}
+ #view .t2 .t2-act .selectSeason{padding-inline:8px}
+ #modal.seasonModal form{gap:11px}
+ .seasonRead{font-size:14px;line-height:1.65}
+}
+@media(max-width:360px){
+ #view .t2 .t2-act .selectSeason svg{display:none}
+}
+@media(max-width:740px) and (pointer:coarse){
+ #view .season-note{position:fixed;inset:auto 16px max(58px,env(safe-area-inset-bottom));width:auto;max-height:50svh;padding:16px 18px;background:#101817f2}
+ #view .t2 .season-note button{align-items:center}
+}
+@media(prefers-reduced-motion:reduce){.land img{transition:none}}

@@ -1,6 +1,6 @@
 # 重新构建：docker compose up -d --build
 
-FROM python:3.12.6-slim AS builder
+FROM python:3.12.16-slim-bookworm AS builder
 
 ENV TZ=Asia/Shanghai \
     UV_COMPILE_BYTECODE=1 \
@@ -9,14 +9,14 @@ ENV TZ=Asia/Shanghai \
 
 RUN ln -snf /usr/share/zoneinfo/$TZ /etc/localtime \
     && echo $TZ > /etc/timezone \
-    && pip install --no-cache-dir uv==0.10.4 -i https://pypi.tuna.tsinghua.edu.cn/simple
+    && pip install --no-cache-dir uv==0.10.4 --index-url https://pypi.org/simple
 
 WORKDIR /app
 
 COPY pyproject.toml uv.lock ./
 RUN uv sync --frozen --no-dev --no-install-project
 
-FROM python:3.12.6-slim
+FROM python:3.12.16-slim-bookworm
 
 ENV TZ=Asia/Shanghai \
     PATH="/opt/venv/bin:$PATH" \
@@ -30,7 +30,7 @@ RUN ln -snf /usr/share/zoneinfo/$TZ /etc/localtime && echo $TZ > /etc/timezone
 WORKDIR /app
 
 COPY --from=builder /opt/venv /opt/venv
-COPY . .
+# Compose supplies application code and configuration through its /app bind mount.
 
 EXPOSE 31001
 

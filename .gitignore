@@ -169,3 +169,5 @@ flask_s/y_data.yaml
 # Runtime-generated upload/data folders
 flask_s/static/up_files/
 flask_s/static/up_files2/
+
+/flask_s/y_database.db*

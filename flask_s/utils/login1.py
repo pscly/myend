@@ -28,13 +28,17 @@ def get_all_users():
     return users
 
 
+def _ensure_users(db):
+    if not db.cursor.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='users'").fetchone():
+        db.create_table("users", {"id": "INTEGER PRIMARY KEY", "name": "str", "pwd": "str",
+                                  "user_type": "int", "is_ban": "int"})
+
+
 def get_one_user(name):
-    ysql = YSqlite1()
-    with ysql:
-        users = ysql.find("users", {"name": name})
-        if users:
-            users = Dict(users[0])
-    return users
+    with YSqlite1() as db:
+        _ensure_users(db)
+        users = db.find("users", {"name": name})
+        return Dict(users[0]) if users else None
 
 
 def save_all_users():

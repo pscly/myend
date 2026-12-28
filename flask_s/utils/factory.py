@@ -7,7 +7,8 @@ from pathlib import Path
 from flask_login import LoginManager, UserMixin
 
 from app01.route import routers
-from utils.login1 import User, get_all_users
+from zhixu import bp as home
+from utils.login1 import User, get_one_user
 from utils.webpy import WebFunc
 
 from pyaml_env import parse_config
@@ -59,7 +60,15 @@ def create_app():
     os.y.y = []  # 用于验证判断
     static_folder = os.path.join(os.y.root_path1, "static")
     os.y.static_folder = static_folder
-    app.secret_key = __import__("os").urandom(32)
+    key_file = Path("/run/secrets/myend_flask_session_key")
+    # Keep the mounted signing key mandatory in the deployed container.
+    session_key = key_file.read_bytes() if key_file.exists() or Path("/.dockerenv").exists() else os.urandom(32)
+    if len(session_key) != 32:
+        raise RuntimeError("The Flask session signing key must contain 32 bytes.")
+    app.secret_key = session_key
+    app.config.update(SECRET_KEY_FALLBACKS=[], SESSION_COOKIE_SAMESITE="Lax",
+                      SESSION_COOKIE_SECURE=key_file.exists())
+    app.register_blueprint(home)
 
     # 注册api  # 其实可以街道方法中
     for router in routers:
@@ -71,22 +80,14 @@ def create_app():
 
     @login_manager.user_loader
     def user_loader(name):
-        # 数据库
-        users = get_all_users()
-        if name not in users:
-            return
+        account = get_one_user(name)
+        if not account or account.get("is_ban"):
+            return None
         user = User()
         user.id = name
-        return user
-
-    @login_manager.request_loader
-    def request_loader(request):
-        users = get_all_users()
-        name = request.form.get("name")
-        if name not in users:
-            return
-        user = User()
-        user.id = name
+        user.key = account["id"]
+        user.admin = account.get("user_type") == 1
+        user.drive_access = account.get("user_type") in (None, 1)
         return user
 
     # 注册过滤器

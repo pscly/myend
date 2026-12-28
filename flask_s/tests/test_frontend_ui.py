@@ -14,7 +14,7 @@ class FrontendRedesignTest(unittest.TestCase):
         self.addCleanup(self.save_patch.stop)
 
     def test_homepage_renders_hero_notes_and_no_empty_card(self):
-        response = self.client.get("/")
+        response = self.client.get("/explore")
         html = response.data.decode("utf-8")
 
         self.assertEqual(response.status_code, 200)
@@ -43,6 +43,28 @@ class FrontendRedesignTest(unittest.TestCase):
             self.assertIn(note["title"], body)
             self.assertIn('id="articleToc"', body)
             self.assertIn('id="readingProgressBar"', body)
+
+    def test_search_and_filters_share_one_index(self):
+        for path in ("/explore", "/notes"):
+            with self.subTest(path=path):
+                html = self.client.get(path).get_data(as_text=True)
+                self.assertEqual(html.count('id="noteSearchInput"'), 1)
+                self.assertIn('id="resetFilters"', html)
+                self.assertIn('aria-pressed="true"', html)
+                self.assertEqual(html.count('data-note-card'), len(get_all_notes()))
+                for note in get_all_notes():
+                    self.assertIn(f'href="/notes/{note["slug"]}"', html)
+
+    def test_mobile_chapter_menu_precedes_article_and_links_to_headings(self):
+        for note in get_all_notes():
+            with self.subTest(slug=note["slug"]):
+                html = self.client.get(f'/notes/{note["slug"]}').get_data(as_text=True)
+                before, _, article = html.partition('id="articleProse"')
+                if note["toc"]:
+                    self.assertIn('id="mobileToc"', before)
+                for chapter in note["toc"]:
+                    self.assertIn(f'href="#{chapter["id"]}"', before)
+                    self.assertIn(f'id="{chapter["id"]}"', article)
 
     def test_legacy_note_urls_render_upgraded_reader(self):
         for path, expected in (
