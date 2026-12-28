@@ -15,8 +15,19 @@ services:
       - FILES2_PWD=${FILES2_PWD:-y}
     ports:
       - "31002:31001"
+    logging:
+      driver: json-file
+      options:
+        max-size: "100m"
+        max-file: "3"
     volumes:
       - ./flask_s/:/app
+      - type: bind
+        source: /etc/pscly-myend/flask-session-key
+        target: /run/secrets/myend_flask_session_key
+        read_only: true
+        bind:
+          create_host_path: false
     # depends_on:
     #   - y_end_mongodb 
     # links:

@@ -2,17 +2,18 @@ from flask import (
     Blueprint,
     redirect,
     request,
-    g,
-    render_template,
+    make_response,
+    session,
     render_template,
     jsonify,
     send_from_directory,
     url_for,
 )
-from entities import data_saves
 from .. import myfuncs
 import time
 import random
+import secrets
+import sqlite3
 from entities.mymongo import MyMongo1
 from addict import Dict
 from entities import data_saves
@@ -24,8 +25,9 @@ from utils.core import hash_password, verify_password
 from utils.login1 import (
     User,
     get_one_user,
-    save_one_user,
 )
+from contextlib import closing
+from zhixu.store import connect, registration, create_account
 from app01.notes_data import (
     LEGACY_NOTE_MAP,
     NOTES_CATEGORIES,
@@ -37,7 +39,7 @@ service_name = "/"
 bp = Blueprint(service_name, __name__)
 
 
-@bp.route("/", methods=["GET"])
+@bp.route("/explore", methods=["GET"])
 def index():
     data = myfuncs.get_datas(request)
     data_saves.save_data(data, 1, "gen")
@@ -107,60 +109,106 @@ def geng(filename):
     return send_from_directory(os.path.join(os.y.static_folder, "geng"), filename)
 
 
+def form_token():
+    if "_form_token" not in session:
+        session["_form_token"] = secrets.token_urlsafe(32)
+    return session["_form_token"]
+
+
+def token_valid():
+    token = request.form.get("csrf_token", "")
+    return bool(token and token.isascii() and secrets.compare_digest(token, session.get("_form_token", "")))
+
+
+@bp.app_context_processor
+def navigation():
+    return {"form_token": form_token}
+
+
+def destination():
+    target = request.args.get("next", "")
+    if target in {"/home", "/explore", "/files", "/files/", "/files/up", "/files2/", "/files2/up", "/notes", "/notes/"}:
+        return target
+    if any(target == "/notes/" + note["slug"] for note in get_all_notes()):
+        return target
+    return "/"
+
+
+def begin_session(name):
+    user = User()
+    user.id = name
+    session.clear()
+    login_user(user)
+    return redirect(destination(), code=303)
+
+
+def account_page(registering):
+    if current_user.is_authenticated:
+        return redirect(destination())
+    name = request.form.get("name", "")
+
+    def page(error=None, field=None):
+        with closing(connect()) as db:
+            mode = registration(db)["mode"]
+        response = make_response(render_template(
+            "zhixu_login.html" if destination() == "/home" else "login.html",
+            mode=mode, registering=registering, username=name,
+            error=error, error_field=field, next_page=destination(),
+        ))
+        response.cache_control.no_store = True
+        return response
+
+    if request.method == "GET":
+        return page()
+    if not token_valid():
+        return page("页面已过期，请重新填写并提交。")
+    password = request.form.get("pwd", "")
+    if not name.strip():
+        return page("请填写用户名。", "name")
+    if not password:
+        return page("请填写密码。", "pwd")
+    if registering:
+        name = name.strip()
+        if len(name) > 40 or not name.isprintable():
+            return page("用户名请使用 1 至 40 个可见字符。", "name")
+        if len(password) < 8 or len(password.encode("utf-8")) > 72 or not password.strip():
+            return page("密码至少 8 个字符，最多 72 字节，不能全是空格。", "pwd")
+        if password != request.form.get("confirm_pwd"):
+            return page("两次输入的密码不一致。", "confirm_pwd")
+
+
+    try:
+        if registering:
+            error = create_account(name, hash_password(password), request.form.get("y_code", "").strip())
+            if error:
+                return page(error, "y_code" if "邀请码" in error else "name")
+        else:
+            user = get_one_user(name)
+            if not user or user.get("is_ban") or not verify_password(password, user.get("pwd")):
+                return page("用户名或密码不正确，请重新输入。", "pwd")
+        return begin_session(name)
+    except (ValueError, TypeError, AttributeError):
+        return page("请检查用户名和密码，重新输入后再试。", "pwd")
+    except sqlite3.Error:
+        return page("账号服务暂时不可用，请稍后再试。")
+
+
 @bp.route("/login", methods=["GET", "POST"])
-def login(msg_txt="", error=""):
-    if request.method == "POST":
-        try:
-            name = request.form.get("name")
-            pwd = request.form.get("pwd")
-            if not (name and pwd):
-                return render_template("login.html", error="用户名或密码不全", r_txt="登 录")
-            users = get_one_user(name)
-            if users and verify_password(pwd, users.get("pwd")):
-                user = User()
-                user.id = name
-                login_user(user)
-                return redirect(url_for("/.index"))
-            else:
-                return render_template("login.html", error="用户名或密码错误", r_txt="登 录")
-        except:
-            return render_template("login.html", error="用户名或密码错误_特殊类型", r_txt="登 录")
-    else:
-        if current_user.is_authenticated:
-            return redirect(url_for("/.index"))
-        return render_template("login.html", r_txt="登 录", msg_txt=msg_txt, error=error)
-
-
-@bp.route("/logout")
-def logout():
-    logout_user()
-    return redirect(url_for("/.index"))
+def login():
+    return account_page(False)
 
 
 @bp.route("/reg", methods=["GET", "POST"])
 def register():
-    if request.method == "POST":
-        name = request.form.get("name")
-        pwd = request.form.get("pwd")
-        y_code = request.form.get("y_code")
-        if y_code != time.strftime("%H%M%d"):
-            return render_template("login.html", error="邀请码错误", r_txt="注 册")
-        if not (name and pwd):
-            return render_template("login.html", error="用户名或密码不全", r_txt="注 册")
-        users = get_one_user(name)
-        if users:
-            return render_template(
-                "login.html", error="这个用户已经有了", r_txt="注 册"
-            )
-        else:
-            users = Dict({"name": name, "pwd": hash_password(pwd), "is_ban": 0})
-            save_one_user(users)
-            login_user(users)
-            return redirect(url_for("/.index"))
-    else:
-        if current_user.is_authenticated:
-            return redirect(url_for("/.index"))
-        return render_template("login.html", r_txt="注 册")
+    return account_page(True)
+
+
+@bp.route("/logout", methods=["POST"])
+def logout():
+    if token_valid():
+        logout_user()
+        session.clear()
+    return redirect("/", code=303)
 
 
 @bp.route("/ok1", methods=["GET", "POST"])

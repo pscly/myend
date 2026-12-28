@@ -1,0 +1,107 @@
+/* Adapted from design/v4-neon.txt */
+#mast{display:flex;justify-content:space-between;gap:10px}
+#mast .v4-bar{position:relative;display:flex;align-items:center;gap:3px;padding:4px 6px;border:1px solid #f6f2e838;background:#1818175c;backdrop-filter:blur(15px);border-radius:999px;color:#fffbef;box-shadow:0 2px 14px #0001}
+#mast .v4-theme{position:relative}
+#mast #themePop[hidden],#view .t2-tm [hidden],#view .t2 [hidden]{display:none!important}
+#mast #themePop{position:absolute;display:grid;left:-4px;top:calc(100% + 14px);min-width:126px;padding:6px;border:1px solid #fff3;border-radius:16px;background:#171d1cf5;color:#fffbef;z-index:6;box-shadow:0 12px 36px #0002}
+#mast #themePop button{border-radius:10px;display:flex;justify-content:flex-start;gap:15px;padding:11px 18px}
+#mast #themePop .active{background:#efe8d6;color:#222}
+#mast #themePop svg{display:block}
+.v4-bar button{font:13px/1.4 "PingFang SC",sans-serif;white-space:nowrap;gap:6px;min-width:33px;height:34px;border-radius:30px;padding:0 8px}
+.v4-bar button:hover,.v4-bar button:focus-visible{background:#fff2}
+.v4-bar .themeNow{font:16px "Songti SC",serif;letter-spacing:.08em;padding-inline:12px 8px}
+.themeNow i{width:6px;height:6px;background:#ca533a;box-shadow:0 0 0 1px #ffe6c380;border-radius:50%;margin-right:3px}
+.v4-bar .avatar{background:#8b382b9c;border:1px solid #fff6;width:32px;height:32px;min-width:32px;padding:0;font:16px Georgia,serif;margin-left:4px}
+.v4-bar .v4-sep{width:1px;height:14px;background:#fff4;margin:0 4px}
+#mast #sceneNav{display:flex;align-items:center}
+#mast #sceneNav .iconOnly{min-width:29px;padding:0 4px}
+#mast #sceneNav .selectSeason{padding:0 6px}
+#mast #sceneNav .revert{position:absolute;right:0;top:calc(100% + 11px);background:#101918a8;backdrop-filter:blur(12px);padding:0 14px;border:1px solid #fffa}
+#mast #sceneNav:has(.revert) .selectSeason{color:#ffcf91}
+body:is([data-t="1"],[data-t="3"]) #mast .v4-bar{background:#fdfbf4b8;color:#292b28;border-color:#251b1424}
+body:is([data-t="1"],[data-t="3"]) .v4-bar .avatar{color:white}
+#view .t2-hou{border-left:none;position:relative;padding-left:13px}
+#view .t2-hou .v4-vtrack{position:absolute;top:2px;left:0;bottom:0;width:1px;background:#fffa}
+#view .v4-vtrack:before{content:"";display:block;width:2px;background:#d85a3c;height:var(--elapsed)}
+#view .v4-vtrack:after{position:absolute;content:"";top:var(--elapsed);left:-2px;translate:0 -50%;width:6px;height:6px;border-radius:50%;background:#cc4f34;box-shadow:0 0 0 1px #ffeccaad}
+#view .t2-hou>i{width:0;height:0;box-shadow:none;display:none}
+
+#view .noteWhen{font:12px/1.7 "PingFang SC",sans-serif;color:#e7cba1;margin:0 0 12px}
+#view .season-note{width:352px}
+#view .season-note p{margin:8px 0}
+#view .t2 .t2-tm{gap:16px}
+#view .land:after{background:linear-gradient(#0e141967,transparent 31%,transparent 54%,#06131d59 67%,#050e17c5),radial-gradient(ellipse 55% 42% at 0% 12%,#05111e54,transparent),radial-gradient(ellipse 49% 32% at 3% 86%,#0a101960,transparent)}
+#view .land img{transition:opacity .7s ease-in-out}
+#view .t2 .pillars{border-color:#f5e1bd4f;background:linear-gradient(120deg,#15201ec9,#14191de6);border-radius:7px}
+#modal.finder{width:min(550px,94vw);padding:22px}
+.fastBox,#hits a,#hits button,.pageResult{display:flex;align-items:center;justify-content:flex-start;gap:12px}
+.fastBox{padding:0 12px;border:1px solid var(--accent);border-radius:10px;background:var(--hi)}
+.fastBox input{width:100%;border:0;outline:none;font-size:16px;padding:12px 0}
+#hits{max-height:min(43svh,440px);overflow-y:auto;overscroll-behavior:contain}
+#hits button,#hits a,.pageResult{width:100%;font-size:14px;padding:13px 10px;min-height:45px;text-align:left;border-radius:8px}
+#hits strong{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#hits small{margin-left:auto;flex-shrink:0;max-width:38%;text-overflow:ellipsis;white-space:nowrap;overflow:hidden}
+#hits .current,#hits :is(a,button):hover,.pageResult:hover{background:var(--soft);color:var(--accent)}
+.calBox{grid-template-columns:minmax(0,1.18fr) minmax(0,1fr);align-items:start}
+.calBox .cal,.calBox .reading{min-width:0;padding:clamp(18px,2.6vw,34px)}
+.calBox .cal>.line{margin-top:20px;border-top:1px solid var(--line);padding-top:16px;font-size:13px}
+.calBox .calTop{margin-bottom:24px}
+.days button{padding:10px 0;gap:2px}
+.days .jie:not(.today) small{color:var(--accent);font-weight:600}
+.v4-banner{width:100%;height:150px;position:relative;isolation:isolate;overflow:hidden;background:#272f2d;color:#fff8de;border-radius:5px;font:21px "Songti SC",serif}
+.v4-banner img,.v4-banner:after{width:100%;height:100%;position:absolute;inset:0;object-fit:cover;z-index:-1}
+.v4-banner:after{content:'';background:linear-gradient(transparent 30%,#111811aa)}
+.v4-banner .stamp{position:absolute;writing-mode:vertical-rl;top:12px;left:14px;font-size:13px;letter-spacing:.17em;padding:6px 3px;background:#fcf5e8e6;border:1px solid #a33424;color:#a33424}
+.v4-banner .v4-bannerText{position:absolute;bottom:14px;left:14px;letter-spacing:.08em;text-align:left;max-width:82%}
+.v4-banner svg{position:absolute;bottom:15px;right:15px}
+.v4-meta{margin:14px 0 9px;font-size:13px;letter-spacing:.02em}
+.v4-hprog{height:2px;background:var(--line)}
+.v4-hprog i{display:block;height:100%;background:#bf4e37}
+.v4-desc{font:16px/1.8 "Songti SC",serif;margin:13px 0 7px}
+.v4-local{margin:17px 0 10px;font-size:14px;color:var(--accent)}
+#period{font-size:13px;opacity:.8;margin:9px 0 0}
+.reading{align-self:stretch}
+dialog .calBox{grid-template-columns:1fr}
+.preferences form,.finder form{min-width:0}
+#view .t2-tm [aria-expanded=true]{color:#ffe4b3}
+@media(max-width:900px){#view .season-note{width:min(352px,100vw - 40px)}.calBox{grid-template-columns:1fr}.v4-banner{height:clamp(132px,32vw,230px)}}
+@media(max-width:740px){
+ #mast{padding:0 16px}
+ .v4-bar .tune span,#mast #sceneNav .selectSeason span{display:none}
+ .v4-bar{font-size:13px}
+ #mast .v4-bar{gap:0;padding:3px 4px}
+ #mast .v4-bar button{min-width:32px;padding:0 6px}
+ #mast .themeNow{font-size:14px;gap:3px}
+ .v4-bar .avatar{margin-left:2px;width:29px;min-width:29px;height:29px}
+ .v4-bar .v4-sep{margin:0 2px}
+ #mast #sceneNav .iconOnly{min-width:27px;padding:0 3px}
+ #mast #sceneNav .revert{padding:0 10px}
+ #mast #sceneNav:has(.revert) .revert span:before{content:'预览中 · '}
+
+ #view .t2 .t2-tm{gap:10px}
+ #view .t2-hou{padding-left:9px}
+ .v4-meta{font-size:12px}
+}
+@media(max-width:740px) and (pointer:coarse){#view .season-note{width:auto}}
+@media(max-width:375px){
+ #mast{padding-inline:9px;gap:4px}
+ #mast .v4-bar button{min-width:28px;padding-inline:4px}
+ #mast .themeNow i,.v4-sep{display:none}
+ #mast #sceneNav .iconOnly{min-width:24px;padding-inline:1px}
+ #mast .themeNow{padding-left:8px}
+}
+@media(prefers-reduced-motion:reduce){#view .land img{transition:none}}
+#mast .iconOnly{color:inherit}
+#mast .v4-bar .iconOnly:hover{background:#fff2}
+#mast .v4-bar{background:#15191a85}
+#mast #sceneNav .iconOnly{width:30px}
+#view .t2-t sup{font-size:calc(.33em * var(--scale))}
+#view .t2 .t2-mt{flex-wrap:wrap}
+#view .t2 .t2-tm{max-width:100%}
+#view .t2 .t2-tm .val-hou{letter-spacing:.16em}
+@media(max-width:370px){
+ #mast #sceneNav .iconOnly{width:25px}
+ #mast .tune{width:28px}
+ .v4-bar .avatar{margin-left:0}
+ .v4-bar button svg{height:16px;width:16px}
+}

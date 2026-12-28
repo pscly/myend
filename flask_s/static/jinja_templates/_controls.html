@@ -1,0 +1,30 @@
+{% macro icon(symbol) -%}
+<svg class="space-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+  {% if symbol=='eye' %}<path d="M2 12s3.8-7 10-7 10 7 10 7-3.8 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="eye-slash" d="M3 3l18 18"/>
+  {% elif symbol=='lock' %}<rect x="4.5" y="10" width="15" height="11" rx="2.5"/><path d="M7.5 10V7a4.5 4.5 0 0 1 9 0v3M12 14v3"/>
+  {% elif symbol=='globe' %}<circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/>
+  {% elif symbol=='upload' %}<path d="M12 16V3m-5 5 5-5 5 5M4 14v5q0 2 2 2h12q2 0 2-2v-5"/>
+  {% elif symbol=='cloud' %}<path d="M6 18H5a4.3 4.3 0 0 1 0-8.5 7 7 0 0 1 13.6-1A5 5 0 0 1 19 18h-1m-6 3V11m-3.5 3.5L12 11l3.5 3.5"/>
+  {% elif symbol=='download' %}<path d="M12 3v12m-5-5 5 5 5-5M4 16v3q0 1.5 2 1.5h12q2 0 2-1.5v-3"/>
+  {% elif symbol=='search' %}<circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/>
+  {% elif symbol=='sort' %}<path d="M3 6h11M3 12h8M3 18h5m10-14v16m-4-4 4 4 4-4"/>
+  {% elif symbol=='folder' %}<path d="M2 7a2 2 0 0 1 2-2h5l2 2h9a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2ZM3 10h18"/>
+  {% elif symbol=='close' %}<path d="m6 6 12 12m0-12L6 18"/>
+  {% elif symbol=='check' %}<path d="m4 12 5 5L20 6"/>
+  {% elif symbol=='right' %}<path d="M4 12h16m-6-6 6 6-6 6"/>
+  {% elif symbol=='back' %}<path d="M20 12H4m6-6-6 6 6 6"/>
+  {% elif symbol=='down' %}<path d="m6 9 6 6 6-6"/>
+  {% endif %}
+</svg>
+{%- endmacro %}
+{% macro password(id, label, field, placeholder, autocomplete, value='', invalid=false) -%}
+<div class="field-group">
+  <label class="form-label" for="{{ id }}">{{ label }}</label>
+  <div class="input-with-action">
+    <input class="form-control" type="password" id="{{ id }}" name="{{ field }}" required
+           placeholder="{{ placeholder }}" autocomplete="{{ autocomplete }}" {% if value %}value="{{ value }}"{% endif %}
+           {% if invalid %}aria-invalid="true" aria-describedby="formError"{% endif %}>
+    <button type="button" class="input-eye-btn" aria-label="显示密码" aria-controls="{{ id }}" data-toggle-password="{{ id }}">{{ icon('eye') }}</button>
+  </div>
+</div>
+{%- endmacro %}

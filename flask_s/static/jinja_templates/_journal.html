@@ -1,0 +1,51 @@
+{% from "_sketch.html" import sketch %}
+<section id="notes" aria-label="笔记索引" tabindex="-1">
+  <div class="journal-intro">
+    {% if not catalog %}
+    <h2 class="journal-heading">笔记索引</h2>
+    {% endif %}
+    <span class="section-meta" id="notesVisibleCount" role="status">{{ notes|length }} 篇</span>
+    <div class="filter-pills" role="group" aria-label="按主题筛选笔记">
+      {% for cat in categories %}
+      <button type="button" class="filter-pill{% if cat.id == 'all' %} is-active{% endif %}"
+              data-note-filter="{{ cat.id }}" aria-pressed="{{ 'true' if cat.id == 'all' else 'false' }}">
+        {{ {'all':'全部','algorithm':'算法基础','data-structure':'数据结构与图论','engineering':'工程实践'}.get(cat.id, cat.label) }}
+      </button>
+      {% endfor %}
+    </div>
+    {% if not catalog %}
+    <button type="button" class="icon-btn journal-find" data-find aria-label="搜索笔记" aria-controls="searchPanel" aria-expanded="false" title="搜索笔记 (/)">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></svg>
+    </button>
+    {% endif %}
+  </div>
+  {% if not catalog %}
+  <div id="searchPanel" class="catalog-search" hidden>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></svg>
+    <input type="search" id="noteSearchInput" placeholder="搜索标题、章节或关键词" aria-label="搜索笔记" aria-keyshortcuts="/" autocomplete="off">
+    <button type="button" class="icon-btn" id="closeSearch" aria-label="关闭搜索"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12m0-12L6 18"/></svg></button>
+  </div>
+  {% endif %}
+  <div class="journal-list" data-notes-grid>
+    {% for note in notes %}
+    <a class="journal-row" href="/notes/{{ note.slug }}" data-note-card data-category="{{ note.category }}"
+       data-search="{{ ([note.title, note.summary, note.category_label, note.tag, note.slug, note.toc|map(attribute='title')|join(' ')]|join(' '))|lower }}">
+      <div class="journal-sketch">{{ sketch(note.slug) }}</div>
+      <div class="journal-body">
+        <div class="journal-meta">
+          <span class="journal-cat">{{ note.category_label }}</span>
+          <span class="read-time"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>{{ note.read_time }}</span>
+        </div>
+        {% set level = 'h2' if catalog else 'h3' %}
+        <{{ level }} class="journal-title">{{ note.title.split(' · ',1)|last }}</{{ level }}>
+        <p class="journal-excerpt">{{ note.summary }}</p>
+      </div>
+      <svg class="journal-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6"/></svg>
+    </a>
+    {% endfor %}
+  </div>
+  <div id="notesEmptyState" class="no-notes" hidden>
+    <p>没有找到匹配的笔记</p>
+    <button type="button" id="resetFilters">清除搜索和分类</button>
+  </div>
+</section>

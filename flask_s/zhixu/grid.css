@@ -1,0 +1,80 @@
+.board .emptySlot{border-radius:16px;border:1px dashed transparent;color:transparent;display:grid;place-items:center;visibility:hidden;transition:background .15s,border-color .15s}
+.board.is-editing .emptySlot,.dragActive .board .emptySlot{visibility:visible;border-color:color-mix(in srgb,var(--accent) 23%,transparent);color:color-mix(in srgb,var(--accent) 48%,transparent)}
+.board .emptySlot:hover,.board .overCell{border-color:var(--accent)!important;color:var(--accent)!important;background:var(--soft)}
+.board .emptySlot.noFit{border-color:#d67d68!important;color:#d67d68!important}
+.board .mergeTarget,#office .board .mergeTarget{outline:1.5px solid var(--accent);background:var(--soft);outline-offset:2px;transform:scale(1.035)}
+.dragLabel{position:fixed;max-width:90vw;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;pointer-events:none;z-index:11000;border-radius:22px;background:#101923f5;border:1px solid #d6b98c99;color:#f9dfae;padding:7px 13px;font-size:13px;box-shadow:0 4px 10px #0003}
+.dragGhost{opacity:.72!important}
+#office .dragGhost{overflow:visible}
+.board.placed .officeEmpty{display:none}
+.gridActions{display:flex;gap:14px;align-items:center;margin:0 0 14px;color:var(--accent);font-size:12px}
+.gridActions button{padding:5px 10px;border:1px solid var(--line);border-radius:8px;gap:5px}
+.gridActions svg{width:15px;height:15px}
+.mergePair,.mergePair>div{display:flex;align-items:center;justify-content:center;gap:12px}
+.mergePair>div{flex-direction:column;--side:46px;width:36%;min-width:0;gap:6px}
+.mergePair>div>span:last-child{max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:13px}
+#office .ft .fl{gap:7px}
+#office .ft .fl button{font-size:13px}
+#office .mk{cursor:pointer}
+#office .hd h2{max-width:min(30vw,250px)}
+#office .hd .fl:first-child>div:last-child{min-width:0;overflow:hidden}
+#office .hd .fl:first-child .iconOnly{width:27px;flex:none}
+#office .hd .fl:first-child{gap:6px}
+#office .g{padding-block:16px 22px}
+.board:not(.boardList),#office .board:not(.boardList){grid-auto-rows:calc(var(--side) + 62px)}
+.board .appIcon,.board .miniIcon{width:auto;min-width:0;max-width:100%;aspect-ratio:1/1;flex-shrink:0;line-height:1}
+.board:not(.boardList) .tile .launch,#office .board:not(.boardList) .tile .launch{padding-top:10px;gap:9px}
+.board .appIcon{width:var(--side);height:var(--side)}
+.board .miniIcon{width:calc(var(--side) * .38)}
+.board .tile[data-size="2x2"] .miniIcon{width:calc(var(--side) * .56)}
+.board.boardList .tile .miniIcon{width:15px}
+.board .tile:not(.spaceTile)[data-size^="2"] .appIcon{width:calc(var(--side) * .73);height:calc(var(--side) * .73)}
+.board.boardList .tile .appIcon{width:var(--side);height:var(--side)}
+.board .glyphText{display:block;line-height:1;text-align:center;font-weight:600;letter-spacing:-.05em;white-space:nowrap}
+.glyphText[data-len="3"]{font-size:.75em}
+.glyphText[data-len="4"]{font-size:.58em}
+.miniIcon .glyphText{font-size:10px}
+.miniIcon .glyphText:not([data-len="1"]){font-size:7px}
+.board:not(.boardList) .tile .tileTools{top:4px;left:4px;right:4px}
+.board:not(.boardList) .tile[data-size="1x1"] .tileTools{width:min(100%,var(--side) + 12px);margin:auto;inset:3px 0 auto}
+.board .tile .tileTools button{width:23px;height:23px}
+.board .tile .tileTools button svg{width:13px;height:13px}
+.board:not(.boardList) .tile .tileTools button.pinned{background:#182433;color:#f2ca7d;border-color:#edcf923b}
+.board:not(.boardList) .tile .tileTools .pinned svg{color:#f2ca7d}
+.board:not(.boardList) .tile .tileText,#office .board:not(.boardList) .tile .tileText{padding:0 3px!important;min-width:0;overflow:visible}
+.board:not(.boardList) .tile .nm,#office .board:not(.boardList) .tile .nm{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;white-space:normal;word-break:normal;overflow-wrap:anywhere;line-height:1.35;text-overflow:ellipsis;overflow:hidden;max-height:2.7em}
+.board:not(.boardList).is-editing .sizeBtn{top:calc(var(--side) - 9px);bottom:auto;right:4px}
+.board:not(.boardList).is-editing .tile[data-size="1x1"] .sizeBtn{right:max(0px,calc((100% - var(--side))/2 - 6px))}
+.board:not(.boardList).is-editing .tile:not([data-size="1x1"]) .sizeBtn{bottom:3px;right:4px;top:auto}
+.board:not(.boardList) .tile[data-size="2x2"] .miniFolder{height:calc(100% - 48px);padding:6px}
+.board .miniFolder{box-sizing:border-box}
+.board .miniFolder:has(>svg){grid-template-columns:1fr!important;place-content:center}
+.board .miniFolder>svg{width:min(28px,80%);height:auto}
+.board:not(.boardList) .spaceTile[data-size="1x1"] .miniFolder{padding:3px;gap:2px}
+.board .tile .miniFolder{color:var(--accent)}
+#office .board .it{overflow:visible}
+#office .board .it .launch{overflow:hidden}
+.board:not(.boardList) .tile:not(.spaceTile)[data-size^="2"] .launch,#office .board:not(.boardList) .it[data-size^="2"] .launch{overflow:hidden;justify-content:flex-start;align-items:center;padding:12px;gap:10px}
+.board:not(.boardList) .tile:not(.spaceTile)[data-size="2x2"] .launch,#office .board:not(.boardList) .it[data-size="2x2"] .launch{align-items:flex-start;padding:18px}
+@media(max-width:740px){
+ .board:not(.boardList),#office .board:not(.boardList){grid-auto-rows:calc(var(--side) + 59px);row-gap:8px}
+ #office .ft{padding:10px}
+ #office .ft .fl button{gap:3px;padding:7px 4px;font-size:12px}
+ #office .ft svg{width:15px}
+ .board .tile .tileTools button,.tile .sizeBtn{width:20px;height:20px}
+ .board:not(.boardList) .tile .tileText,#office .board:not(.boardList) .tile .tileText{padding:0 1px!important}
+ .board:not(.boardList) .tile:not(.spaceTile)[data-size^="2"] .appIcon{width:calc(var(--side) * .62);height:calc(var(--side) * .62);font-size:calc(var(--side) * .22)}
+ .board:not(.boardList) .tile:not(.spaceTile)[data-size^="2"] .launch,#office .board:not(.boardList) .it[data-size^="2"] .launch{padding:8px;gap:6px}
+ .board:not(.boardList) .tile:not(.spaceTile)[data-size="2x2"] .launch,#office .board:not(.boardList) .it[data-size="2x2"] .launch{padding:12px}
+ #office .hd h2{max-width:27vw}
+ #office .hd .fl:first-child{gap:1px}
+ .board .miniFolder{gap:3px;padding:3px 7%}
+}
+@media(max-width:360px){
+ #office .hd{padding-inline:9px}
+ #office .hd .boardTools{gap:0}
+ #office .hd h2{font-size:14px}
+ #office .hd .s{font-size:10px}
+ #office .ft svg{display:none}
+ #office .ft .fl{gap:3px}
+}

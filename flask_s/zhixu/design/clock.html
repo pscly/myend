@@ -1,0 +1,29 @@
+<footer class="t2-ft">
+  <div class="clockZone">
+    <div class="t2-mt">
+      <span class="beijingLabel">北京时间</span>
+      <button type="button" id="hourButton" aria-expanded="false" aria-controls="solarTip" aria-describedby="solarTip">
+        {{hour}}<svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M3 10l5-5 5 5"/></svg>
+      </button>
+    </div>
+    <div class="t2-t">{{time}}<sup>{{ss}}</sup></div>
+    <button data-act="location" class="placeButton" aria-label="选择位置"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1116 0Z"/><circle cx="12" cy="10" r="2.6"/></svg>{{city}}</button>
+    <div id="solarTip" class="infoTip" role="tooltip" hidden>
+      <div class="solarMeta"><strong id="hourLabel"></strong><span id="hourRange"></span></div>
+      <div class="solarRead"><span>真太阳时</span><strong id="solarExact"></strong></div>
+      <div class="solarMeta"><span id="placeLabel"></span><span id="solarDate"></span></div>
+      <div class="corrections"><span>经度修正 <b id="solarLon"></b></span><span>均时差 <b id="solarEot"></b></span></div>
+      <div class="solarMeta"><span>与北京时间相差</span><b id="solarDiff"></b></div>
+    </div>
+  </div>
+  <div class="four">
+    <button class="almanac" data-act="almanac">{{date}}　{{lunar}}　↗</button>
+    <div class="pillarZone">
+      <div class="pillars" role="button" tabindex="0" aria-label="四柱五行" aria-expanded="false" aria-controls="elementTip" aria-describedby="elementTip">{{pillars}}</div>
+      <div id="elementTip" class="infoTip" role="tooltip" hidden>
+        <div class="elementLegend"><span data-wx="木">木</span><span data-wx="火">火</span><span data-wx="土">土</span><span data-wx="金">金</span><span data-wx="水">水</span></div>
+        <div class="elementPairs"></div>
+      </div>
+    </div>
+  </div>
+</footer>

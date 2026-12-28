@@ -1,102 +1,57 @@
 {% extends "index.html" %}
 {% block title %}程序笔记分享{% endblock %}
 {% block body_class %}has-hero{% endblock %}
-
 {% block main %}
-<!-- First Screen: Full-Bleed Serene Scenery Cover -->
-<section class="hero-banner" aria-label="首页风景封面">
-  <div class="hero-bg-layer" id="heroBgLayer" style="background-image: url('/static/images/1 (2).webp');"></div>
+<section class="hero-banner" aria-labelledby="cover-title">
+  <div class="hero-bg-layer" id="heroBgLayer" style="background-image: url('/static/images/1 (2).webp')" aria-hidden="true"></div>
   <div class="hero-veil" aria-hidden="true"></div>
-  <div class="hero-dissolve" aria-hidden="true"></div>
-
-  <div class="hero-center">
-    <p class="hero-greeting" id="heroGreeting">慢慢写代码，偶尔记点笔记</p>
-    <h1 class="hero-title">程序笔记分享</h1>
+  <div class="journal-container cover-content">
+    <div class="hero-greeting">
+      <svg viewBox="0 0 26 24" aria-hidden="true"><path d="M2 16h22M6 20h14M7 16a6 6 0 0 1 12 0M13 3v3M4 7l2 2M22 7l-2 2M1 12l2 .5m20 0 2-.5"/></svg>
+      <span id="heroGreeting">慢慢写代码，偶尔记点笔记</span>
+    </div>
+    <h1 class="hero-title" id="cover-title">程序笔记分享</h1>
     <p class="hero-whisper">把学过的算法、踩过的坑和安静的午后，都留在这里。</p>
+    <div class="cover-actions">
+      <a class="browse-link" href="#notes">浏览笔记
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16m-7-7 7 7 7-7"/></svg>
+      </a>
+      <a class="find-link" href="/notes#noteSearchInput" data-find>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></svg>
+        搜索笔记 <kbd>/</kbd>
+      </a>
+    </div>
   </div>
-
-  <div class="hero-bottom-bar">
-    <a class="hero-scroll-cue" href="#notes">
-      <span>向下翻阅笔记</span>
-      <span class="scroll-line" aria-hidden="true"></span>
-    </a>
-
-    <button type="button" class="scenery-switcher" id="heroArtworkBtn" title="换一幅首页风景">
-      <span id="heroSceneryName">富士山晨湖</span>
-      <span class="scenery-sep" aria-hidden="true">·</span>
-      <span>换一幅</span>
+  <div class="journal-container scene-controls">
+    <span id="heroSceneryName" aria-live="polite">富士山晨湖</span>
+    <button type="button" id="prevScene" aria-label="上一幅风景" title="上一幅风景">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg>
+    </button>
+    <button type="button" id="heroArtworkBtn" aria-label="下一幅风景" title="下一幅风景">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
     </button>
   </div>
 </section>
-
-<!-- Below the Dissolve: Warm Paper Editorial Notes Journal -->
-<section class="journal-stage" id="notes" aria-labelledby="notes-heading">
-  <div class="journal-container">
-    <div class="journal-intro">
-      <h2 class="journal-heading" id="notes-heading">近来记下的笔记</h2>
-      <a class="journal-all-link" href="/notes">全部专栏目录 →</a>
-    </div>
-
-    <div class="filter-bar">
-      <div class="filter-pills" role="tablist" aria-label="按主题筛选笔记">
-        {% for cat in categories %}
-        <button
-          type="button"
-          class="filter-pill {% if cat.id == 'all' %}is-active{% endif %}"
-          data-note-filter="{{ cat.id }}"
-          role="tab"
-          aria-selected="{% if cat.id == 'all' %}true{% else %}false{% endif %}"
-        >
-          {{ cat.label }}
-        </button>
-        {% endfor %}
-      </div>
-      <span class="section-meta" id="notesVisibleCount">{{ notes|length }} 篇</span>
-    </div>
-
-    <div class="journal-list" data-notes-grid>
-      {% for note in notes %}
-      <a
-        class="journal-row"
-        href="/notes/{{ note.slug }}"
-        data-note-card
-        data-category="{{ note.category }}"
-        data-search="{{ (note.title ~ ' ' ~ note.summary ~ ' ' ~ note.category_label ~ ' ' ~ note.tag)|lower }}"
-      >
-        <span class="journal-num">{{ note.number }}</span>
-        <div class="journal-body">
-          <h3 class="journal-title">{{ note.title }}</h3>
-          <p class="journal-excerpt">{{ note.summary }}</p>
-        </div>
-        <div class="journal-meta">
-          <span class="journal-cat">{{ note.category_label }}</span>
-          <span>{{ note.read_time }}</span>
-        </div>
-      </a>
-      {% endfor %}
-    </div>
-
-    <div class="quiet-colophon">
+<div class="journal-container">
+  {% include "_journal.html" %}
+  <div class="quiet-colophon">
+    <details id="serverInfo">
+      <summary>站点信息</summary>
       <div class="colophon-time">
-        <span>此刻服务端时间 <code id="serverTimeVal">读取中…</code></span>
+        <span>服务端时间 <code id="serverTimeVal">读取中…</code></span>
         <span>IP <code id="serverIpVal">--</code></span>
         <button type="button" class="text-action-btn" id="fetchServerTimeBtn">刷新</button>
         <a href="./md">/md</a>
       </div>
-
-      {% set user_name = request|islogin1 %}
-      {% if user_name %}
-      <div class="colophon-links">
-        <a href="/files2/">私密盘</a>
-        <a href="/files">文件盘</a>
-        <a href="/files2/up">上传</a>
-      </div>
-      {% else %}
-      <div class="colophon-links">
-        <a href="/notes">共 {{ notes|length }} 篇笔记</a>
-      </div>
+    </details>
+    <div class="colophon-links">
+      {% if current_user_name %}
+      <a href="/files2/">私密盘</a>
+      <a href="/files">文件盘</a>
+      <a href="/files2/up">上传</a>
       {% endif %}
+      <a href="/notes">完整目录 →</a>
     </div>
   </div>
-</section>
+</div>
 {% endblock %}

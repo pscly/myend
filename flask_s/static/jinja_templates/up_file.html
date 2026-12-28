@@ -1,62 +1,57 @@
-{% extends "index.html" %}
-{% block title %}上传{% endblock %}
-
-{% block content %}
-<section class="upload-panel">
-  <div class="panel-header-row">
-    <div>
-      <h1 class="page-title">上传文件</h1>
-      <p class="page-subtitle">选择文件、按需改名后提交；files2 上传会在提交时校验密码。</p>
-    </div>
-    <a class="btn-ui btn-ui--secondary btn-ui--sm" href="{% if ['/files2', request.path]|in_str %}/files2/{% if require_pwd and pwd %}?pwd={{ pwd|urlencode }}{% endif %}{% else %}/files{% endif %}">
-      返回列表
-    </a>
-  </div>
-
-  {% if error_msg %}
-  <div class="alert alert-danger" role="alert">{{ error_msg }}</div>
-  {% endif %}
-
-  <form class="upload-form" action="" method="post" enctype="multipart/form-data">
-    <div class="field-group">
-      <label class="form-label" for="uploadFile">选择上传文件</label>
-      <div class="dropzone" id="uploadDropzone">
-        <input type="file" class="dropzone-input" id="uploadFile" name="file" />
-        <span class="dropzone-title">点击选择文件，或拖拽到此处</span>
-        <span class="dropzone-hint">建议单个文件不超过 150MB</span>
-        <span class="dropzone-file" id="uploadFilePicked" hidden></span>
-      </div>
-    </div>
-
-    <div class="field-group">
-      <label class="form-label" for="fileName">自定义文件名（选填）</label>
-      <input type="text" class="form-control" id="fileName" name="file_name" placeholder="留空保持原文件名，改名请带上后缀" />
-    </div>
-
-    {% if require_pwd %}
-    <div class="field-group">
-      <label class="form-label" for="files2Password">访问密码</label>
-      <div class="input-with-action">
-        <input type="password" class="form-control" id="files2Password" name="pwd" value="{{ pwd or '' }}" required />
-        <button type="button" class="input-eye-btn" data-toggle-password="files2Password" aria-label="显示密码">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
-            <circle cx="12" cy="12" r="3"></circle>
-          </svg>
-        </button>
-      </div>
-      <div class="form-text">files2 上传需要输入密码才能成功。</div>
-    </div>
+{% extends "_drive.html" %}
+{% block title %}上传文件 · {{ disk }}{% endblock %}
+{% block drive %}
+<section class="upload-panel" id="uploadPane">
+  <div class="transfer-nav">
+    <a href="{{ root }}{{ query }}">{{ icon('back') }}返回{{ disk }}</a>
+    {% if current_user_name and not legacy %}
+    <a id="changeDrive" href="{{ '/files/up' if private else '/files2/up' }}">切换到{{ '文件盘' if private else '私密盘' }} {{ icon('right') }}</a>
     {% endif %}
-
-    <input type="hidden" name="y" value="y" />
-
-    <div class="field-group">
-      <label class="form-label" for="uploadUser">上传用户（选填）</label>
-      <input type="text" class="form-control" id="uploadUser" name="user" placeholder="可选备注" />
+  </div>
+  <header class="drive-head">
+    {{ landscape(private) }}
+    <div class="drive-title"><h1>上传到{{ disk }}</h1></div>
+    <p>{{ icon('lock' if private else 'globe') }}{{ '登录用户或持有访问密码的人可查看。' if private else '公开可见，请勿上传敏感文件。' }}</p>
+  </header>
+  <form class="upload-form" id="uploadForm" action="{{ request.path }}" method="post" enctype="multipart/form-data" data-drive="{{ 'private' if private else 'public' }}">
+    <input type="hidden" name="y" value="y">
+    {% if not legacy %}<input type="hidden" name="drive_ui" value="1">{% endif %}
+    <div class="ui-alert ui-alert--error" id="uploadError" role="alert" {% if not error_msg %}hidden{% endif %}>{{ error_msg or '' }}</div>
+    <label class="dropzone" id="uploadDropzone">
+      <input type="file" class="dropzone-input" id="uploadFile" name="file" aria-label="选择文件" required>
+      <span class="reselect">重新选择</span>
+      <span class="cloud">{{ icon('cloud') }}</span>
+      <strong id="chooseLabel">选择文件<span class="desktop-hint">，或拖放到这里</span></strong>
+      <span class="form-text" id="chooseHint">每次上传一个文件{% if not private and not legacy %}，最大 150 MB{% endif %}</span>
+    </label>
+    <div class="picked" id="uploadFilePicked" hidden>
+      {{ icon('folder') }}
+      <div><bdi id="pickedName"></bdi><span id="pickedSize"></span></div>
+      <button class="icon-btn" id="removePick" aria-label="移除所选文件" type="button">{{ icon('close') }}</button>
     </div>
-
-    <button type="submit" class="btn btn-primary upload-submit">上传</button>
+    {% if require_pwd %}
+    {{ password('files2Password','私密盘访问密码','pwd','输入访问密码','off',pwd) }}
+    <p class="form-text">也可以<a href="/login?next=/files2/up">先登录</a>，再上传到私密盘。</p>
+    {% endif %}
+    <details class="upload-options" id="uploadOptions">
+      <summary>修改文件名或添加备注 <span>选填</span>{{ icon('down') }}</summary>
+      <div class="field-group">
+        <label class="form-label" for="fileName">保存名称</label>
+        <input class="form-control" id="fileName" name="file_name" type="text" placeholder="默认使用原文件名" autocomplete="off" autocapitalize="none">
+        {% if not legacy %}<span class="form-text">没写后缀时保留原后缀。同名文件自动编号。</span>{% endif %}
+      </div>
+      <div class="field-group">
+        <label class="form-label" for="uploadUser">上传人备注</label>
+        <input class="form-control" type="text" id="uploadUser" name="user" placeholder="可填写上传人或说明">
+      </div>
+    </details>
+    <div class="transfer-progress" id="uploadProgress" hidden>
+      <div role="status" id="progressText"></div>
+      <progress max="100" value="0" aria-label="上传进度"></progress>
+    </div>
+    <button type="submit" class="solid-action" id="sendFile">{{ icon('upload') }} <span>上传到{{ disk }}</span></button>
   </form>
 </section>
+{% set form_page = true %}
+{% include "_uploaded.html" %}
 {% endblock %}
