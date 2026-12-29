@@ -82,11 +82,11 @@ document.addEventListener('keydown',e=>{
 function extraActions(v){
  return {finder,look:()=>{if(!account?.presets){closeD();show('物候风景','<img class="previewHou" alt="物候风景" src="'+esc(houArt[+v])+'">');return}previewIndex=+v;closeD();if(db.theme!==2){db.theme=2;save()}hero();up()},
   findPage:()=>{closeD();goPage(v)}, findOffice:()=>{closeD();openOffice(v)},
-  findNote:()=>{const [p,i]=locate(v);closeD();if(isFolder(p)){enterSpace(p.id,i.title);return}goPage(p.id);if(i.kind==='note')show(i.title,'<p class="read">'+esc(i.note||'暂无内容')+'</p>'+btn('edit','编辑笔记','Pencil','solid',v))}}
+  findNote:()=>{const [p,i]=locate(v);closeD();if(isFolder(p)){enterSpace(p.id,i.title);return}goPage(p.id);if(i.kind==='note')Todos.read(i)}}
 }
 function finder(){
  collapseThemes()
- show('快捷搜索','<label class="fastBox">'+ico('Search')+'<input type="search" id="fast" placeholder="搜页面、链接、笔记或节候" autocomplete="off" aria-label="快捷搜索" autofocus></label><div id="hits"></div><small>↑ ↓ 选择　回车打开　Esc 收起</small>')
+ show('快捷搜索','<label class="fastBox">'+ico('Search')+'<input type="search" id="fast" placeholder="搜页面、待办、链接、笔记或节候" autocomplete="off" aria-label="快捷搜索" autofocus></label><div id="hits"></div><small>↑ ↓ 选择　回车打开　Esc 收起</small>')
  mod.classList.add('finder')
  const input=$('#fast'), hits=$('#hits')
  let cursor=0
@@ -103,6 +103,8 @@ function finder(){
   const list=db.pages.flatMap(p=>p.items.map(i=>({p,i}))).filter(({i})=>i.kind!=='almanac'&&(term?matchItem(i,term):i.star))
   list.sort((a,b)=>Number(!!b.i.star)-Number(!!a.i.star))
   for(const {i,p} of list)add('findNote',i.id,i.title,p.name,i,i.kind==='link'?i.url:null)
+  if(includesText('待办 清单 todo',term))add('tasks','','待办','独立清单','ListChecks')
+  if(term)for(const h of Todos.search(term))add('findTodo',h.key,h.title,h.detail,'ListChecks')
   for(const p of db.pages)if(includesText(p.name,term))add('findPage',p.id,p.name,'页面','PanelsTopLeft')
   if(term)for(let n=0;n<72;n++){
    const s=sceneInfo(n)

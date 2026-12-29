@@ -7,6 +7,7 @@ const children=p=>spaces().filter(s=>s.parentId===p.id)
 const spaceCount=s=>s.items.length+children(s).length
 function containers(){return [...db.pages,...spaces()]}
 function initSpaces(){
+ Todos.prepare(db)
  db.spaces??=[]
  if(db.company&&!db.company.parentId)Object.assign(db.company,{parentId:homePage().id,slot:0})
  activeSpace='';proposedCell=null
@@ -101,7 +102,7 @@ function dissolveSpace(id){
 function addMenu(cell=null){
  const p=boardOwner()
  proposedCell=cell==null?null:{owner:p.id,cell}
- show('添加到「'+p.name+'」','<div class="addmenu">'+btn('newSpace','新建空间','FolderPlus')+btn('link','网站链接','Link2')+btn('note','文字笔记','NotebookPen')+(isFolder(p)||p.items.some(i=>i.kind==='almanac')?'':btn('addCal','时令历书','CalendarDays'))+'</div>')
+ show('添加到「'+p.name+'」','<div class="addmenu">'+btn('newSpace','新建空间','FolderPlus')+btn('link','网站链接','Link2')+btn('note','文字笔记','NotebookPen')+(isFolder(p)?'':btn('todo','待办任务','ListChecks'))+(isFolder(p)||p.items.some(i=>i.kind==='almanac')?'':btn('addCal','时令历书','CalendarDays'))+'</div>')
 }
 function consumeCell(p){
  const cell=proposedCell?.owner===p.id?proposedCell.cell:null

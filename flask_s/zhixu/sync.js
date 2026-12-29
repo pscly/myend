@@ -52,6 +52,8 @@ const syncHome = (() => {
       avatar.setAttribute('aria-label', avatar.title)
       avatar.textContent = name.slice(0, 1).toUpperCase()
     }
+    const badge = document.querySelector('#tdSync')
+    if (badge) { badge.dataset.sync = phase; badge.textContent = labels() }
     const pill = document.querySelector('#syncPill')
     if (pill) {
       pill.dataset.sync = phase
@@ -112,7 +114,7 @@ const syncHome = (() => {
     previewIndex = null
     month = selected = null
     initSpaces()
-    pageId = db.pages.find((p) => p.id === (initial ? db.landing : previous))?.id || db.pages[0].id
+    pageId = Todos.destination(initial ? db.landing : previous, initial)
     category = q = oq = section = ''
     followNow = true
     hero()
@@ -163,8 +165,8 @@ const syncHome = (() => {
     const response = await fetch('/api/' + path, {
       ...options,
       cache: 'no-store',
-      headers: { 'Content-Type': 'application/json', 'X-Session': stamp },
-      signal: AbortSignal.timeout(8500),
+      headers: { 'Content-Type': 'application/json', ...options.headers, 'X-Session': stamp },
+      signal: AbortSignal.timeout(path.startsWith('todo/export') ? 180000 : path==='todo/images' ? 60000 : 8500),
     })
     if (response.status === 401) {
       paused = true
@@ -176,7 +178,7 @@ const syncHome = (() => {
   function idle() {
     return (
       !HomeCanvas.editing && !document.querySelector('.phoneCanvas[open]') &&
-      !gesture &&
+      !gesture && !Todos.busy() &&
       !organizing &&
       !office.open &&
       !mod.open &&

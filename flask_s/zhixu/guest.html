@@ -1,5 +1,5 @@
 <!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data: https:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'; frame-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data: blob: https:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'; frame-src 'self'; base-uri 'none'; form-action 'none'">
 <title>知序 · 知天时，理日常</title><style>*{box-sizing:border-box}
 body{margin:0;font:15px/1.5 "PingFang SC","Microsoft YaHei",sans-serif;-webkit-font-smoothing:antialiased;--ink:#1d3338;--accent:#22615d;--paper:#f7f8f5;--hi:#fff;--line:color-mix(in srgb,var(--ink) 13%,transparent);--soft:color-mix(in srgb,var(--accent) 8%,var(--paper));--muted:color-mix(in srgb,var(--ink) 67%,var(--paper));--top:white;--round:15px;color:var(--ink);background:var(--paper);--margin:clamp(24px,5vw,64px)}
 body[data-t="1"]{--paper:#f6f1e6;--ink:#2c3c35;--accent:#9b3928;--hi:#fffaf1;--round:4px;--top:#273832}
@@ -1684,6 +1684,240 @@ dialog.phoneCanvas {
   backdrop-filter: blur(9px);
 }
 #view .val-time{display:inline-block;text-align:center}
+/* Gemini Neon study: a continuous task list with a slim calendar margin. */
+#todoDesk{
+  --late:#ae482f;
+  display:grid;grid-template-columns:minmax(0,1fr) 282px;
+  gap:clamp(20px,3.3vw,46px);margin:36px 0 18px;
+  padding:0 0 30px;border-bottom:1px solid var(--line);
+  font-size:14px;font-variant-numeric:tabular-nums;
+}
+body[data-t="2"] #todoDesk{--late:#f39c82}
+.tdMain,.tdMonth{min-width:0}
+#todoDesk button{border-radius:6px;min-height:32px;color:var(--muted);gap:5px}
+#todoDesk button:hover,.tdEditTools button:hover,.tdShortcuts button:hover{color:var(--accent);background:var(--soft)}
+.tdHead,.tdMonthTop,.tdQuick,.tdRow,.tdViews,.tdEditTools,.tdShortcuts{display:flex;align-items:center}
+.tdHead{gap:12px;min-height:36px}
+.tdHead h2{font-size:18px;font-weight:550;letter-spacing:.06em;display:flex;align-items:center;gap:9px;margin:0 auto 0 0}
+.tdHead h2 svg{color:var(--accent)}
+.tdMeter{height:4px;width:72px;overflow:hidden;background:var(--line);border-radius:4px}
+.tdMeter i{height:100%;display:block;background:var(--accent)}
+.tdHead small{white-space:nowrap;font-variant-numeric:tabular-nums}
+.tdHead button{font-size:12px;padding:0 5px}
+#todoDesk [data-todo=month]{display:none}
+.tdViews{gap:clamp(12px,1.4vw,24px);margin:11px 0 13px;overflow:auto;scrollbar-width:none;box-shadow:inset 0 -1px var(--line)}
+#todoDesk .tdViews button{font-weight:450;font-size:13px;white-space:nowrap;min-height:40px;border-radius:0}
+#todoDesk .tdViews [aria-pressed=true]{color:var(--accent);box-shadow:inset 0 -2px var(--accent);font-weight:600}
+.tdViews span{font-size:11px;opacity:.78}
+#todoDesk .tdViews [data-key=late] span:not(:empty){color:var(--late)}
+#todoDesk .tdSelected{background:var(--soft);color:var(--accent);font-size:13px;padding:0 9px;margin-bottom:10px}
+.tdQuick{gap:6px;min-width:0;margin-bottom:10px;padding:4px 7px 4px 14px;border-radius:10px;background:var(--hi);border:1px solid var(--line)}
+.tdQuick:focus-within{border-color:var(--accent)}
+.tdQuick>svg{color:var(--accent)}
+#todoDesk .tdQuick input{flex:1 1 0;min-width:0;padding:8px 4px;border:0;background:none;outline:none;font-size:14px}
+.tdQuick button{padding:0 7px;font-size:12px;white-space:nowrap}
+#todoDesk .tdSubmit{background:var(--accent);color:var(--hi);min-width:34px}
+#todoDesk :is([data-todo=star],[data-todo=quickStar])[aria-pressed=true]{color:var(--accent)}
+#todoDesk [aria-pressed=true] svg{fill:currentColor}
+.tdRow{
+  --step:23px;
+  position:relative;min-height:52px;padding:5px 0;
+  margin-left:calc(var(--depth)*var(--step));border-bottom:1px solid color-mix(in srgb,var(--line) 66%,transparent)
+}
+.tdRow:not([style="--depth:0"])::before{content:'';position:absolute;background:var(--line);width:1px;inset-block:0;left:-12px}
+.tdRatio{margin-left:12px;white-space:nowrap}
+#todoDesk .tdRow .tdName{min-width:0;flex:1;display:flex;flex-direction:column;align-items:stretch;gap:2px;text-align:left;padding:4px 10px;color:inherit;background:none}
+.tdName span{overflow-wrap:anywhere;line-height:1.5;font-size:15px}
+.tdName>small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.5}
+.tdRow.finished .tdName span{text-decoration:line-through;opacity:.58}
+#todoDesk [data-todo=toggle]{position:relative;flex:none;color:var(--hi);width:25px;height:36px}
+#todoDesk [data-todo=toggle]::before{content:'';width:18px;height:18px;border-radius:50%;border:1.4px solid color-mix(in srgb,var(--muted) 70%,transparent)}
+#todoDesk [data-todo=toggle][aria-checked=true]::before{background:var(--accent);border-color:var(--accent)}
+#todoDesk [data-todo=toggle] svg{position:absolute}
+.tdSpacer,.tdRow [data-todo=fold],.tdRow .tdGrip{width:22px;flex:none}
+.tdGrip{cursor:grab;touch-action:none;user-select:none;-webkit-touch-callout:none}
+.tdRow:is(:hover,:focus-within) .tdGrip{opacity:1}
+.tdDragging{opacity:.4}
+.tdRow[data-drop=child]{background:var(--soft);outline:1px dashed var(--accent);border-radius:7px}
+.tdRow[data-drop=child] .tdName:after{content:'移为子任务';font-size:12px;color:var(--accent)}
+.tdRow[data-drop=before]{box-shadow:inset 0 2px var(--accent)}
+.tdRow[data-drop=after]{box-shadow:inset 0 -2px var(--accent)}
+#todoDesk [data-todo=due]{font-size:12px;min-width:32px;padding:0 6px;white-space:nowrap}
+#todoDesk .tdRow .tdLate{color:var(--late)}
+#todoDesk .tdRow .tdActive{color:var(--accent);font-weight:600}
+.tdRow :is([data-todo=child],[data-todo=star]){flex:none;width:34px}
+#todoDesk [data-todo=completed]{font-size:12px;margin-top:12px;padding:0 6px}
+.tdEmpty{display:flex;justify-content:center;align-items:center;gap:9px;min-height:140px;color:var(--muted)}
+.tdMonth{padding-left:24px;border-left:1px solid var(--line);align-self:start}
+.tdMonthTop{height:36px;gap:1px}
+.tdMonthTop strong{flex:1;font-weight:550;font-size:15px}
+.tdMonthTop button{width:31px}
+.tdDays{display:grid;grid-template-columns:repeat(7,1fr);place-items:center;row-gap:5px;margin:16px 0;font-size:13px}
+.tdDays span{color:var(--muted);font-size:12px;padding:0 0 8px}
+#todoDesk .tdDays button{color:var(--ink);border-radius:50%;width:32px;height:32px;position:relative}
+#todoDesk .tdDays .isToday{box-shadow:inset 0 0 0 1px var(--accent);color:var(--accent);font-weight:bold}
+#todoDesk .tdDays [aria-pressed=true]{background:var(--accent);color:var(--hi)}
+.tdDays .hasDue::after{position:absolute;bottom:3px;background:currentColor;content:'';width:4px;height:4px;border-radius:4px}
+.tdMonth>small{display:block;text-align:center}
+.tdSubject{overflow-wrap:anywhere}
+.tdEditTools,.tdShortcuts{gap:6px;flex-wrap:wrap}
+.tdEditTools button,.tdShortcuts button{min-width:34px;height:36px;padding:0 8px;border:1px solid var(--line);border-radius:7px;font-size:13px}
+.tdEditTools [data-todo=remove]{margin-left:auto;color:var(--late,#bd5e44)}
+#modal form:has(.tdEditTools),#modal form:has(.tdShortcuts){grid-template-columns:minmax(0,1fr);gap:12px}
+#modal .field select[name=parent]{max-width:100%}
+@media(hover:hover) {
+  .tdRow:not(:hover,:focus-within) :is(.tdSubtle,.tdGrip){opacity:.35}
+}
+@media(max-width:940px){
+  #todoDesk{grid-template-columns:minmax(0,1fr);gap:12px;margin-top:25px}
+  .tdMonth{display:none;padding:0 12px;border:0;width:min(100%,360px);justify-self:center;grid-row:1}
+  .tdMonth.expanded{display:block}
+  #todoDesk [data-todo=month]{display:inline-flex}
+  .tdRow{--step:16px}
+}
+@media(max-width:640px){
+  .tdRow{margin-left:min(calc(var(--depth)*14px),48px);display:grid;grid-template-columns:18px 18px 26px minmax(0,1fr) 31px 31px;grid-template-rows:auto auto;align-items:center;min-height:58px}
+  .tdRow:not(:has(.tdGrip)){grid-template-columns:0 0 26px minmax(0,1fr) 31px 31px}
+  .tdRow:not([style="--depth:0"])::before{left:-5px}
+  .tdRow :is(.tdGrip,[data-todo=fold],.tdSpacer){width:18px}
+  .tdGrip{grid-column:1;grid-row:1/3}
+  .tdRow [data-todo=fold],.tdRow .tdSpacer{grid-column:2;grid-row:1/3}
+  .tdRow [data-todo=toggle]{grid-column:3;grid-row:1/3}
+  .tdRow [data-todo=star]{grid-column:5;grid-row:1/3}
+  .tdRow [data-todo=child]{grid-column:6;grid-row:1/3}
+  #todoDesk .tdRow .tdName{grid-column:4;grid-row:1;padding:2px 4px;min-height:28px}
+  #todoDesk .tdRow [data-todo=due]{grid-column:4;grid-row:2;justify-self:start;padding:0 4px;min-height:24px;font-size:11px;white-space:normal}
+  .tdName span{font-size:14px}
+  .tdMeter{width:32px}
+  .tdHead{gap:7px}
+  .tdHead h2{font-size:16px;gap:6px}
+  .tdQuick{gap:1px;padding-left:7px}
+  #todoDesk .tdQuick input{font-size:16px}
+  .tdQuick button{padding:0 5px}
+  .tdViews{gap:17px}
+}
+@media(max-width:380px){
+  .tdMeter,.tdQuick>svg,.tdQuick [data-todo=quickDue] svg:not(:only-child){display:none}
+  .tdHead{gap:4px}
+  .tdRow{margin-left:min(calc(var(--depth)*12px),30px)}
+}
+.tdNoteActions{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+#modal form:has([name=parent]){grid-template-columns:minmax(0,1fr);gap:12px}
+#modal form:has([name=parent]) .field{min-width:0}
+#modal form:has([name=parent]) :is(input:not([type=checkbox]),select,textarea){width:100%;min-width:0;max-width:100%}
+.tdRow .tdSpacer:last-child{visibility:hidden;grid-column:6}
+@media(max-width:380px){
+  #todoDesk .tdViews{gap:3px;justify-content:space-between}
+  #todoDesk .tdViews button{font-size:12px;gap:2px}
+  #todoDesk .tdViews span{font-size:10px}
+  #todoDesk .tdQuick input::placeholder{font-size:13px}
+}
+
+/* Independent task tab. Keep the ordinary navigation and widget controls intact. */
+#bar .tdTab{gap:6px}
+.tdCount{border-radius:15px;color:var(--accent);background:var(--soft);min-width:19px;font:500 11px/19px system-ui;padding:0 4px}
+.tdTab.selected .tdCount{background:var(--accent);color:var(--hi)}
+#tdSync{font-size:12px;letter-spacing:0;gap:6px}
+#tdSync::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+#tdSync[data-sync=ok]::before{background:#419277}
+#tdSync:is([data-sync=offline],[data-sync=conflict],[data-sync=error]){color:#cb7545}
+#tdSync:hover{color:var(--accent)}
+#content.isTasks{padding-bottom:45px}
+#content.isTasks #todoDesk{margin-top:20px;grid-template-columns:minmax(0,1fr) 306px;border-bottom:none}
+.tdScope,.tdScope label,.tdMatches{display:flex;align-items:center}
+.tdScope{min-width:0;margin-right:auto;gap:2px}
+.tdScope label{min-width:0;gap:6px;color:var(--accent)}
+#tdScope{padding:4px 4px 4px 0;border:none;font-weight:550;background:transparent;font-size:15px;cursor:pointer;max-width:210px;overflow:hidden;text-overflow:ellipsis}
+#tdScope option{background:var(--hi);color:var(--ink)}
+.tdScope button{width:31px;flex:none}
+.tdMatches{justify-content:space-between;min-height:40px;font-size:13px;margin:11px 0 13px;border-bottom:1px solid var(--line)}
+.tdTotal{flex:none}
+.tdHead>button{flex:none}
+#todoDesk .tdMonth{padding-left:30px}
+#todoDesk .tdDays button{width:35px;height:35px}
+@media(max-width:940px){
+  #content.isTasks #todoDesk{grid-template-columns:minmax(0,1fr)}
+  #todoDesk .tdMonth{padding:0 8px}
+  #todoDesk .tdDays button{width:32px;height:32px}
+  #tdScope{max-width:145px}
+}
+@media(max-width:640px){
+  #bar{gap:5px;padding-inline:10px}
+  #bar .tabs{gap:0;min-width:0}
+  #bar .tabs button{font-size:13px;padding-inline:6px}
+  #bar .tdTab{gap:3px}
+  #bar .tdTab svg{display:none}
+  #bar .tdCount{font-size:10px;min-width:16px;line-height:16px}
+  .tdTitle .tools{margin-top:8px}
+  #content .tdTitle h1{margin:3px 0 0}
+  .tdTitle .solid{padding:10px 12px}
+  #todoDesk .tdHead{gap:3px}
+  #todoDesk .tdMeter{display:none}
+  #tdScope{font-size:14px}
+  .tdScope label{gap:2px}
+  .tdScope button{width:26px}
+  #todoDesk .tdHead button{padding-inline:3px}
+  #todoDesk .tdHead [data-todo=undo]{font-size:0;gap:0;width:24px}
+}
+@media(max-width:380px){
+  #bar .homeBtn{padding-right:5px}
+  #bar .tabs button{font-size:12px;padding-inline:4px}
+  #bar>.iconOnly{width:26px;height:28px}
+  #todoDesk .tdScope label svg{display:none}
+  .tdTotal{font-size:11px}
+  .tdScope button{width:23px}
+  #todoDesk .tdDays button{width:30px;height:30px}
+}
+.tdPhotos{display:grid;gap:6px}
+.tdPick{color:var(--accent);border:1px dashed var(--line);background:var(--soft);border-radius:9px;padding:10px;width:100%}
+.tdOver .tdPick,.tdPick:hover{border-color:var(--accent)}
+.tdThumbs{display:flex;gap:10px;flex-wrap:wrap}
+.tdThumbs:empty{display:none}
+.tdThumbs>div{position:relative}
+.tdThumbs img{width:62px;height:62px;border-radius:9px;object-fit:cover}
+.tdThumbs button:last-child{position:absolute;right:-5px;top:-5px;color:var(--hi);background:var(--ink);width:22px;height:22px;border-radius:50%}
+#todoDesk [data-todo=photos]{background:var(--soft);color:var(--accent);font-size:12px;padding:3px 7px;margin-inline:3px}
+.tdGallery{padding:14px;background:var(--hi);width:min(94vw,1000px);max-height:96svh;overflow:auto}
+.tdGallery>div{display:flex;align-items:center;gap:14px;justify-content:center;margin:0 auto 10px}
+.tdGallery button{height:36px;width:36px;border-radius:50%;background:var(--soft)}
+.tdGallery button:last-child{position:absolute;right:14px}
+.tdGallery img{object-fit:contain;max-width:100%;max-height:calc(94svh - 78px);margin:auto}
+.tdGallery img:not([hidden]){display:block}
+.tdGallery button:disabled{opacity:.3}
+#modal[data-uploading] .dtop button{opacity:.4;pointer-events:none}
+#modal form:has(.tdPhotos){gap:10px}
+@media(max-width:640px){
+ #todoDesk [data-todo=photos]{grid-row:3;grid-column:4;justify-self:start;min-height:26px}
+ .tdRow:has([data-todo=photos]) :is(.tdGrip,[data-todo=toggle],[data-todo=fold],[data-todo=star],[data-todo=child]){grid-row:1/4}
+}
+/* Keep the save action visible even with a full set of attachments. */
+#modal:has([name=parent]){width:min(530px,94vw);padding-bottom:0}
+#modal form:has([name=parent]) footer{position:sticky;bottom:0;background:var(--paper);padding:12px 0 max(14px,env(safe-area-inset-bottom));z-index:1}
+#modal form:has([name=parent]) textarea{min-height:60px;height:74px}
+#modal form:has([name=parent]) .field{gap:4px}
+#modal form:has([name=parent]) .field:has(select){flex:1;min-width:0}
+#modal .tdParentFields{display:flex;gap:12px;min-width:0}
+#modal .tdParentFields label{width:calc(50% - 6px)}
+@media(max-width:420px){
+  #modal .tdParentFields{gap:7px}
+  #modal .tdParentFields select{padding:10px 5px;font-size:14px}
+  #modal .tdPhotos small{line-height:1.5}
+  .tdThumbs img{width:50px;height:50px}
+}
+.tdTitle .tdTool{white-space:nowrap;color:var(--muted);font-size:13px;min-height:38px;padding:0 7px;border-radius:8px}
+.tdTitle .tdTool:hover{background:var(--soft);color:var(--accent)}
+.tdTools,.tdKeys,.tdFormats,.tdKeys span,.tdFormats span{display:grid;gap:10px;min-width:0;overflow-wrap:anywhere}
+#modal form:has(.tdTools),.tdTools{grid-template-columns:minmax(0,1fr)}
+.tdTools code{border-radius:8px;padding:10px;font:12px/1.65 monospace;background:var(--soft)}
+.tdTools a{font-size:13px;color:var(--accent);text-decoration:underline}
+.tdFormats{grid-template-columns:repeat(2,minmax(0,1fr))}
+.tdFormats button,.tdKeys>div{display:flex;padding:12px;align-items:center;border:1px solid var(--line);border-radius:9px;gap:10px;text-align:left;justify-content:flex-start}
+.tdFormats button:hover{background:var(--soft)}
+.tdKeys>div{justify-content:space-between}
+.tdKeys button{flex:none}
+.tdKeys span,.tdFormats span{gap:3px}
+@media(max-width:980px){.tdTitle .tdTool span{display:none}.tdTitle .tools{gap:6px}.tdTitle .search input{width:125px}}
+@media(max-width:640px){.tdTitle .tdTool{width:30px;padding:0;flex:none}.tdTitle .search input{width:100%}.tdTitle .search{padding-inline:8px;gap:5px}}
 </style></head><body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><!--ISC License
 
@@ -1728,10 +1962,10 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
---><symbol id="icMapPin" viewBox="0 0 24 24"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/></symbol><symbol id="icHistory" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></symbol><symbol id="icBuilding2" viewBox="0 0 24 24"><path d="M10 12h4"/><path d="M10 8h4"/><path d="M14 21v-3a2 2 0 0 0-4 0v3"/><path d="M6 10H4a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-2"/><path d="M6 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16"/></symbol><symbol id="icSun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></symbol><symbol id="icMoon" viewBox="0 0 24 24"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/></symbol><symbol id="icLandmark" viewBox="0 0 24 24"><path d="M10 18v-7"/><path d="M11.12 2.198a2 2 0 0 1 1.76.006l7.866 3.847c.476.233.31.949-.22.949H3.474c-.53 0-.695-.716-.22-.949z"/><path d="M14 18v-7"/><path d="M18 18v-7"/><path d="M3 22h18"/><path d="M6 18v-7"/></symbol><symbol id="icBookText" viewBox="0 0 24 24"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6.5a1 1 0 0 1 0-5H20"/><path d="M8 11h8"/><path d="M8 7h6"/></symbol><symbol id="icCalendarDays" viewBox="0 0 24 24"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/><path d="M8 14h.01"/><path d="M12 14h.01"/><path d="M16 14h.01"/><path d="M8 18h.01"/><path d="M12 18h.01"/><path d="M16 18h.01"/></symbol><symbol id="icSlidersHorizontal" viewBox="0 0 24 24"><path d="M10 5H3"/><path d="M12 19H3"/><path d="M14 3v4"/><path d="M16 17v4"/><path d="M21 12h-9"/><path d="M21 19h-5"/><path d="M21 5h-7"/><path d="M8 10v4"/><path d="M8 12H3"/></symbol><symbol id="icSearch" viewBox="0 0 24 24"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></symbol><symbol id="icPlus" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5v14"/></symbol><symbol id="icChevronDown" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol><symbol id="icChevronUp" viewBox="0 0 24 24"><path d="m18 15-6-6-6 6"/></symbol><symbol id="icChevronLeft" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol><symbol id="icChevronRight" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol><symbol id="icArrowUpRight" viewBox="0 0 24 24"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></symbol><symbol id="icArrowUp" viewBox="0 0 24 24"><path d="m5 12 7-7 7 7"/><path d="M12 19V5"/></symbol><symbol id="icArrowDown" viewBox="0 0 24 24"><path d="M12 5v14"/><path d="m19 12-7 7-7-7"/></symbol><symbol id="icPanelTop" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 9h18"/></symbol><symbol id="icUserRound" viewBox="0 0 24 24"><circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 0 0-16 0"/></symbol><symbol id="icCircleUserRound" viewBox="0 0 24 24"><path d="M17.925 20.056a6 6 0 0 0-11.851.001"/><circle cx="12" cy="11" r="4"/><circle cx="12" cy="12" r="10"/></symbol><symbol id="icFolderOpen" viewBox="0 0 24 24"><path d="m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2"/></symbol><symbol id="icPencil" viewBox="0 0 24 24"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/></symbol><symbol id="icTrash2" viewBox="0 0 24 24"><path d="M10 11v6"/><path d="M14 11v6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></symbol><symbol id="icEllipsis" viewBox="0 0 24 24"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></symbol><symbol id="icStar" viewBox="0 0 24 24"><path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z"/></symbol><symbol id="icX" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol><symbol id="icCheck" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol><symbol id="icCompass" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m16.24 7.76-1.804 5.411a2 2 0 0 1-1.265 1.265L7.76 16.24l1.804-5.411a2 2 0 0 1 1.265-1.265z"/></symbol><symbol id="icCloudSun" viewBox="0 0 24 24"><path d="M12 2v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="M20 12h2"/><path d="m19.07 4.93-1.41 1.41"/><path d="M15.947 12.65a4 4 0 0 0-5.925-4.128"/><path d="M13 22H7a5 5 0 1 1 4.9-6H13a3 3 0 0 1 0 6Z"/></symbol><symbol id="icLayoutGrid" viewBox="0 0 24 24"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></symbol><symbol id="icList" viewBox="0 0 24 24"><path d="M3 5h.01"/><path d="M3 12h.01"/><path d="M3 19h.01"/><path d="M8 5h13"/><path d="M8 12h13"/><path d="M8 19h13"/></symbol><symbol id="icMusic" viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></symbol><symbol id="icMountain" viewBox="0 0 24 24"><path d="m8 3 4 8 5-5 5 15H2L8 3z"/></symbol><symbol id="icTrees" viewBox="0 0 24 24"><path d="M10 10v.2A3 3 0 0 1 8.9 16H5a3 3 0 0 1-1-5.8V10a3 3 0 0 1 6 0Z"/><path d="M7 16v6"/><path d="M13 19v3"/><path d="M12 19h8.3a1 1 0 0 0 .7-1.7L18 14h.3a1 1 0 0 0 .7-1.7L16 9h.2a1 1 0 0 0 .8-1.7L13 3l-1.4 1.5"/></symbol><symbol id="icTelescope" viewBox="0 0 24 24"><path d="m10.065 12.493-6.18 1.318a.934.934 0 0 1-1.108-.702l-.537-2.15a1.07 1.07 0 0 1 .691-1.265l13.504-4.44"/><path d="m13.56 11.747 4.332-.924"/><path d="m16 21-3.105-6.21"/><path d="M16.485 5.94a2 2 0 0 1 1.455-2.425l1.09-.272a1 1 0 0 1 1.212.727l1.515 6.06a1 1 0 0 1-.727 1.213l-1.09.272a2 2 0 0 1-2.425-1.455z"/><path d="m6.158 8.633 1.114 4.456"/><path d="m8 21 3.105-6.21"/><circle cx="12" cy="13" r="2"/></symbol><symbol id="icWaves" viewBox="0 0 24 24"><path d="M2 6c.6.5 1.2 1 2.5 1C7 7 7 5 9.5 5c2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/><path d="M2 12c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/><path d="M2 18c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/></symbol><symbol id="icFlower2" viewBox="0 0 24 24"><path d="M12 5a3 3 0 1 1 3 3m-3-3a3 3 0 1 0-3 3m3-3v1M9 8a3 3 0 1 0 3 3M9 8h1m5 0a3 3 0 1 1-3 3m3-3h-1m-2 3v-1"/><circle cx="12" cy="8" r="2"/><path d="M12 10v12"/><path d="M12 22c4.2 0 7-1.667 7-5-4.2 0-7 1.667-7 5Z"/><path d="M12 22c-4.2 0-7-1.667-7-5 4.2 0 7 1.667 7 5Z"/></symbol><symbol id="icImage" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></symbol><symbol id="icClock3" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6h4"/></symbol><symbol id="icCalendarClock" viewBox="0 0 24 24"><path d="M16 14v2.2l1.6 1"/><path d="M16 2v4"/><path d="M21 7.5V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h3.5"/><path d="M3 10h5"/><path d="M8 2v4"/><circle cx="16" cy="16" r="6"/></symbol><symbol id="icBookOpen" viewBox="0 0 24 24"><path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/></symbol><symbol id="icPanelsTopLeft" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 9h18"/><path d="M9 21V9"/></symbol><symbol id="icReceiptText" viewBox="0 0 24 24"><path d="M13 16H8"/><path d="M14 8H8"/><path d="M16 12H8"/><path d="M4 3a1 1 0 0 1 1-1 1.3 1.3 0 0 1 .7.2l.933.6a1.3 1.3 0 0 0 1.4 0l.934-.6a1.3 1.3 0 0 1 1.4 0l.933.6a1.3 1.3 0 0 0 1.4 0l.933-.6a1.3 1.3 0 0 1 1.4 0l.934.6a1.3 1.3 0 0 0 1.4 0l.933-.6A1.3 1.3 0 0 1 19 2a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1 1.3 1.3 0 0 1-.7-.2l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.934.6a1.3 1.3 0 0 1-1.4 0l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-1.4 0l-.934-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-.7.2 1 1 0 0 1-1-1z"/></symbol><symbol id="icChartNoAxesCombined" viewBox="0 0 24 24"><path d="M12 16v5"/><path d="M16 14v7"/><path d="M20 10v11"/><path d="m22 3-8.646 8.646a.5.5 0 0 1-.708 0L9.354 8.354a.5.5 0 0 0-.707 0L2 15"/><path d="M4 18v3"/><path d="M8 14v7"/></symbol><symbol id="icFiles" viewBox="0 0 24 24"><path d="M15 2h-4a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V8"/><path d="M16.706 2.706A2.4 2.4 0 0 0 15 2v5a1 1 0 0 0 1 1h5a2.4 2.4 0 0 0-.706-1.706z"/><path d="M5 7a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h8a2 2 0 0 0 1.732-1"/></symbol><symbol id="icBrain" viewBox="0 0 24 24"><path d="M12 18V5"/><path d="M15 13a4.17 4.17 0 0 1-3-4 4.17 4.17 0 0 1-3 4"/><path d="M17.598 6.5A3 3 0 1 0 12 5a3 3 0 1 0-5.598 1.5"/><path d="M17.997 5.125a4 4 0 0 1 2.526 5.77"/><path d="M18 18a4 4 0 0 0 2-7.464"/><path d="M19.967 17.483A4 4 0 1 1 12 18a4 4 0 1 1-7.967-.517"/><path d="M6 18a4 4 0 0 1-2-7.464"/><path d="M6.003 5.125a4 4 0 0 0-2.526 5.77"/></symbol><symbol id="icTable2" viewBox="0 0 24 24"><path d="M9 3H5a2 2 0 0 0-2 2v4m6-6h10a2 2 0 0 1 2 2v4M9 3v18m0 0h10a2 2 0 0 0 2-2V9M9 21H5a2 2 0 0 1-2-2V9m0 0h18"/></symbol><symbol id="icClipboardList" viewBox="0 0 24 24"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4"/><path d="M12 16h4"/><path d="M8 11h.01"/><path d="M8 16h.01"/></symbol><symbol id="icLayers" viewBox="0 0 24 24"><path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z"/><path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12"/><path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17"/></symbol><symbol id="icListChecks" viewBox="0 0 24 24"><path d="M13 5h8"/><path d="M13 12h8"/><path d="M13 19h8"/><path d="m3 17 2 2 4-4"/><path d="m3 7 2 2 4-4"/></symbol><symbol id="icNetwork" viewBox="0 0 24 24"><rect x="16" y="16" width="6" height="6" rx="1"/><rect x="2" y="16" width="6" height="6" rx="1"/><rect x="9" y="2" width="6" height="6" rx="1"/><path d="M5 16v-3a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v3"/><path d="M12 12V8"/></symbol><symbol id="icOrbit" viewBox="0 0 24 24"><path d="M20.341 6.484A10 10 0 0 1 10.266 21.85"/><path d="M3.659 17.516A10 10 0 0 1 13.74 2.152"/><circle cx="12" cy="12" r="3"/><circle cx="19" cy="5" r="2"/><circle cx="5" cy="19" r="2"/></symbol><symbol id="icCodeXml" viewBox="0 0 24 24"><path d="m18 16 4-4-4-4"/><path d="m6 8-4 4 4 4"/><path d="m14.5 4-5 16"/></symbol><symbol id="icLink2" viewBox="0 0 24 24"><path d="M9 17H7A5 5 0 0 1 7 7h2"/><path d="M15 7h2a5 5 0 1 1 0 10h-2"/><line x1="8" x2="16" y1="12" y2="12"/></symbol><symbol id="icNotebookPen" viewBox="0 0 24 24"><path d="M13.4 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7.4"/><path d="M2 6h4"/><path d="M2 10h4"/><path d="M2 14h4"/><path d="M2 18h4"/><path d="M21.378 5.626a1 1 0 1 0-3.004-3.004l-5.01 5.012a2 2 0 0 0-.506.854l-.837 2.87a.5.5 0 0 0 .62.62l2.87-.837a2 2 0 0 0 .854-.506z"/></symbol><symbol id="icStickyNote" viewBox="0 0 24 24"><path d="M21 9a2.4 2.4 0 0 0-.706-1.706l-3.588-3.588A2.4 2.4 0 0 0 15 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2z"/><path d="M15 3v5a1 1 0 0 0 1 1h5"/></symbol><symbol id="icSettings2" viewBox="0 0 24 24"><path d="M14 17H5"/><path d="M19 7h-9"/><circle cx="17" cy="17" r="3"/><circle cx="7" cy="7" r="3"/></symbol><symbol id="icShapes" viewBox="0 0 24 24"><path d="M8.3 10a.7.7 0 0 1-.626-1.079L11.4 3a.7.7 0 0 1 1.198-.043L16.3 8.9a.7.7 0 0 1-.572 1.1Z"/><rect x="3" y="14" width="7" height="7" rx="1"/><circle cx="17.5" cy="17.5" r="3.5"/></symbol><symbol id="icGlobe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></symbol><symbol id="icRotateCcw" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></symbol><symbol id="icWind" viewBox="0 0 24 24"><path d="M12.8 19.6A2 2 0 1 0 14 16H2"/><path d="M17.5 8a2.5 2.5 0 1 1 2 4H2"/><path d="M9.8 4.4A2 2 0 1 1 11 8H2"/></symbol><symbol id="icCloudRain" viewBox="0 0 24 24"><path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242"/><path d="M16 14v6"/><path d="M8 14v6"/><path d="M12 16v6"/></symbol><symbol id="icCloud" viewBox="0 0 24 24"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></symbol><symbol id="icSnowflake" viewBox="0 0 24 24"><path d="m10 20-1.25-2.5L6 18"/><path d="M10 4 8.75 6.5 6 6"/><path d="m14 20 1.25-2.5L18 18"/><path d="m14 4 1.25 2.5L18 6"/><path d="m17 21-3-6h-4"/><path d="m17 3-3 6 1.5 3"/><path d="M2 12h6.5L10 9"/><path d="m20 10-1.5 2 1.5 2"/><path d="M22 12h-6.5L14 15"/><path d="m4 10 1.5 2L4 14"/><path d="m7 21 3-6-1.5-3"/><path d="m7 3 3 6h4"/></symbol><symbol id="icSunMoon" viewBox="0 0 24 24"><path d="M12 2v2"/><path d="M14.837 16.385a6 6 0 1 1-7.223-7.222c.624-.147.97.66.715 1.248a4 4 0 0 0 5.26 5.259c.589-.255 1.396.09 1.248.715"/><path d="M16 12a4 4 0 0 0-4-4"/><path d="m19 5-1.256 1.256"/><path d="M20 12h2"/></symbol><symbol id="icCalendar" viewBox="0 0 24 24"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></symbol><symbol id="icCloudy" viewBox="0 0 24 24"><path d="M17.5 12a1 1 0 1 1 0 9H9.006a7 7 0 1 1 6.702-9z"/><path d="M21.832 9A3 3 0 0 0 19 7h-2.207a5.5 5.5 0 0 0-10.72.61"/></symbol><symbol id="icArrowLeft" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></symbol><symbol id="icMouse" viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="7"/><path d="M12 6v4"/></symbol><symbol id="icPointer" viewBox="0 0 24 24"><path d="M22 14a8 8 0 0 1-8 8"/><path d="M18 11v-1a2 2 0 0 0-2-2a2 2 0 0 0-2 2"/><path d="M14 10V9a2 2 0 0 0-2-2a2 2 0 0 0-2 2v1"/><path d="M10 9.5V4a2 2 0 0 0-2-2a2 2 0 0 0-2 2v10"/><path d="M18 11a2 2 0 1 1 4 0v3a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/></symbol><symbol id="icMenu" viewBox="0 0 24 24"><path d="M4 5h16"/><path d="M4 12h16"/><path d="M4 19h16"/></symbol><symbol id="icBookmark" viewBox="0 0 24 24"><path d="M17 3a2 2 0 0 1 2 2v15a1 1 0 0 1-1.496.868l-4.512-2.578a2 2 0 0 0-1.984 0l-4.512 2.578A1 1 0 0 1 5 20V5a2 2 0 0 1 2-2z"/></symbol><symbol id="icNotebookTabs" viewBox="0 0 24 24"><path d="M2 6h4"/><path d="M2 10h4"/><path d="M2 14h4"/><path d="M2 18h4"/><rect width="16" height="20" x="4" y="2" rx="2"/><path d="M15 2v20"/><path d="M15 7h5"/><path d="M15 12h5"/><path d="M15 17h5"/></symbol><symbol id="icGrip" viewBox="0 0 24 24"><circle cx="12" cy="5" r="1"/><circle cx="19" cy="5" r="1"/><circle cx="5" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/><circle cx="12" cy="19" r="1"/><circle cx="19" cy="19" r="1"/><circle cx="5" cy="19" r="1"/></symbol><symbol id="icGripVertical" viewBox="0 0 24 24"><circle cx="9" cy="12" r="1"/><circle cx="9" cy="5" r="1"/><circle cx="9" cy="19" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="15" cy="5" r="1"/><circle cx="15" cy="19" r="1"/></symbol><symbol id="icUndo2" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11"/></symbol><symbol id="icPalette" viewBox="0 0 24 24"><path d="M12 22a1 1 0 0 1 0-20 10 9 0 0 1 10 9 5 5 0 0 1-5 5h-2.25a1.75 1.75 0 0 0-1.4 2.8l.3.4a1.75 1.75 0 0 1-1.4 2.8z"/><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/></symbol><symbol id="icFolderCog" viewBox="0 0 24 24"><path d="M10.3 20H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.98a2 2 0 0 1 1.69.9l.66 1.2A2 2 0 0 0 12 6h8a2 2 0 0 1 2 2v3.3"/><path d="m14.305 19.53.923-.382"/><path d="m15.228 16.852-.923-.383"/><path d="m16.852 15.228-.383-.923"/><path d="m16.852 20.772-.383.924"/><path d="m19.148 15.228.383-.923"/><path d="m19.53 21.696-.382-.924"/><path d="m20.772 16.852.924-.383"/><path d="m20.772 19.148.924.383"/><circle cx="18" cy="18" r="3"/></symbol><symbol id="icFolderPlus" viewBox="0 0 24 24"><path d="M12 10v6"/><path d="M9 13h6"/><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></symbol><symbol id="icLayoutDashboard" viewBox="0 0 24 24"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></symbol><symbol id="icCoffee" viewBox="0 0 24 24"><path d="M10 2v2"/><path d="M14 2v2"/><path d="M16 8a1 1 0 0 1 1 1v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1h14a4 4 0 1 1 0 8h-1"/><path d="M6 2v2"/></symbol><symbol id="icLaptop" viewBox="0 0 24 24"><path d="M18 5a2 2 0 0 1 2 2v8.526a2 2 0 0 0 .212.897l1.068 2.127a1 1 0 0 1-.9 1.45H3.62a1 1 0 0 1-.9-1.45l1.068-2.127A2 2 0 0 0 4 15.526V7a2 2 0 0 1 2-2z"/><path d="M20.054 15.987H3.946"/></symbol><symbol id="icFilm" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M7 3v18"/><path d="M3 7.5h4"/><path d="M3 12h18"/><path d="M3 16.5h4"/><path d="M17 3v18"/><path d="M17 7.5h4"/><path d="M17 16.5h4"/></symbol><symbol id="icBookMarked" viewBox="0 0 24 24"><path d="M10 2v8l3-3 3 3V2"/><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6.5a1 1 0 0 1 0-5H20"/></symbol><symbol id="icHeadphones" viewBox="0 0 24 24"><path d="M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a9 9 0 0 1 18 0v7a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3"/></symbol><symbol id="icCamera" viewBox="0 0 24 24"><path d="M13.997 4a2 2 0 0 1 1.76 1.05l.486.9A2 2 0 0 0 18.003 7H20a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h1.997a2 2 0 0 0 1.759-1.048l.489-.904A2 2 0 0 1 10.004 4z"/><circle cx="12" cy="13" r="3"/></symbol><symbol id="icMail" viewBox="0 0 24 24"><path d="m22 7-8.991 5.727a2 2 0 0 1-2.009 0L2 7"/><rect x="2" y="4" width="20" height="16" rx="2"/></symbol><symbol id="icSend" viewBox="0 0 24 24"><path d="M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z"/><path d="m21.854 2.147-10.94 10.939"/></symbol><symbol id="icImagePlus" viewBox="0 0 24 24"><path d="M16 5h6"/><path d="M19 2v6"/><path d="M21 11.5V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7.5"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/><circle cx="9" cy="9" r="2"/></symbol><symbol id="icHeart" viewBox="0 0 24 24"><path d="M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5"/></symbol><symbol id="icGamepad2" viewBox="0 0 24 24"><line x1="6" x2="10" y1="11" y2="11"/><line x1="8" x2="8" y1="9" y2="13"/><line x1="15" x2="15.01" y1="12" y2="12"/><line x1="18" x2="18.01" y1="10" y2="10"/><path d="M17.32 5H6.68a4 4 0 0 0-3.978 3.59c-.006.052-.01.101-.017.152C2.604 9.416 2 14.456 2 16a3 3 0 0 0 3 3c1 0 1.5-.5 2-1l1.414-1.414A2 2 0 0 1 9.828 16h4.344a2 2 0 0 1 1.414.586L17 18c.5.5 1 1 2 1a3 3 0 0 0 3-3c0-1.545-.604-6.584-.685-7.258-.007-.05-.011-.1-.017-.151A4 4 0 0 0 17.32 5z"/></symbol><symbol id="icShoppingBag" viewBox="0 0 24 24"><path d="M16 10a4 4 0 0 1-8 0"/><path d="M3.103 6.034h17.794"/><path d="M3.4 5.467a2 2 0 0 0-.4 1.2V20a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6.667a2 2 0 0 0-.4-1.2l-2-2.667A2 2 0 0 0 17 2H7a2 2 0 0 0-1.6.8z"/></symbol><symbol id="icBot" viewBox="0 0 24 24"><path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2"/><path d="M20 14h2"/><path d="M15 13v2"/><path d="M9 13v2"/></symbol><symbol id="icZap" viewBox="0 0 24 24"><path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/></symbol><symbol id="icFolderKanban" viewBox="0 0 24 24"><path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.93a2 2 0 0 1-1.66-.9l-.82-1.2A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13c0 1.1.9 2 2 2Z"/><path d="M8 10v4"/><path d="M12 10v2"/><path d="M16 10v6"/></symbol><symbol id="icMonitor" viewBox="0 0 24 24"><rect width="20" height="14" x="2" y="3" rx="2"/><line x1="8" x2="16" y1="21" y2="21"/><line x1="12" x2="12" y1="17" y2="21"/></symbol><symbol id="icPlay" viewBox="0 0 24 24"><path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z"/></symbol><symbol id="icHash" viewBox="0 0 24 24"><line x1="4" x2="20" y1="9" y2="9"/><line x1="4" x2="20" y1="15" y2="15"/><line x1="10" x2="8" y1="3" y2="21"/><line x1="16" x2="14" y1="3" y2="21"/></symbol><symbol id="icDatabase" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5V19A9 3 0 0 0 21 19V5"/><path d="M3 12A9 3 0 0 0 21 12"/></symbol><symbol id="icServer" viewBox="0 0 24 24"><rect width="20" height="8" x="2" y="2" rx="2" ry="2"/><rect width="20" height="8" x="2" y="14" rx="2" ry="2"/><line x1="6" x2="6.01" y1="6" y2="6"/><line x1="6" x2="6.01" y1="18" y2="18"/></symbol><symbol id="icRadio" viewBox="0 0 24 24"><path d="M16.247 7.761a6 6 0 0 1 0 8.478"/><path d="M19.075 4.933a10 10 0 0 1 0 14.134"/><path d="M4.925 19.067a10 10 0 0 1 0-14.134"/><path d="M7.753 16.239a6 6 0 0 1 0-8.478"/><circle cx="12" cy="12" r="2"/></symbol><symbol id="icPackage" viewBox="0 0 24 24"><path d="M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z"/><path d="M12 22V12"/><polyline points="3.29 7 12 12 20.71 7"/><path d="m7.5 4.27 9 5.15"/></symbol><symbol id="icAppWindow" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M10 4v4"/><path d="M2 8h20"/><path d="M6 4v4"/></symbol><symbol id="icTerminal" viewBox="0 0 24 24"><path d="M12 19h8"/><path d="m4 17 6-6-6-6"/></symbol><symbol id="icSparkles" viewBox="0 0 24 24"><path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z"/><path d="M20 2v4"/><path d="M22 4h-4"/><circle cx="4" cy="20" r="2"/></symbol><symbol id="icEye" viewBox="0 0 24 24"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/></symbol><symbol id="icEyeOff" viewBox="0 0 24 24"><path d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49"/><path d="M14.084 14.158a3 3 0 0 1-4.242-4.242"/><path d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143"/><path d="m2 2 20 20"/></symbol><symbol id="icMoveHorizontal" viewBox="0 0 24 24"><path d="m18 8 4 4-4 4"/><path d="M2 12h20"/><path d="m6 8-4 4 4 4"/></symbol><symbol id="icMove" viewBox="0 0 24 24"><path d="M12 2v20"/><path d="m15 19-3 3-3-3"/><path d="m19 9 3 3-3 3"/><path d="M2 12h20"/><path d="m5 9-3 3 3 3"/><path d="m9 5 3-3 3 3"/></symbol><symbol id="icGrid2X2" viewBox="0 0 24 24"><path d="M12 3v18"/><path d="M3 12h18"/><rect x="3" y="3" width="18" height="18" rx="2"/></symbol></svg>
+--><symbol id="icMapPin" viewBox="0 0 24 24"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/></symbol><symbol id="icHistory" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></symbol><symbol id="icBuilding2" viewBox="0 0 24 24"><path d="M10 12h4"/><path d="M10 8h4"/><path d="M14 21v-3a2 2 0 0 0-4 0v3"/><path d="M6 10H4a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-2"/><path d="M6 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16"/></symbol><symbol id="icSun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></symbol><symbol id="icMoon" viewBox="0 0 24 24"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/></symbol><symbol id="icLandmark" viewBox="0 0 24 24"><path d="M10 18v-7"/><path d="M11.12 2.198a2 2 0 0 1 1.76.006l7.866 3.847c.476.233.31.949-.22.949H3.474c-.53 0-.695-.716-.22-.949z"/><path d="M14 18v-7"/><path d="M18 18v-7"/><path d="M3 22h18"/><path d="M6 18v-7"/></symbol><symbol id="icBookText" viewBox="0 0 24 24"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6.5a1 1 0 0 1 0-5H20"/><path d="M8 11h8"/><path d="M8 7h6"/></symbol><symbol id="icCalendarDays" viewBox="0 0 24 24"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/><path d="M8 14h.01"/><path d="M12 14h.01"/><path d="M16 14h.01"/><path d="M8 18h.01"/><path d="M12 18h.01"/><path d="M16 18h.01"/></symbol><symbol id="icSlidersHorizontal" viewBox="0 0 24 24"><path d="M10 5H3"/><path d="M12 19H3"/><path d="M14 3v4"/><path d="M16 17v4"/><path d="M21 12h-9"/><path d="M21 19h-5"/><path d="M21 5h-7"/><path d="M8 10v4"/><path d="M8 12H3"/></symbol><symbol id="icSearch" viewBox="0 0 24 24"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></symbol><symbol id="icPlus" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5v14"/></symbol><symbol id="icChevronDown" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol><symbol id="icChevronUp" viewBox="0 0 24 24"><path d="m18 15-6-6-6 6"/></symbol><symbol id="icChevronLeft" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol><symbol id="icChevronRight" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol><symbol id="icArrowUpRight" viewBox="0 0 24 24"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></symbol><symbol id="icArrowUp" viewBox="0 0 24 24"><path d="m5 12 7-7 7 7"/><path d="M12 19V5"/></symbol><symbol id="icArrowDown" viewBox="0 0 24 24"><path d="M12 5v14"/><path d="m19 12-7 7-7-7"/></symbol><symbol id="icPanelTop" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 9h18"/></symbol><symbol id="icUserRound" viewBox="0 0 24 24"><circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 0 0-16 0"/></symbol><symbol id="icCircleUserRound" viewBox="0 0 24 24"><path d="M17.925 20.056a6 6 0 0 0-11.851.001"/><circle cx="12" cy="11" r="4"/><circle cx="12" cy="12" r="10"/></symbol><symbol id="icFolderOpen" viewBox="0 0 24 24"><path d="m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2"/></symbol><symbol id="icPencil" viewBox="0 0 24 24"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/></symbol><symbol id="icTrash2" viewBox="0 0 24 24"><path d="M10 11v6"/><path d="M14 11v6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></symbol><symbol id="icEllipsis" viewBox="0 0 24 24"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></symbol><symbol id="icStar" viewBox="0 0 24 24"><path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z"/></symbol><symbol id="icX" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol><symbol id="icCheck" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol><symbol id="icCompass" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m16.24 7.76-1.804 5.411a2 2 0 0 1-1.265 1.265L7.76 16.24l1.804-5.411a2 2 0 0 1 1.265-1.265z"/></symbol><symbol id="icCloudSun" viewBox="0 0 24 24"><path d="M12 2v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="M20 12h2"/><path d="m19.07 4.93-1.41 1.41"/><path d="M15.947 12.65a4 4 0 0 0-5.925-4.128"/><path d="M13 22H7a5 5 0 1 1 4.9-6H13a3 3 0 0 1 0 6Z"/></symbol><symbol id="icLayoutGrid" viewBox="0 0 24 24"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></symbol><symbol id="icList" viewBox="0 0 24 24"><path d="M3 5h.01"/><path d="M3 12h.01"/><path d="M3 19h.01"/><path d="M8 5h13"/><path d="M8 12h13"/><path d="M8 19h13"/></symbol><symbol id="icMusic" viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></symbol><symbol id="icMountain" viewBox="0 0 24 24"><path d="m8 3 4 8 5-5 5 15H2L8 3z"/></symbol><symbol id="icTrees" viewBox="0 0 24 24"><path d="M10 10v.2A3 3 0 0 1 8.9 16H5a3 3 0 0 1-1-5.8V10a3 3 0 0 1 6 0Z"/><path d="M7 16v6"/><path d="M13 19v3"/><path d="M12 19h8.3a1 1 0 0 0 .7-1.7L18 14h.3a1 1 0 0 0 .7-1.7L16 9h.2a1 1 0 0 0 .8-1.7L13 3l-1.4 1.5"/></symbol><symbol id="icTelescope" viewBox="0 0 24 24"><path d="m10.065 12.493-6.18 1.318a.934.934 0 0 1-1.108-.702l-.537-2.15a1.07 1.07 0 0 1 .691-1.265l13.504-4.44"/><path d="m13.56 11.747 4.332-.924"/><path d="m16 21-3.105-6.21"/><path d="M16.485 5.94a2 2 0 0 1 1.455-2.425l1.09-.272a1 1 0 0 1 1.212.727l1.515 6.06a1 1 0 0 1-.727 1.213l-1.09.272a2 2 0 0 1-2.425-1.455z"/><path d="m6.158 8.633 1.114 4.456"/><path d="m8 21 3.105-6.21"/><circle cx="12" cy="13" r="2"/></symbol><symbol id="icWaves" viewBox="0 0 24 24"><path d="M2 6c.6.5 1.2 1 2.5 1C7 7 7 5 9.5 5c2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/><path d="M2 12c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/><path d="M2 18c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/></symbol><symbol id="icFlower2" viewBox="0 0 24 24"><path d="M12 5a3 3 0 1 1 3 3m-3-3a3 3 0 1 0-3 3m3-3v1M9 8a3 3 0 1 0 3 3M9 8h1m5 0a3 3 0 1 1-3 3m3-3h-1m-2 3v-1"/><circle cx="12" cy="8" r="2"/><path d="M12 10v12"/><path d="M12 22c4.2 0 7-1.667 7-5-4.2 0-7 1.667-7 5Z"/><path d="M12 22c-4.2 0-7-1.667-7-5 4.2 0 7 1.667 7 5Z"/></symbol><symbol id="icImage" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></symbol><symbol id="icClock3" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6h4"/></symbol><symbol id="icCalendarClock" viewBox="0 0 24 24"><path d="M16 14v2.2l1.6 1"/><path d="M16 2v4"/><path d="M21 7.5V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h3.5"/><path d="M3 10h5"/><path d="M8 2v4"/><circle cx="16" cy="16" r="6"/></symbol><symbol id="icBookOpen" viewBox="0 0 24 24"><path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/></symbol><symbol id="icPanelsTopLeft" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 9h18"/><path d="M9 21V9"/></symbol><symbol id="icReceiptText" viewBox="0 0 24 24"><path d="M13 16H8"/><path d="M14 8H8"/><path d="M16 12H8"/><path d="M4 3a1 1 0 0 1 1-1 1.3 1.3 0 0 1 .7.2l.933.6a1.3 1.3 0 0 0 1.4 0l.934-.6a1.3 1.3 0 0 1 1.4 0l.933.6a1.3 1.3 0 0 0 1.4 0l.933-.6a1.3 1.3 0 0 1 1.4 0l.934.6a1.3 1.3 0 0 0 1.4 0l.933-.6A1.3 1.3 0 0 1 19 2a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1 1.3 1.3 0 0 1-.7-.2l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.934.6a1.3 1.3 0 0 1-1.4 0l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-1.4 0l-.934-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-.7.2 1 1 0 0 1-1-1z"/></symbol><symbol id="icChartNoAxesCombined" viewBox="0 0 24 24"><path d="M12 16v5"/><path d="M16 14v7"/><path d="M20 10v11"/><path d="m22 3-8.646 8.646a.5.5 0 0 1-.708 0L9.354 8.354a.5.5 0 0 0-.707 0L2 15"/><path d="M4 18v3"/><path d="M8 14v7"/></symbol><symbol id="icFiles" viewBox="0 0 24 24"><path d="M15 2h-4a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V8"/><path d="M16.706 2.706A2.4 2.4 0 0 0 15 2v5a1 1 0 0 0 1 1h5a2.4 2.4 0 0 0-.706-1.706z"/><path d="M5 7a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h8a2 2 0 0 0 1.732-1"/></symbol><symbol id="icBrain" viewBox="0 0 24 24"><path d="M12 18V5"/><path d="M15 13a4.17 4.17 0 0 1-3-4 4.17 4.17 0 0 1-3 4"/><path d="M17.598 6.5A3 3 0 1 0 12 5a3 3 0 1 0-5.598 1.5"/><path d="M17.997 5.125a4 4 0 0 1 2.526 5.77"/><path d="M18 18a4 4 0 0 0 2-7.464"/><path d="M19.967 17.483A4 4 0 1 1 12 18a4 4 0 1 1-7.967-.517"/><path d="M6 18a4 4 0 0 1-2-7.464"/><path d="M6.003 5.125a4 4 0 0 0-2.526 5.77"/></symbol><symbol id="icTable2" viewBox="0 0 24 24"><path d="M9 3H5a2 2 0 0 0-2 2v4m6-6h10a2 2 0 0 1 2 2v4M9 3v18m0 0h10a2 2 0 0 0 2-2V9M9 21H5a2 2 0 0 1-2-2V9m0 0h18"/></symbol><symbol id="icClipboardList" viewBox="0 0 24 24"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4"/><path d="M12 16h4"/><path d="M8 11h.01"/><path d="M8 16h.01"/></symbol><symbol id="icLayers" viewBox="0 0 24 24"><path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z"/><path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12"/><path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17"/></symbol><symbol id="icListChecks" viewBox="0 0 24 24"><path d="M13 5h8"/><path d="M13 12h8"/><path d="M13 19h8"/><path d="m3 17 2 2 4-4"/><path d="m3 7 2 2 4-4"/></symbol><symbol id="icNetwork" viewBox="0 0 24 24"><rect x="16" y="16" width="6" height="6" rx="1"/><rect x="2" y="16" width="6" height="6" rx="1"/><rect x="9" y="2" width="6" height="6" rx="1"/><path d="M5 16v-3a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v3"/><path d="M12 12V8"/></symbol><symbol id="icOrbit" viewBox="0 0 24 24"><path d="M20.341 6.484A10 10 0 0 1 10.266 21.85"/><path d="M3.659 17.516A10 10 0 0 1 13.74 2.152"/><circle cx="12" cy="12" r="3"/><circle cx="19" cy="5" r="2"/><circle cx="5" cy="19" r="2"/></symbol><symbol id="icCodeXml" viewBox="0 0 24 24"><path d="m18 16 4-4-4-4"/><path d="m6 8-4 4 4 4"/><path d="m14.5 4-5 16"/></symbol><symbol id="icLink2" viewBox="0 0 24 24"><path d="M9 17H7A5 5 0 0 1 7 7h2"/><path d="M15 7h2a5 5 0 1 1 0 10h-2"/><line x1="8" x2="16" y1="12" y2="12"/></symbol><symbol id="icNotebookPen" viewBox="0 0 24 24"><path d="M13.4 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7.4"/><path d="M2 6h4"/><path d="M2 10h4"/><path d="M2 14h4"/><path d="M2 18h4"/><path d="M21.378 5.626a1 1 0 1 0-3.004-3.004l-5.01 5.012a2 2 0 0 0-.506.854l-.837 2.87a.5.5 0 0 0 .62.62l2.87-.837a2 2 0 0 0 .854-.506z"/></symbol><symbol id="icStickyNote" viewBox="0 0 24 24"><path d="M21 9a2.4 2.4 0 0 0-.706-1.706l-3.588-3.588A2.4 2.4 0 0 0 15 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2z"/><path d="M15 3v5a1 1 0 0 0 1 1h5"/></symbol><symbol id="icSettings2" viewBox="0 0 24 24"><path d="M14 17H5"/><path d="M19 7h-9"/><circle cx="17" cy="17" r="3"/><circle cx="7" cy="7" r="3"/></symbol><symbol id="icShapes" viewBox="0 0 24 24"><path d="M8.3 10a.7.7 0 0 1-.626-1.079L11.4 3a.7.7 0 0 1 1.198-.043L16.3 8.9a.7.7 0 0 1-.572 1.1Z"/><rect x="3" y="14" width="7" height="7" rx="1"/><circle cx="17.5" cy="17.5" r="3.5"/></symbol><symbol id="icGlobe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></symbol><symbol id="icRotateCcw" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></symbol><symbol id="icWind" viewBox="0 0 24 24"><path d="M12.8 19.6A2 2 0 1 0 14 16H2"/><path d="M17.5 8a2.5 2.5 0 1 1 2 4H2"/><path d="M9.8 4.4A2 2 0 1 1 11 8H2"/></symbol><symbol id="icCloudRain" viewBox="0 0 24 24"><path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242"/><path d="M16 14v6"/><path d="M8 14v6"/><path d="M12 16v6"/></symbol><symbol id="icCloud" viewBox="0 0 24 24"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></symbol><symbol id="icSnowflake" viewBox="0 0 24 24"><path d="m10 20-1.25-2.5L6 18"/><path d="M10 4 8.75 6.5 6 6"/><path d="m14 20 1.25-2.5L18 18"/><path d="m14 4 1.25 2.5L18 6"/><path d="m17 21-3-6h-4"/><path d="m17 3-3 6 1.5 3"/><path d="M2 12h6.5L10 9"/><path d="m20 10-1.5 2 1.5 2"/><path d="M22 12h-6.5L14 15"/><path d="m4 10 1.5 2L4 14"/><path d="m7 21 3-6-1.5-3"/><path d="m7 3 3 6h4"/></symbol><symbol id="icSunMoon" viewBox="0 0 24 24"><path d="M12 2v2"/><path d="M14.837 16.385a6 6 0 1 1-7.223-7.222c.624-.147.97.66.715 1.248a4 4 0 0 0 5.26 5.259c.589-.255 1.396.09 1.248.715"/><path d="M16 12a4 4 0 0 0-4-4"/><path d="m19 5-1.256 1.256"/><path d="M20 12h2"/></symbol><symbol id="icCalendar" viewBox="0 0 24 24"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></symbol><symbol id="icCloudy" viewBox="0 0 24 24"><path d="M17.5 12a1 1 0 1 1 0 9H9.006a7 7 0 1 1 6.702-9z"/><path d="M21.832 9A3 3 0 0 0 19 7h-2.207a5.5 5.5 0 0 0-10.72.61"/></symbol><symbol id="icArrowLeft" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></symbol><symbol id="icMouse" viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="7"/><path d="M12 6v4"/></symbol><symbol id="icPointer" viewBox="0 0 24 24"><path d="M22 14a8 8 0 0 1-8 8"/><path d="M18 11v-1a2 2 0 0 0-2-2a2 2 0 0 0-2 2"/><path d="M14 10V9a2 2 0 0 0-2-2a2 2 0 0 0-2 2v1"/><path d="M10 9.5V4a2 2 0 0 0-2-2a2 2 0 0 0-2 2v10"/><path d="M18 11a2 2 0 1 1 4 0v3a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/></symbol><symbol id="icMenu" viewBox="0 0 24 24"><path d="M4 5h16"/><path d="M4 12h16"/><path d="M4 19h16"/></symbol><symbol id="icBookmark" viewBox="0 0 24 24"><path d="M17 3a2 2 0 0 1 2 2v15a1 1 0 0 1-1.496.868l-4.512-2.578a2 2 0 0 0-1.984 0l-4.512 2.578A1 1 0 0 1 5 20V5a2 2 0 0 1 2-2z"/></symbol><symbol id="icNotebookTabs" viewBox="0 0 24 24"><path d="M2 6h4"/><path d="M2 10h4"/><path d="M2 14h4"/><path d="M2 18h4"/><rect width="16" height="20" x="4" y="2" rx="2"/><path d="M15 2v20"/><path d="M15 7h5"/><path d="M15 12h5"/><path d="M15 17h5"/></symbol><symbol id="icGrip" viewBox="0 0 24 24"><circle cx="12" cy="5" r="1"/><circle cx="19" cy="5" r="1"/><circle cx="5" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/><circle cx="12" cy="19" r="1"/><circle cx="19" cy="19" r="1"/><circle cx="5" cy="19" r="1"/></symbol><symbol id="icGripVertical" viewBox="0 0 24 24"><circle cx="9" cy="12" r="1"/><circle cx="9" cy="5" r="1"/><circle cx="9" cy="19" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="15" cy="5" r="1"/><circle cx="15" cy="19" r="1"/></symbol><symbol id="icUndo2" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11"/></symbol><symbol id="icPalette" viewBox="0 0 24 24"><path d="M12 22a1 1 0 0 1 0-20 10 9 0 0 1 10 9 5 5 0 0 1-5 5h-2.25a1.75 1.75 0 0 0-1.4 2.8l.3.4a1.75 1.75 0 0 1-1.4 2.8z"/><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/></symbol><symbol id="icFolderCog" viewBox="0 0 24 24"><path d="M10.3 20H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.98a2 2 0 0 1 1.69.9l.66 1.2A2 2 0 0 0 12 6h8a2 2 0 0 1 2 2v3.3"/><path d="m14.305 19.53.923-.382"/><path d="m15.228 16.852-.923-.383"/><path d="m16.852 15.228-.383-.923"/><path d="m16.852 20.772-.383.924"/><path d="m19.148 15.228.383-.923"/><path d="m19.53 21.696-.382-.924"/><path d="m20.772 16.852.924-.383"/><path d="m20.772 19.148.924.383"/><circle cx="18" cy="18" r="3"/></symbol><symbol id="icFolderPlus" viewBox="0 0 24 24"><path d="M12 10v6"/><path d="M9 13h6"/><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></symbol><symbol id="icLayoutDashboard" viewBox="0 0 24 24"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></symbol><symbol id="icCoffee" viewBox="0 0 24 24"><path d="M10 2v2"/><path d="M14 2v2"/><path d="M16 8a1 1 0 0 1 1 1v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1h14a4 4 0 1 1 0 8h-1"/><path d="M6 2v2"/></symbol><symbol id="icLaptop" viewBox="0 0 24 24"><path d="M18 5a2 2 0 0 1 2 2v8.526a2 2 0 0 0 .212.897l1.068 2.127a1 1 0 0 1-.9 1.45H3.62a1 1 0 0 1-.9-1.45l1.068-2.127A2 2 0 0 0 4 15.526V7a2 2 0 0 1 2-2z"/><path d="M20.054 15.987H3.946"/></symbol><symbol id="icFilm" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M7 3v18"/><path d="M3 7.5h4"/><path d="M3 12h18"/><path d="M3 16.5h4"/><path d="M17 3v18"/><path d="M17 7.5h4"/><path d="M17 16.5h4"/></symbol><symbol id="icBookMarked" viewBox="0 0 24 24"><path d="M10 2v8l3-3 3 3V2"/><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6.5a1 1 0 0 1 0-5H20"/></symbol><symbol id="icHeadphones" viewBox="0 0 24 24"><path d="M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a9 9 0 0 1 18 0v7a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3"/></symbol><symbol id="icCamera" viewBox="0 0 24 24"><path d="M13.997 4a2 2 0 0 1 1.76 1.05l.486.9A2 2 0 0 0 18.003 7H20a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h1.997a2 2 0 0 0 1.759-1.048l.489-.904A2 2 0 0 1 10.004 4z"/><circle cx="12" cy="13" r="3"/></symbol><symbol id="icMail" viewBox="0 0 24 24"><path d="m22 7-8.991 5.727a2 2 0 0 1-2.009 0L2 7"/><rect x="2" y="4" width="20" height="16" rx="2"/></symbol><symbol id="icSend" viewBox="0 0 24 24"><path d="M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z"/><path d="m21.854 2.147-10.94 10.939"/></symbol><symbol id="icImagePlus" viewBox="0 0 24 24"><path d="M16 5h6"/><path d="M19 2v6"/><path d="M21 11.5V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7.5"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/><circle cx="9" cy="9" r="2"/></symbol><symbol id="icHeart" viewBox="0 0 24 24"><path d="M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5"/></symbol><symbol id="icGamepad2" viewBox="0 0 24 24"><line x1="6" x2="10" y1="11" y2="11"/><line x1="8" x2="8" y1="9" y2="13"/><line x1="15" x2="15.01" y1="12" y2="12"/><line x1="18" x2="18.01" y1="10" y2="10"/><path d="M17.32 5H6.68a4 4 0 0 0-3.978 3.59c-.006.052-.01.101-.017.152C2.604 9.416 2 14.456 2 16a3 3 0 0 0 3 3c1 0 1.5-.5 2-1l1.414-1.414A2 2 0 0 1 9.828 16h4.344a2 2 0 0 1 1.414.586L17 18c.5.5 1 1 2 1a3 3 0 0 0 3-3c0-1.545-.604-6.584-.685-7.258-.007-.05-.011-.1-.017-.151A4 4 0 0 0 17.32 5z"/></symbol><symbol id="icShoppingBag" viewBox="0 0 24 24"><path d="M16 10a4 4 0 0 1-8 0"/><path d="M3.103 6.034h17.794"/><path d="M3.4 5.467a2 2 0 0 0-.4 1.2V20a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6.667a2 2 0 0 0-.4-1.2l-2-2.667A2 2 0 0 0 17 2H7a2 2 0 0 0-1.6.8z"/></symbol><symbol id="icBot" viewBox="0 0 24 24"><path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2"/><path d="M20 14h2"/><path d="M15 13v2"/><path d="M9 13v2"/></symbol><symbol id="icZap" viewBox="0 0 24 24"><path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/></symbol><symbol id="icFolderKanban" viewBox="0 0 24 24"><path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.93a2 2 0 0 1-1.66-.9l-.82-1.2A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13c0 1.1.9 2 2 2Z"/><path d="M8 10v4"/><path d="M12 10v2"/><path d="M16 10v6"/></symbol><symbol id="icMonitor" viewBox="0 0 24 24"><rect width="20" height="14" x="2" y="3" rx="2"/><line x1="8" x2="16" y1="21" y2="21"/><line x1="12" x2="12" y1="17" y2="21"/></symbol><symbol id="icPlay" viewBox="0 0 24 24"><path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z"/></symbol><symbol id="icHash" viewBox="0 0 24 24"><line x1="4" x2="20" y1="9" y2="9"/><line x1="4" x2="20" y1="15" y2="15"/><line x1="10" x2="8" y1="3" y2="21"/><line x1="16" x2="14" y1="3" y2="21"/></symbol><symbol id="icDatabase" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5V19A9 3 0 0 0 21 19V5"/><path d="M3 12A9 3 0 0 0 21 12"/></symbol><symbol id="icServer" viewBox="0 0 24 24"><rect width="20" height="8" x="2" y="2" rx="2" ry="2"/><rect width="20" height="8" x="2" y="14" rx="2" ry="2"/><line x1="6" x2="6.01" y1="6" y2="6"/><line x1="6" x2="6.01" y1="18" y2="18"/></symbol><symbol id="icRadio" viewBox="0 0 24 24"><path d="M16.247 7.761a6 6 0 0 1 0 8.478"/><path d="M19.075 4.933a10 10 0 0 1 0 14.134"/><path d="M4.925 19.067a10 10 0 0 1 0-14.134"/><path d="M7.753 16.239a6 6 0 0 1 0-8.478"/><circle cx="12" cy="12" r="2"/></symbol><symbol id="icPackage" viewBox="0 0 24 24"><path d="M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z"/><path d="M12 22V12"/><polyline points="3.29 7 12 12 20.71 7"/><path d="m7.5 4.27 9 5.15"/></symbol><symbol id="icAppWindow" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M10 4v4"/><path d="M2 8h20"/><path d="M6 4v4"/></symbol><symbol id="icTerminal" viewBox="0 0 24 24"><path d="M12 19h8"/><path d="m4 17 6-6-6-6"/></symbol><symbol id="icSparkles" viewBox="0 0 24 24"><path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z"/><path d="M20 2v4"/><path d="M22 4h-4"/><circle cx="4" cy="20" r="2"/></symbol><symbol id="icEye" viewBox="0 0 24 24"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/></symbol><symbol id="icEyeOff" viewBox="0 0 24 24"><path d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49"/><path d="M14.084 14.158a3 3 0 0 1-4.242-4.242"/><path d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143"/><path d="m2 2 20 20"/></symbol><symbol id="icMoveHorizontal" viewBox="0 0 24 24"><path d="m18 8 4 4-4 4"/><path d="M2 12h20"/><path d="m6 8-4 4 4 4"/></symbol><symbol id="icMove" viewBox="0 0 24 24"><path d="M12 2v20"/><path d="m15 19-3 3-3-3"/><path d="m19 9 3 3-3 3"/><path d="M2 12h20"/><path d="m5 9-3 3 3 3"/><path d="m9 5 3-3 3 3"/></symbol><symbol id="icGrid2X2" viewBox="0 0 24 24"><path d="M12 3v18"/><path d="M3 12h18"/><rect x="3" y="3" width="18" height="18" rx="2"/></symbol><symbol id="icDownload" viewBox="0 0 24 24"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></symbol><symbol id="icUpload" viewBox="0 0 24 24"><path d="M12 3v12"/><path d="m17 8-5-5-5 5"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/></symbol><symbol id="icKeyRound" viewBox="0 0 24 24"><path d="M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z"/><circle cx="16.5" cy="7.5" r=".5" fill="currentColor"/></symbol><symbol id="icArrowLeftRight" viewBox="0 0 24 24"><path d="M8 3 4 7l4 4"/><path d="M4 7h16"/><path d="m16 21 4-4-4-4"/><path d="M20 17H4"/></symbol><symbol id="icCornerDownLeft" viewBox="0 0 24 24"><path d="M20 4v7a4 4 0 0 1-4 4H4"/><path d="m9 10-5 5 5 5"/></symbol><symbol id="icFlag" viewBox="0 0 24 24"><path d="M4 22V4a1 1 0 0 1 .4-.8A6 6 0 0 1 8 2c3 0 5 2 7.333 2q2 0 3.067-.8A1 1 0 0 1 20 4v10a1 1 0 0 1-.4.8A6 6 0 0 1 16 16c-3 0-5-2-8-2a6 6 0 0 0-4 1.528"/></symbol><symbol id="icListTodo" viewBox="0 0 24 24"><path d="M13 5h8"/><path d="M13 12h8"/><path d="M13 19h8"/><path d="m3 17 2 2 4-4"/><rect x="3" y="4" width="6" height="6" rx="1"/></symbol><symbol id="icIndentIncrease" viewBox="0 0 24 24"><path d="M21 5H11"/><path d="M21 12H11"/><path d="M21 19H11"/><path d="m3 8 4 4-4 4"/></symbol><symbol id="icIndentDecrease" viewBox="0 0 24 24"><path d="M21 5H11"/><path d="M21 12H11"/><path d="M21 19H11"/><path d="m7 8-4 4 4 4"/></symbol><symbol id="icArrowDownToLine" viewBox="0 0 24 24"><path d="M12 17V3"/><path d="m6 11 6 6 6-6"/><path d="M19 21H5"/></symbol><symbol id="icCalendarPlus" viewBox="0 0 24 24"><path d="M16 19h6"/><path d="M16 2v4"/><path d="M19 16v6"/><path d="M21 12.598V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h8.5"/><path d="M3 10h18"/><path d="M8 2v4"/></symbol><symbol id="icCircleCheck" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></symbol><symbol id="icCheckCheck" viewBox="0 0 24 24"><path d="M18 6 7 17l-5-5"/><path d="m22 10-7.5 7.5L13 16"/></symbol><symbol id="icCalendarOff" viewBox="0 0 24 24"><path d="M4.2 4.2A2 2 0 0 0 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 1.82-1.18"/><path d="M21 15.5V6a2 2 0 0 0-2-2H9.5"/><path d="M16 2v4"/><path d="M3 10h7"/><path d="M21 10h-5.5"/><path d="m2 2 20 20"/></symbol><symbol id="icSquarePen" viewBox="0 0 24 24"><path d="M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.375 2.625a1 1 0 0 1 3 3l-9.013 9.014a2 2 0 0 1-.853.505l-2.873.84a.5.5 0 0 1-.62-.62l.84-2.873a2 2 0 0 1 .506-.852z"/></symbol><symbol id="icCalendarRange" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4"/><path d="M3 10h18"/><path d="M8 2v4"/><path d="M17 14h-6"/><path d="M13 18H7"/><path d="M7 14h.01"/><path d="M17 18h.01"/></symbol><symbol id="icListTree" viewBox="0 0 24 24"><path d="M8 5h13"/><path d="M13 12h8"/><path d="M13 19h8"/><path d="M3 10a2 2 0 0 0 2 2h3"/><path d="M3 5v12a2 2 0 0 0 2 2h3"/></symbol><symbol id="icCalendarCheck2" viewBox="0 0 24 24"><path d="M8 2v4"/><path d="M16 2v4"/><path d="M21 14V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h8"/><path d="M3 10h18"/><path d="m16 20 2 2 4-4"/></symbol></svg>
 <section id="hero"><div id="view"></div><header id="mast"></header><button id="down" data-act="down"></button></section>
 <section id="work"><nav id="bar"></nav><div id="content"></div>
-<footer id="zx-foot"><span>知序 v1.0.1</span><a href="/explore">原站首页</a><a href="/notes">笔记</a><a href="/files">文件</a><a href="https://beian.miit.gov.cn/" rel="noreferrer">{{BEIAN}}</a></footer></section>
+<footer id="zx-foot"><span>知序 v1.0.2</span><a href="/explore">原站首页</a><a href="/notes">笔记</a><a href="/files">文件</a><a href="https://beian.miit.gov.cn/" rel="noreferrer">{{BEIAN}}</a></footer></section>
 <dialog id="office" aria-label="公司空间"></dialog><dialog id="modal"></dialog><div id="toast" role="status"></div>
 <script>/*MIT License
 
@@ -10381,7 +10615,7 @@ function save(){
  try{localStorage.setItem(key+'id',uid());localStorage.setItem(key+'data',JSON.stringify(db));return true}
  catch{toast('浏览器无法保存，改动仅本次有效');return false}
 }
-function boot(){resetBoard();previewIndex=null;month=selected=null;db=load('data',{...seed,records:[]});initSpaces();pageId=db.pages.find(p=>p.id===db.landing)?.id||db.pages[0].id;category=q=oq=section='';followNow=true;hero();panel()}
+function boot(){resetBoard();previewIndex=null;month=selected=null;db=load('data',{...seed,records:[]});initSpaces();pageId=Todos.destination(db.landing,true);category=q=oq=section='';followNow=true;hero();panel()}
 const branches='子丑寅卯辰巳午未申酉戌亥'
 const pad=n=>String(n).padStart(2,'0')
 function today(){
@@ -10421,12 +10655,14 @@ document.addEventListener('visibilitychange',tick)
 const action=(l,a='save')=>'<button class="solid" type="submit" data-submit="'+a+'">'+esc(l)+'</button>'
 const groupName=i=>i.group||({note:'笔记',almanac:'历书',link:'收藏'})[i.kind]
 function panel(){
- let p=page()
+ let p=page(),tasks=Todos.active()
  $('#bar').classList.toggle('is-editing',organizing===p.id)
- $('#bar').innerHTML=btn('up','回到首页','ArrowUp','homeBtn')+'<div class="tabs">'+db.pages.map(x=>btn('page',x.name,'',p.id===x.id?'selected':'',x.id)).join('')+'</div>'+btn('newPage','新建页面','Plus','iconOnly addPage')+btn('settings','自定义','SlidersHorizontal','iconOnly')
- $('#content').innerHTML='<div class="heading"><div><div class="eyebrow">'+esc(who)+'<b> / </b>'+pad(db.pages.indexOf(p)+1)+'</div><h1>'+esc(p.name)+btn('pageOptions','管理页面','Settings2','iconOnly')+'</h1></div><div class="tools"><label class="search">'+ico('Search')+'<input id="find" type="search" autocomplete="off" placeholder="搜页面、收藏和笔记" value="'+esc(q)+'"><kbd>/</kbd></label>'+boardTools(p)+btn('add','添加','Plus','solid')+'</div></div><div id="results"></div>'
+ $('#bar').innerHTML=btn('up','回到首页','ArrowUp','homeBtn')+'<div class="tabs">'+Todos.tabs()+'</div>'+btn('newPage','新建页面','Plus','iconOnly addPage')+btn('settings','自定义','SlidersHorizontal','iconOnly')
+ $('#content').classList.toggle('isTasks',tasks)
+ $('#content').innerHTML=tasks?Todos.screen():'<div class="heading"><div><div class="eyebrow">'+esc(who)+'<b> / </b>'+pad(db.pages.indexOf(p)+1)+'</div><h1>'+esc(p.name)+btn('pageOptions','管理页面','Settings2','iconOnly')+'</h1></div><div class="tools"><label class="search">'+ico('Search')+'<input id="find" type="search" autocomplete="off" placeholder="搜页面、笔记和待办" value="'+esc(q)+'"><kbd>/</kbd></label>'+boardTools(p)+btn('add','添加','Plus','solid')+'</div></div><div id="results"></div>'
  const tabs=$('#bar .tabs'),cur=tabs.querySelector('.selected');tabs.scrollLeft=cur.offsetLeft-tabs.offsetLeft-tabs.clientWidth/2+cur.clientWidth/2
- results()
+ if(!tasks)results()
+ else if(account)syncHome.paint()
 }
 const mod=$('#modal')
 function show(title,html,submit,saveLabel='保存'){
@@ -10436,7 +10672,7 @@ function show(title,html,submit,saveLabel='保存'){
  mod.querySelector('form').onsubmit=e=>{e.preventDefault();if(submit&&iconReady(e.target))submit(Object.fromEntries(new FormData(e.target)))}
  if(!mod.open)mod.showModal();mod.scrollTop=0
 }
-function closeD(){mod.close()}
+function closeD(){if(!mod.dataset.uploading)mod.close()}
 function redraw(msg){const saved=save();closeD();hero();panel();if(office.open){$('#os').value=oq;officeResults()}if(msg)toast(saved?msg:'未能写入本机，改动仅本次有效')}
 const field=(name,label,val='',attrs='')=>'<label class="field">'+label+'<input name="'+name+'" value="'+esc(val)+'" '+attrs+'></label>'
 const options=(name,label,arr,val)=>'<label class="field">'+label+'<select name="'+name+'">'+arr.map(([key,n])=>'<option value="'+esc(key)+'" '+(key===val?'selected':'')+'>'+esc(n)+'</option>').join('')+'</select></label>'
@@ -10481,14 +10717,14 @@ function settings(){
  show('自定义首页',HomeCanvas.controls()+'<small>拖动组件移动位置，拉右下角金点缩放。点「组件」添加或隐藏内容。手机和电脑分别保存。</small>'+(account?.presets?'<div class="options">'+names.map((n,i)=>!themes[i]?'':btn('choose',styleNames[i],glyphs[i],i===db.theme?'solid':'',i)).join('')+'</div>':'')+
  (db.theme===0?'<div class="scenes">'+images.map((u,i)=>'<button type="button" class="'+(db.scene===i?'cur':'')+'" data-act="chooseScene" data-v="'+i+'" aria-label="风景 '+(i+1)+'"><img src="'+u+'"></button>').join('')+'</div>':'')+
  '<div class="eyebrow">显示组件 · '+HomeCanvas.deviceLabel()+'</div><div class="checks">'+Object.entries(widgets).filter(([k])=>themes[db.theme].includes('{{'+k+'}}')).map(([k,v])=>'<label><input type="checkbox" name="'+k+'" '+(HomeCanvas.prefs().hide.includes(k)?'':'checked')+'>'+v+'</label>').join('')+'</div>'+
- options('landing','下滑默认打开',db.pages.map(p=>[p.id,p.name]),db.pages.find(p=>p.id===db.landing)?.id||db.pages[0].id)+options('scale','时钟字号',[[.84,'小'],[1,'标准'],[1.1,'大']],HomeCanvas.prefs().scale)+field('weatherText','天气示例文字',db.weather,'maxlength="18" required')+'<small>时间使用北京时间，时辰与四柱按所选地点推算。天气为示例。</small>',x=>{
+ options('landing','下滑默认打开',[...db.pages.map(p=>[p.id,p.name]),['@todo','待办']],Todos.destination(db.landing))+options('scale','时钟字号',[[.84,'小'],[1,'标准'],[1.1,'大']],HomeCanvas.prefs().scale)+field('weatherText','天气示例文字',db.weather,'maxlength="18" required')+'<small>时间使用北京时间，时辰与四柱按所选地点推算。天气为示例。</small>',x=>{
  db.landing=x.landing;HomeCanvas.setPrefs({hide:Object.keys(widgets).filter(k=>themes[db.theme].includes('{{'+k+'}}')?!x[k]:HomeCanvas.prefs().hide.includes(k)),scale:+x.scale});db.weather=x.weatherText.trim()||'多云';redraw('首页设置已保存')
  });mod.classList.add('preferences')
 }
 function up(){scrollTo({top:0,behavior:motion()})}
 function motion(){return matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'}
 function down(){ $('#work').scrollIntoView({behavior:motion()})}
-function seek(str=''){category='';q=str;panel();down();$('#find').focus({preventScroll:true})}
+function seek(str=''){if(Todos.active())pageId=db.pages[0].id;category='';q=str;panel();down();$('#find').focus({preventScroll:true})}
 function goPage(id){if(organizing!==id)organizing='';pageId=id;category=q='';panel();down()}
 function choose(t){if(!themes[+t])return;previewIndex=null;db.theme=+t;save();hero()}
 function goLink(i){if(safe(i.url))window.open(safe(i.url),'_blank','noopener,noreferrer')}
@@ -10514,9 +10750,9 @@ document.addEventListener('click',e=>{
  list:()=>{const p=boardOwner();p.list=!p.list;save();refreshBoard()},
  filter:()=>{category=v;results()},page:()=>goPage(v),newPage:()=>pageEdit(true),pageOptions:()=>pageEdit(false),
  deletePage:()=>confirmD('删除「'+page().name+'」和其中的 '+page().items.length+' 项内容？',()=>{const keep=children(page());db.pages=db.pages.filter(p=>p.id!==pageId);pageId=db.pages[0].id;for(const s of keep)s.parentId=pageId}),
- add:()=>addMenu(),
+ tasks:()=>{closeD();goPage('@todo')},newTodo:()=>Todos.create(),transfer:TaskTools.transfer,apiKeys:TaskTools.keys,add:()=>addMenu(),todo:()=>Todos.start(),fromNote:()=>Todos.fromNote(v),findTodo:()=>Todos.open(v),
  link:()=>edit(),note:()=>edit(null,'note'),edit:()=>edit(v),
- read:()=>{let [,i]=locate(v);if(i.kind==='almanac'){closeD();goPage(locate(v)[0].id);return} show(i.title,'<p class="read">'+esc(i.note||'暂无内容')+'</p>'+btn('edit','编辑笔记','Pencil','solid',v))},
+ read:()=>{let [,i]=locate(v);if(i.kind==='almanac'){closeD();goPage(locate(v)[0].id);return} Todos.read(i)},
  star:()=>{let [p,i]=locate(v);i.star=!i.star;if(i.star){p.items=p.items.filter(z=>z!==i);p.items.unshift(i);if(p.cells)setCell(p,i.id,0)}save();results();hero();if(office.open)officeResults();toast(i.star?'已置顶':'已取消置顶')},
  remove:()=>{let [p,i]=locate(v);confirmD('确定删除「'+i.title+'」？',()=>{p.items=p.items.filter(x=>x!==i);forgetCell(p,i.id)})},
  addCal:()=>{page().items.unshift({kind:'almanac',title:'时令历书',id:uid(),icon:'CalendarDays'});q='';redraw()},
@@ -10533,10 +10769,10 @@ document.addEventListener('keydown',e=>{
  if(HomeCanvas.editing||mod.open||office.open||e.isComposing||e.ctrlKey||e.metaKey||e.altKey)return
  if(e.target.matches('input,textarea')){
  if(e.key==='Enter'&&e.target.matches('[data-search]')){e.preventDefault();seek(e.target.value.trim())}
- if(e.key==='Enter'&&e.target.id==='find')$('#results .folderBtn,#results .visit,#results .pageResult')?.click()
+ if(e.key==='Enter'&&e.target.id==='find')$('#results .pageResult,#results .folderBtn,#results .visit')?.click()
  return
  }
- if(e.key==='/'){e.preventDefault();if(scrollY<innerHeight*.55)finder();else seek()}
+ if(e.key==='/'){e.preventDefault();if(scrollY<innerHeight*.55)finder();else if(Todos.active())$('#tdSearch').focus();else seek()}
  if(e.key==='Escape'&&!hideHints())up()
 })
 mod.addEventListener('click',e=>{if(e.target===mod){const r=mod.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)closeD()}})
@@ -10987,11 +11223,11 @@ document.addEventListener('keydown',e=>{
 function extraActions(v){
  return {finder,look:()=>{if(!account?.presets){closeD();show('物候风景','<img class="previewHou" alt="物候风景" src="'+esc(houArt[+v])+'">');return}previewIndex=+v;closeD();if(db.theme!==2){db.theme=2;save()}hero();up()},
   findPage:()=>{closeD();goPage(v)}, findOffice:()=>{closeD();openOffice(v)},
-  findNote:()=>{const [p,i]=locate(v);closeD();if(isFolder(p)){enterSpace(p.id,i.title);return}goPage(p.id);if(i.kind==='note')show(i.title,'<p class="read">'+esc(i.note||'暂无内容')+'</p>'+btn('edit','编辑笔记','Pencil','solid',v))}}
+  findNote:()=>{const [p,i]=locate(v);closeD();if(isFolder(p)){enterSpace(p.id,i.title);return}goPage(p.id);if(i.kind==='note')Todos.read(i)}}
 }
 function finder(){
  collapseThemes()
- show('快捷搜索','<label class="fastBox">'+ico('Search')+'<input type="search" id="fast" placeholder="搜页面、链接、笔记或节候" autocomplete="off" aria-label="快捷搜索" autofocus></label><div id="hits"></div><small>↑ ↓ 选择　回车打开　Esc 收起</small>')
+ show('快捷搜索','<label class="fastBox">'+ico('Search')+'<input type="search" id="fast" placeholder="搜页面、待办、链接、笔记或节候" autocomplete="off" aria-label="快捷搜索" autofocus></label><div id="hits"></div><small>↑ ↓ 选择　回车打开　Esc 收起</small>')
  mod.classList.add('finder')
  const input=$('#fast'), hits=$('#hits')
  let cursor=0
@@ -11008,6 +11244,8 @@ function finder(){
   const list=db.pages.flatMap(p=>p.items.map(i=>({p,i}))).filter(({i})=>i.kind!=='almanac'&&(term?matchItem(i,term):i.star))
   list.sort((a,b)=>Number(!!b.i.star)-Number(!!a.i.star))
   for(const {i,p} of list)add('findNote',i.id,i.title,p.name,i,i.kind==='link'?i.url:null)
+  if(includesText('待办 清单 todo',term))add('tasks','','待办','独立清单','ListChecks')
+  if(term)for(const h of Todos.search(term))add('findTodo',h.key,h.title,h.detail,'ListChecks')
   for(const p of db.pages)if(includesText(p.name,term))add('findPage',p.id,p.name,'页面','PanelsTopLeft')
   if(term)for(let n=0;n<72;n++){
    const s=sceneInfo(n)
@@ -11154,6 +11392,8 @@ function results(){
  const p=page(),dest=$('#results')
  let out=''
  if(q){
+  if(includesText("待办 清单 todo",q))out+=btn("tasks","待办","ListChecks","pageResult")
+  for(const hit of Todos.search(q))out+=btn('findTodo',hit.title,'ListChecks','pageResult',hit.key)
   for(const s of spaces()){const hits=s.items.filter(i=>matchItem(i,q));if(hits.length||includesText(s.name,q))out+=companyEntry(s,hits.length)}
   for(const x of db.pages){
    if(includesText(x.name,q))out+=btn('page',x.name,'PanelsTopLeft','pageResult',x.id)
@@ -11538,6 +11778,7 @@ const children=p=>spaces().filter(s=>s.parentId===p.id)
 const spaceCount=s=>s.items.length+children(s).length
 function containers(){return [...db.pages,...spaces()]}
 function initSpaces(){
+ Todos.prepare(db)
  db.spaces??=[]
  if(db.company&&!db.company.parentId)Object.assign(db.company,{parentId:homePage().id,slot:0})
  activeSpace='';proposedCell=null
@@ -11632,7 +11873,7 @@ function dissolveSpace(id){
 function addMenu(cell=null){
  const p=boardOwner()
  proposedCell=cell==null?null:{owner:p.id,cell}
- show('添加到「'+p.name+'」','<div class="addmenu">'+btn('newSpace','新建空间','FolderPlus')+btn('link','网站链接','Link2')+btn('note','文字笔记','NotebookPen')+(isFolder(p)||p.items.some(i=>i.kind==='almanac')?'':btn('addCal','时令历书','CalendarDays'))+'</div>')
+ show('添加到「'+p.name+'」','<div class="addmenu">'+btn('newSpace','新建空间','FolderPlus')+btn('link','网站链接','Link2')+btn('note','文字笔记','NotebookPen')+(isFolder(p)?'':btn('todo','待办任务','ListChecks'))+(isFolder(p)||p.items.some(i=>i.kind==='almanac')?'':btn('addCal','时令历书','CalendarDays'))+'</div>')
 }
 function consumeCell(p){
  const cell=proposedCell?.owner===p.id?proposedCell.cell:null
@@ -12066,21 +12307,24 @@ function appendPages(guest) {
       base = p.name
     while (containers().some((c) => c.name === p.name)) p.name = base.slice(0, 13) + ' · ' + n++
   }
-  return { ...db, pages: [...db.pages, ...pages], spaces: [...db.spaces, ...spaces] }
+  const todo = structuredClone(db.todo)
+  Todos.merge(todo, guest.todo)
+  return { ...db, todo, pages: [...db.pages, ...pages], spaces: [...db.spaces, ...spaces] }
 }
 function offerGuest() {
   const guest = guestCopy()
   if (!guest) return
   const { records: entries = [], ...desk } = guest
+  Todos.prepare(desk)
   const folders = [desk.company, ...desk.spaces].filter(Boolean)
   const count = [...desk.pages, ...folders].reduce(
     (n, p) => n + p.items.filter((i) => i.kind !== 'almanac').length,
-    0,
+    desk.todo.todos.length,
   )
   const initial =
     account.rev === 1 &&
     !account.admin &&
-    !db.pages.some((p) => p.items.some((i) => i.kind !== 'almanac'))
+    !db.todo.todos.length && !db.pages.some((p) => p.items.some((i) => i.kind !== 'almanac'))
   sessionStorage.setItem(guestSkip, guestDraftId())
   show(
     '带入游客布置？',
@@ -12090,7 +12334,7 @@ function offerGuest() {
       folders.length +
       ' 个空间和 ' +
       count +
-      ' 项收藏或便笺。</p>' +
+      ' 项收藏、便笺或待办。</p>' +
       '<p>接收账号　<strong>' +
       esc(account.name) +
       '</strong></p>' +
@@ -12735,6 +12979,903 @@ const HomeCanvas = (() => {
       return !!editor
     },
   }
+})()
+
+;
+// Only opaque references enter the synced home. Local previews are short-lived.
+const TaskPhotos=(()=>{
+  const src=id=>'/home/todo/images/'+encodeURIComponent(id)
+  let viewer
+  function gallery(urls,start=0){
+    if(!urls.length)return
+    viewer?.close()
+    const dialog=document.createElement('dialog')
+    viewer=dialog
+    dialog.className='tdGallery'
+    dialog.setAttribute('aria-label','查看待办图片')
+    dialog.innerHTML='<div><button type="button" aria-label="上一张">'+ico('ChevronLeft')+'</button><span></span>'+
+      '<button type="button" aria-label="下一张">'+ico('ChevronRight')+'</button>'+
+      '<button type="button" aria-label="关闭大图">'+ico('X')+'</button></div>'+
+      '<img alt="待办图片"><small hidden>图片暂时无法加载，请关闭后再试。</small>'
+    const [prev,next,exit]=dialog.querySelectorAll('button'),image=dialog.querySelector('img')
+    function change(step){
+      start=(start+step+urls.length)%urls.length
+      dialog.querySelector('span').textContent=(start+1)+' / '+urls.length
+      dialog.querySelector('small').hidden=true
+      image.hidden=false
+      image.src=urls[start]
+    }
+    image.onerror=()=>{image.hidden=true;dialog.querySelector('small').hidden=false}
+    prev.disabled=next.disabled=urls.length===1
+    prev.onclick=()=>change(-1)
+    next.onclick=()=>change(1)
+    exit.onclick=()=>dialog.close()
+    dialog.onkeydown=e=>{
+      e.stopPropagation()
+      if(e.key==='ArrowLeft')change(-1)
+      if(e.key==='ArrowRight')change(1)
+    }
+    dialog.onclick=e=>{if(e.target===dialog)dialog.close()}
+    dialog.onclose=()=>dialog.remove()
+    document.body.append(dialog)
+    dialog.showModal()
+    change(0)
+  }
+  function field(){
+    if(!account)return '<small>登录后可添加图片，附件随账号同步。</small>'
+    return '<div class="tdPhotos"><div class="tdThumbs"></div>'+
+      '<input type="file" hidden multiple accept="image/jpeg,image/png,image/webp" aria-label="选择待办图片">'+
+      '<button type="button" class="tdPick">'+ico('ImagePlus',17)+'选择、粘贴或拖入图片</button>'+
+      '<small role="status">最多 9 张 · 每张 8 MB 以内 · 保存时上传至腾讯云 COS</small></div>'
+  }
+  function editor(form,existing=[],initial=[]){
+    const box=form.querySelector('.tdPhotos')
+    if(!box)return {upload:async()=>[],changed:()=>false}
+    const entries=existing.map(id=>({id,url:src(id)}))
+    const picker=box.querySelector('input'), status=box.querySelector('small')
+    const thumbs=box.querySelector('.tdThumbs')
+    const hint=status.textContent
+    let dirty=false, busy=false
+    function render(){
+      thumbs.replaceChildren()
+      entries.forEach((entry,i)=>{
+        const tile=document.createElement('div')
+        tile.innerHTML='<button type="button" aria-label="查看第 '+(i+1)+' 张图片"><img alt="图片 '+(i+1)+'"></button>'+
+          '<button type="button" aria-label="移除第 '+(i+1)+' 张图片">'+ico('X',13)+'</button>'
+        tile.querySelector('img').src=entry.url
+        tile.firstChild.onclick=()=>gallery(entries.map(e=>e.url),i)
+        tile.lastChild.onclick=()=>{
+          if(busy)return
+          dirty=true
+          if(entry.file)URL.revokeObjectURL(entry.url)
+          entries.splice(i,1)
+          status.textContent=entry.id?'保存后将从任务中移除，历史版本仍可恢复。':hint
+          render()
+        }
+        thumbs.append(tile)
+      })
+    }
+    function attach(files){
+      if(busy)return
+      status.textContent=hint
+      for(const file of files){
+        if(entries.length>=9){status.textContent='最多可添加 9 张图片';break}
+        if(!['image/png','image/jpeg','image/webp'].includes(file.type) || file.size>8388608){
+          status.textContent='已跳过不支持的文件。请选择 8 MB 以内的 JPG、PNG 或 WebP。'
+          continue
+        }
+        dirty=true
+        entries.push({file,url:URL.createObjectURL(file)})
+      }
+      render()
+    }
+    box.querySelector('.tdPick').onclick=()=>picker.click()
+    picker.onchange=()=>{attach(picker.files);picker.value=''}
+    form.addEventListener('paste',e=>{
+      if(e.clipboardData.files.length){e.preventDefault();attach(e.clipboardData.files)}
+    })
+    form.ondragover=e=>{if(e.dataTransfer.types.includes('Files')){e.preventDefault();box.classList.add('tdOver')}}
+    form.ondragleave=e=>{if(!form.contains(e.relatedTarget))box.classList.remove('tdOver')}
+    form.ondrop=e=>{
+      e.preventDefault()
+      box.classList.remove('tdOver')
+      attach(e.dataTransfer.files)
+    }
+    function lock(e){if(busy)e.preventDefault()}
+    mod.addEventListener('cancel',lock)
+    mod.addEventListener('close',()=>{
+      mod.removeEventListener('cancel',lock)
+      for(const e of entries)if(e.file)URL.revokeObjectURL(e.url)
+    },{once:true})
+    attach(initial)
+    async function upload(){
+      if(busy)return null
+      if(entries.every(e=>e.id))return entries.map(e=>e.id)
+      busy=true
+      mod.dataset.uploading='yes'
+      const submit=form.querySelector('[type=submit]'), label=submit.textContent
+      form.inert=true
+      try{
+        for(const [i,e] of entries.entries()){
+          if(e.id)continue
+          status.textContent=submit.textContent='上传中 '+(i+1)+' / '+entries.length
+          const r=await syncHome.request('todo/images',{method:'POST',body:e.file,headers:{'Content-Type':e.file.type}})
+          if(!r.ok){
+            if([413,415,422].includes(r.status))throw new Error('invalid')
+            throw new Error('network')
+          }
+          e.id=(await r.json()).id
+        }
+        return entries.map(e=>e.id)
+      }catch(error){
+        const msg=error.message==='invalid'?'请移除无效、过大或动态的图片后重试。':'上传未完成，图片和文字已保留在窗口中，请联网后重试。'
+        status.textContent=msg
+        toast(msg)
+        return null
+      }finally{
+        busy=false
+        form.inert=false
+        delete mod.dataset.uploading
+        submit.textContent=label
+      }
+    }
+    return {upload,changed:()=>dirty}
+  }
+  return {field,editor,view:ids=>gallery(ids.map(src))}
+})()
+
+;
+// API credentials are only managed in a signed-in browser. Never put tokens in home data or URLs.
+const TaskTools = (() => {
+  const scopeLabels={read:'读取',write:'新增和修改',delete:'删除',images:'图片'}
+  const date=seconds=>seconds?dayKey(seconds*1000):'从未使用'
+  function sheet(title,content) {
+    show(title,'<div class="tdTools">'+content+'</div>')
+    return mod.querySelector('.tdTools')
+  }
+  const base=location.origin+'/api/v1/todo'
+  function download(blob,name) {
+    const a=document.createElement('a')
+    a.download=name
+    a.href=URL.createObjectURL(blob)
+    a.click()
+    setTimeout(()=>URL.revokeObjectURL(a.href),30000)
+  }
+  async function call(path,settings={}) {
+    const r=await syncHome.request('todo/'+path,settings)
+    if(r.status===412)throw Error('另一台设备更新了数据，请先同步再重新预览')
+    if(r.status===413)throw Error('文件超过 8 MB，请分批导入')
+    if(r.status===422)throw Error(path.startsWith('import')?'格式或层级无效，或图片不属于当前账号，请检查文件':'请检查输入或附件大小')
+    if(!r.ok)throw Error('暂时无法完成，请稍后重试')
+    return r
+  }
+  function fail(error){
+    toast(error.name==='Error'?error.message:'网络连接失败，请重试')
+  }
+  function transfer(){
+    if(!account){
+      const el=sheet('导入与导出','<p>游客可导出本机待办。登录后可导入文件、备份图片和管理 API 密钥。</p><button type="button" class="solid">下载 JSON</button>')
+      el.querySelector('button').onclick=()=>download(new Blob([JSON.stringify({format:'zhixu-todo/1',...db.todo},null,2)]),'zhixu-guest.json')
+      return
+    }
+    const el=sheet('导入与导出',
+      '<strong>导出全部清单</strong><div class="tdFormats">'+
+      [['json','JSON','层级、日期、图片引用'],['md','Markdown','适合 Obsidian'],['csv','CSV','适合电子表格'],['zip','ZIP','含解密图片及文档']].map(([format,title,detail])=>
+        '<button type="button" data-export="'+format+'">'+ico('Download')+'<span>'+title+'<small>'+detail+'</small></span></button>').join('')+'</div>'+
+      '<small>ZIP 包含可直接打开的私人图片，请妥善保管。上限 100 张、64 MB。</small>'+
+      '<strong>追加到当前账号</strong><button type="button" class="tdPick" id="tdImport">'+ico('Upload')+'选择文件并预览</button><input type="file" id="tdFile" hidden accept=".json,.md,.csv">'+
+      '<small>支持 UTF-8 JSON、Markdown 复选框和 CSV。重复 ID 跳过，不覆盖现有任务。仅 JSON 能恢复本账号的图片引用。</small>'+
+      '<div id="tdPreview" role="status"></div>')
+    const status=el.querySelector('#tdPreview')
+    let busy=false
+    const ready=()=>!busy && syncHome.ready()
+    el.querySelectorAll('[data-export]').forEach(b=>b.onclick=async()=>{
+      if(!ready())return toast('请先等当前同步完成')
+      busy=true
+      const fmt=b.dataset.export
+      status.textContent='正在生成导出文件…'
+      try{
+        const r=await call('export?format='+fmt)
+        download(await r.blob(),'知序待办-'+dayKey(Date.now())+'.'+fmt)
+        status.textContent='文件已生成'
+      }catch(e){status.textContent='导出未完成';fail(e)}
+      finally{busy=false}
+    })
+    const file=el.querySelector('#tdFile')
+    el.querySelector('#tdImport').onclick=()=>ready()?file.click():toast('请先等当前同步完成')
+    file.onchange=async()=>{
+      const f=file.files[0]
+      if(!f || busy)return
+      file.value=''
+      const fmt=f.name.split('.').pop().toLowerCase()
+      if(!['json','md','csv'].includes(fmt) || f.size>8388608)return toast('请选择 8 MB 以内的 JSON、Markdown 或 CSV')
+      const path='import?format='+fmt
+      busy=true
+      status.textContent='正在检查文件…'
+      try{
+        const info=await (await call(path,{method:'POST',body:f})).json()
+        if(info.rev!==syncHome.version())throw Error('账号版本有更新，请先同步再导入')
+        status.innerHTML='<strong>'+esc(f.name)+'</strong><p>新增 '+info.added+' 条待办、'+info.lists+' 个清单，跳过 '+info.skipped+' 条。</p>'+
+          (info.added||info.lists?'<button type="button" class="solid">确认追加</button>':'')
+        const confirm=status.querySelector('button')
+        if(confirm)confirm.onclick=async()=>{
+          if(!ready())return toast('请等待同步完成')
+          busy=true
+          confirm.disabled=true
+          try{
+            await call(path+'&preview=0',{method:'POST',headers:{'If-Match':'"'+info.rev+'"'},body:f})
+            closeD()
+            await syncHome.run()
+            toast('导入完成')
+          }catch(e){status.textContent='未能追加，请重新预览';fail(e)}
+          finally{busy=false}
+        }
+      }catch(e){status.textContent='未导入任何数据';fail(e)}
+      finally{busy=false}
+    }
+  }
+  async function keys() {
+    if(!account)return profile()
+    const el=sheet('API 管理',
+      '<small>只授权当前账号的待办数据，密钥不具备登录权限。</small>'+
+      '<code>'+esc(base)+'</code><a href="/api/v1/todo/openapi.json" rel="noopener" target="_blank">查看 OpenAPI 文档 ↗</a><a href="/api/v1/todo/guide" target="_blank" rel="noopener">调用示例与导入格式 ↗</a>'+
+      '<button type="button" id="tdCreateToken" class="solid">创建密钥</button><div class="tdKeys">正在读取…</div>')
+    el.querySelector('#tdCreateToken').onclick=issue
+    const list=el.querySelector('.tdKeys')
+    try {
+      const data=await (await call('tokens')).json()
+      list.innerHTML=data.tokens.map(t=>'<div><span><strong>'+esc(t.label)+'</strong><small>'+t.scopes.map(k=>scopeLabels[k]).join('、')+' · '+(t.expires*1000<Date.now()?'已过期':date(t.expires)+' 到期')+'</small><small>上次使用　'+date(t.last_used)+'</small></span><button type="button" class="danger" data-revoke="'+t.id+'">撤销</button></div>').join('')||'<small>尚未创建密钥</small>'
+      list.querySelectorAll('[data-revoke]').forEach(b=>b.onclick=async()=>{
+        if(!confirm('撤销后使用该密钥的应用将立即失去访问权限，确定撤销？'))return
+        try{await call('tokens/'+b.dataset.revoke,{method:'DELETE'});await keys()}
+        catch(e){fail(e)}
+      })
+    }catch(e){list.textContent='加载失败';fail(e)}
+  }
+  function issue(){
+    show('创建待办密钥',field('label','用途或应用名称','','required maxlength="48" placeholder="例如：我的 AI 助手"')+
+      options('days','有效期',[[7,'7 天'],[30,'30 天'],[90,'90 天'],[365,'1 年']],30)+
+      '<div class="tdTools"><small>默认只读任务与备注。按需开启额外权限。</small>'+
+      '<label><input type="checkbox" name="write">新增、修改、完成及导入</label>'+
+      '<label><input type="checkbox" name="delete" disabled>删除任务</label>'+
+      '<label><input type="checkbox" name="images">读取图片，配合写权限可上传</label></div>',async x=>{
+        const form=mod.querySelector('form'),submit=form.querySelector('[type=submit]')
+        if(submit.disabled)return
+        submit.disabled=true
+        try{
+          const body={days:+x.days,label:x.label,scopes:Object.keys(scopeLabels).filter(k=>x[k])}
+          const {token}=await (await call('tokens',{method:'POST',body:JSON.stringify(body)})).json()
+          if(!form.isConnected || !mod.open)return
+          const el=sheet('密钥只显示这一次','<small>请复制到应用的安全凭据设置。请勿放进提示词、URL 或公开仓库。</small><input readonly aria-label="新密钥"><button type="button" class="solid" id="tdCopy">复制密钥</button><button type="button" id="tdBack">完成</button>')
+          const output=el.querySelector('input')
+          output.value=token
+          mod.addEventListener('close',()=>{output.value=''},{once:true})
+          el.querySelector('#tdCopy').onclick=async()=>{
+            try{await navigator.clipboard.writeText(output.value);toast('已复制')}
+            catch{output.select();toast('请选择并手动复制')}
+          }
+          el.querySelector('#tdBack').onclick=()=>{output.value=''; keys()}
+        }catch(e){fail(e);submit.disabled=false}
+      },'创建')
+    const fields=mod.querySelector('form').elements
+    fields.write.onchange=()=>{fields.delete.disabled=!fields.write.checked;if(fields.delete.disabled)fields.delete.checked=false}
+  }
+  return {keys,transfer}
+})()
+
+;
+// The task board belongs to the account, independently of removable desktop pages.
+// A root owns its list membership. Descendants follow it when a branch moves.
+const Todos = (() => {
+  const active=()=>pageId==='@todo'
+  const destination=(id,initial=false)=>{
+    if (initial && new URLSearchParams(location.search).get('open')==='todo') return '@todo'
+    if (id==='@todo') return id
+    return db.pages.find(p=>p.id===id)?.id || db.pages[0].id
+  }
+  function merge(board,incoming) {
+    for (const name of incoming.lists) if (!board.lists.includes(name)) board.lists.push(name)
+    const taken=new Set(board.todos.map(t=>t.id)), ids=new Map()
+    for(const t of incoming.todos) {
+      const id=taken.has(t.id)?uid():t.id
+      ids.set(t.id,id)
+      taken.add(id)
+    }
+    for (const t of incoming.todos) board.todos.push({...t,id:ids.get(t.id),parent:ids.get(t.parent)||''})
+  }
+  // Migrate lazily, including local guest drafts. Only save on the next user edit.
+  function prepare(home) {
+    const board=home.todo??={todos:[],lists:[]}
+    for(const p of home.pages) {
+      if(p.todos?.length) {
+        let name=''
+        if(p.id!=='notes') {
+          const base=p.name.trim().slice(0,48)||'原清单'
+          name=base
+          let n=1
+          while(['*','收集箱','全部清单',...board.lists].includes(name)) name=base+' · '+ ++n
+        }
+        const todos=p.todos.map(t=>t.parent||!name?t:{...t,bucket:name})
+        merge(board,{todos,lists:name?[name]:[]})
+      }
+      delete p.todos
+    }
+  }
+  function tabs() {
+    const entries=db.pages.map(x=>btn('page',x.name,'',pageId===x.id?'selected':'',x.id))
+    const n=db.todo.todos.filter(t=>!t.done && t.due && t.due<=today()).length
+    entries.splice(1,0,'<button type="button" data-act="tasks" class="tdTab'+(active()?' selected':'')+'" '+
+      (active()?'aria-current="page" ':'')+'title="今天到期或已经逾期 '+n+' 项">'+ico('ListChecks',16)+'待办'+
+      '<small class="tdCount"'+(!n?' hidden':'')+'>'+n+'</small></button>')
+    return entries.join('')
+  }
+  function screen() {
+    const s=state(db.todo)
+    return '<div class="heading tdTitle"><div><div class="eyebrow">'+esc(who)+'<b> / </b>'+
+      '<button id="tdSync" data-act="profile">'+(account?'同步中':'仅在本机')+'</button></div>'+
+      '<h1>待办</h1></div><div class="tools"><label class="search">'+ico('Search')+
+      '<input id="tdSearch" type="search" aria-label="搜索待办" placeholder="搜索待办和备注" value="'+esc(s.query)+'"><kbd>/</kbd></label>'+
+      btn('transfer','导入导出','ArrowLeftRight','tdTool')+
+      btn('apiKeys','API 管理','KeyRound','tdTool')+
+      btn('newTodo','新建待办','Plus','solid')+'</div></div><div id="results">'+view(db.todo)+'</div>'
+  }
+  const bucketOf=row=>(row.path[0]||row.task).bucket||''
+  function setList(t,name) {
+    if(!t.parent && name) t.bucket=name
+    else delete t.bucket
+  }
+  function listHeader(p,s) {
+    return '<div class="tdScope"><label>'+ico('Layers',16)+'<select aria-label="切换清单" id="tdScope">'+
+      [['*','全部清单'],['','收集箱'],...p.lists.map(n=>[n,n])].map(([key,n])=>
+        '<option value="'+esc(key)+'"'+(s.scope===key?' selected':'')+'>'+esc(n)+'</option>').join('')+'</select></label>'+
+      button('newList','新建清单','Plus')+(s.scope && s.scope!=='*'?button('manage','管理清单','Settings2'):'')+'</div>'
+  }
+  function listDialog(p,rename=false){
+    const s=state(p), old=rename?s.scope:''
+    show(rename?'管理清单':'新建清单',
+      field('listName','清单名称',old,'required maxlength="48" autofocus placeholder="例如：工作、学习、生活"')+
+      (rename?'<button type="button" class="danger" id="tdRemoveList">移除清单，保留任务</button>':''), x=>{
+        const name=x.listName.trim()
+        if(!name || ['*','收集箱','全部清单'].includes(name) || (name!==old&&p.lists.includes(name)))return toast('请换一个清单名称')
+        closeD()
+        commit(p, tasks=>{
+          if(rename){
+            p.lists[p.lists.indexOf(old)]=name
+            for(const t of tasks) if(t.bucket===old)t.bucket=name
+          }else p.lists.push(name)
+          s.scope=name
+          resetQuery(s)
+          choose(s,'all')
+        })
+      })
+    if(rename)$('#tdRemoveList').onclick=()=>{
+      show('移除清单','<p>移除「'+esc(old)+'」后，其中的任务及子任务都会回到收集箱。</p>',()=>{
+        closeD()
+        commit(p,tasks=>{
+          for(const t of tasks) if(t.bucket===old)delete t.bucket
+          p.lists=p.lists.filter(n=>n!==old)
+          s.scope=''
+        })
+      },'移入收集箱')
+    }
+  }
+  function resetQuery(s){
+    s.query=''
+    if($('#tdSearch'))$('#tdSearch').value=''
+  }
+  function updateCount(){
+    const n=db.todo.todos.filter(t=>!t.done&&t.due&&t.due<=today()).length
+    const badge=$('.tdCount')
+    if(badge){
+      badge.hidden=!n
+      badge.textContent=n
+      badge.parentNode.title='今天到期或已经逾期 '+n+' 项'
+    }
+  }
+  const today = () => dayKey(Date.now())
+  const offset = (key, days) => new Date(Date.parse(key) + days * DAY).toISOString().slice(0, 10)
+  const short = key => {
+    const [y,m,d] = key.split('-')
+    return (today().startsWith(y) ? '' : y + '年') + Number(m) + '月' + Number(d) + '日'
+  }
+  const pretty = key => key === today() ? '今天' : key === offset(today(),1) ? '明天' : short(key)
+  const monthOf = key => key.slice(0,7) + '-01'
+  // Keep the current view on a remote refresh, never revive a stale undo snapshot.
+  const ui={filter:'all',day:'',month:monthOf(today()),text:'',due:'',calendar:false,scope:'*',query:''}
+  function state(p){
+    if(ui.page!==p){
+      ui.undo=null
+      ui.page=p
+      if(ui.scope && !p.lists.includes(ui.scope))ui.scope='*'
+    }
+    return ui
+  }
+  function tree(tasks) {
+    const index = new Map(), groups = new Map(), rows = []
+    const children = id => groups.get(id) || []
+    for (const t of tasks) {
+      if (!groups.has(t.parent)) groups.set(t.parent, [])
+      groups.get(t.parent).push(t)
+    }
+    function visit(task, path) {
+      const row = {task, path, depth:path.length, kids:children(task.id), below:[], height:1}
+      index.set(task.id, row)
+      rows.push(row)
+      for (const child of row.kids) {
+        const sub = visit(child, [...path, task])
+        row.below.push(child, ...sub.below)
+        row.height = Math.max(row.height, sub.height + 1)
+      }
+      return row
+    }
+    children('').forEach(t => visit(t, []))
+    return {index, rows, children}
+  }
+  const button = (act, title, icon='', label='', attrs='') =>
+    '<button type="button" data-todo="'+act+'" title="'+esc(title)+'" aria-label="'+esc(title)+'" '+attrs+'>' +
+    (icon ? ico(icon,16) : '') + label + '</button>'
+  const pathText = row => row.path.map(t => t.title).join(' › ')
+  function search(term) {
+    return db.todo.todos.filter(t=>[t.title,t.note,t.due].some(v=>includesText(v,term)))
+      .map(t=>({key:t.id,title:t.title,detail:'待办 · '+(t.done?'已完成':t.due?pretty(t.due):'无日期')}))
+  }
+  let dragging, lastDay=today()
+  function busy() {
+    return !!dragging || !!(db && state(db.todo).text)
+  }
+  function refresh(p) {
+    if (p !== db.todo || !active()) return
+    updateCount()
+    const el = $('#todoDesk')
+    if (el) el.outerHTML = view(p)
+    else panel()
+  }
+  function commit(p, change, message) {
+    const s=state(p)
+    const previous=structuredClone({todos:p.todos,lists:p.lists,scope:s.scope})
+    change(p.todos)
+    s.undo = previous
+    if (!save()) toast('无法写入本机，请保持页面打开')
+    else if (message) toast(message)
+    refresh(p)
+  }
+  function reveal(path, unfinished) {
+    for (const t of path) {
+      t.folded=false
+      if (unfinished) t.done=0
+    }
+  }
+  function move(p, task, parent, anchor=null, after=false) {
+    const {index}=tree(p.todos)
+    const row=index.get(task.id), dest=index.get(parent)
+    if (parent && (!dest || parent===task.id || row.below.includes(dest.task) ||
+        dest.depth+1+row.height>8)) return toast('不能移入自身或子任务，最多支持 8 级')
+    if (anchor === task) return
+    commit(p, list=>{
+      list.splice(list.indexOf(task),1)
+      const listName=bucketOf(row)
+      task.parent=parent
+      setList(task,listName)
+      if (dest) reveal([...dest.path, dest.task], !task.done)
+      list.splice(anchor ? list.indexOf(anchor)+Number(after) : list.length,0,task)
+    })
+  }
+  function shift(p, t, action) {
+    const {index,children}=tree(p.todos)
+    const s=state(p)
+    const siblings=children(t.parent).filter(k=>s.scope==='*'||bucketOf(index.get(k.id))===s.scope), i=siblings.indexOf(t)
+    const prev=siblings[i-1], next=siblings[i+1], up=index.get(t.parent)?.task
+    if (action==='indent' && prev) move(p,t,prev.id)
+    if (action==='outdent' && up) move(p,t,up.parent,up,true)
+    if (action==='earlier' && prev) move(p,t,t.parent,prev)
+    if (action==='later' && next) move(p,t,t.parent,next,true)
+  }
+  function toggle(p,row) {
+    const t=row.task, unfinished=row.below.filter(k=>!k.done)
+    function apply() {
+      commit(p,()=>{
+        if (t.done) {
+          t.done=0
+          reveal(row.path,true)
+        } else {
+          t.done=Date.now()
+          for(const child of unfinished) child.done=t.done
+        }
+      })
+    }
+    if (!t.done && unfinished.length) {
+      show('完成整组任务？','<p>「'+esc(t.title)+'」还有 '+unfinished.length+' 条未完成的子任务。确认后会一起勾选。</p>',()=>{closeD(); apply()},'全部完成')
+    } else apply()
+  }
+  const views = [
+    ['all','全部'], ['today','今天'], ['week','近 7 天'], ['important','重要'], ['late','逾期'], ['done','已完成']
+  ]
+  function matches(t,filter,day) {
+    if(filter==='done') return !!t.done
+    if(t.done) return false
+    if(filter==='today') return t.due===today()
+    if(filter==='date') return t.due===day
+    if(filter==='week') return t.due>=today() && t.due<=offset(today(),6)
+    if(filter==='important') return t.important
+    if(filter==='late') return !!t.due && t.due<today()
+    return true
+  }
+  function choose(s,filter,day='') {
+    s.filter=filter
+    s.day=day
+    s.calendar=false
+    if (day) s.month=monthOf(day)
+    if (!s.text) {
+      s.explicit=false
+      s.due=day || (['today','week'].includes(filter)?today():'')
+      s.important=filter==='important'
+    }
+  }
+  function monthView(s,tasks) {
+    const counts = new Map()
+    for(const t of tasks) if(t.due&&!t.done) counts.set(t.due, (counts.get(t.due)||0)+1)
+    const date=new Date(s.month), y=date.getUTCFullYear(), m=date.getUTCMonth()
+    const blank=(date.getUTCDay()+6)%7, days=new Date(Date.UTC(y,m+1,0)).getUTCDate()
+    let html='<div class="tdMonth'+(s.calendar?' expanded':'')+'"><div class="tdMonthTop"><strong>'+y+' 年 '+(m+1)+' 月</strong>'+
+      button('prev','上个月','ChevronLeft','','data-step="-1"')+button('now','定位今天','','今')+
+      button('next','下个月','ChevronRight','','data-step="1"')+'</div><div class="tdDays">'+
+      [...'一二三四五六日'].map(d=>'<span>'+d+'</span>').join('')+'<i></i>'.repeat(blank)
+    for(let i=1;i<=days;i++) {
+      const key=s.month.slice(0,8)+pad(i), n=counts.get(key)||0
+      html+=button('date',key+' · '+n+' 项待办','',String(i),
+        'data-day="'+key+'" class="'+(n?'hasDue ':'')+(key===today()?'isToday':'')+'" aria-pressed="'+(s.day===key)+'"')
+    }
+    return html+'</div><small>圆点表示当天有待办 · 北京时间</small></div>'
+  }
+  function taskView(row,flat) {
+    const t=row.task, n=row.below.length, done=row.below.filter(k=>k.done).length
+    const path=[(flat||!row.depth)&&ui.scope==='*'?bucketOf(row):'',flat?pathText(row):''].filter(Boolean).join(' › '), depth=flat?0:row.depth
+    const late=!t.done && t.due && t.due<today()
+    const due=t.due?(late?'逾期 · '+short(t.due):pretty(t.due)):''
+    return '<div class="tdRow'+(t.done?' finished':'')+'" data-task="'+esc(t.id)+'" style="--depth:'+depth+'">'+
+      (!flat?button('grip','拖动排序或调整层级','GripVertical','', 'class="tdGrip"'):'')+
+      (!flat && n?button('fold',t.folded?'展开子任务':'收起子任务',t.folded?'ChevronRight':'ChevronDown','','aria-expanded="'+!t.folded+'"'):
+        flat?'':'<span class="tdSpacer"></span>')+
+      button('toggle',(t.done?'重新打开':'完成')+' · '+t.title,t.done?'Check':'','','role="checkbox" aria-checked="'+!!t.done+'"')+
+      '<button type="button" class="tdName" data-todo="edit">'+(path?'<small>'+esc(path)+'</small>':'')+
+      '<span>'+esc(t.title)+(n?'<small class="tdRatio">'+done+' / '+n+'</small>':'')+'</span>'+
+      (t.note?'<small>'+esc(t.note)+'</small>':'')+
+      (t.done?'<small>完成于 '+stamp(t.done)+'</small>':'')+'</button>'+
+      (t.images?.length?button('photos','查看 '+t.images.length+' 张图片','Image',String(t.images.length)):'')+
+      button('due',t.due?'截止 '+t.due:'设置日期',due?'':'CalendarPlus',esc(due),'class="'+(late?'tdLate':t.due===today()?'tdActive':!due?'tdSubtle':'')+'"')+
+      button('star',t.important?'取消重要':'标为重要','Star','','aria-pressed="'+t.important+'"')+
+      (row.depth<7?button('child','添加子任务','Plus'):'<span class="tdSpacer"></span>')+'</div>'
+  }
+  function view(p) {
+    const s=state(p), term=s.query.trim()
+    const rows=tree(p.todos).rows.filter(r=>s.scope==='*'||bucketOf(r)===s.scope)
+    const tasks=rows.map(r=>r.task)
+    const count=f=>tasks.filter(t=>matches(t,f,s.day)).length
+    const done=count('done'), flat=s.filter!=='all'||!!term
+    const visible=rows.filter(r=> term ? [r.task.title,r.task.note,r.task.due,pathText(r),bucketOf(r)].some(x=>includesText(x,term)) : flat ? matches(r.task,s.filter,s.day) :
+      (!r.task.done || s.completed) && !r.path.some(t=>t.folded))
+    if (flat) visible.sort((a,b)=>s.filter==='done' ? b.task.done-a.task.done :
+      (a.task.due||'~').localeCompare(b.task.due||'~') || +b.task.important - +a.task.important)
+    const draftDue=(!s.explicit&&parsePrefix(s.text)?.due)||s.due
+    const tabs = views.map(([key,label])=>button('filter',label,'',label+'<span>'+count(key)+'</span>',
+      'data-key="'+key+'" aria-pressed="'+(s.filter===key)+'"')).join('')
+    return '<section id="todoDesk" aria-label="待办清单"><div class="tdMain">'+
+      '<div class="tdHead">'+listHeader(p,s)+
+      '<div class="tdMeter" title="已完成 '+done+' 项，共 '+tasks.length+' 项"><i style="width:'+(tasks.length?100*done/tasks.length:0)+'%"></i></div>'+
+      '<small class="tdTotal">已完成 '+done+' / '+tasks.length+'</small>'+
+      (s.undo?button('undo','撤销上一步','Undo2','撤销'):'')+
+      button('month','查看日历','CalendarDays','','aria-expanded="'+!!s.calendar+'"')+'</div>'+
+      (term?'<div class="tdMatches">找到 '+visible.length+' 条相关任务'+button('clearQuery','退出搜索','X','退出搜索')+'</div>':'<nav class="tdViews" aria-label="待办筛选">'+tabs+'</nav>')+
+      (s.day&&!term?button('clear','清除日期筛选','X',short(s.day)+' · '+visible.length+' 项','class="tdSelected"'):'')+
+      '<form class="tdQuick">'+ico('Plus',18)+'<input name="title" maxlength="180" autocomplete="off" aria-label="快速添加待办" placeholder="试试「明天 买花」" title="例如：明天 买花、下周一 交报告、2027-01-08 出行" value="'+esc(s.text)+'">'+
+      button('quickDue','选择截止日','CalendarDays',draftDue?esc(pretty(draftDue)):'')+
+      button('quickStar','标为重要','Star','','aria-pressed="'+!!s.important+'"')+
+      '<button class="tdSubmit" aria-label="添加待办" title="添加待办">'+ico('CornerDownLeft',17)+'</button></form>'+
+      '<div class="tdList">'+(visible.map(r=>taskView(r,flat)).join('')||
+        '<div class="tdEmpty">'+ico('CircleCheck',23)+'<span>'+
+        (term?'没有找到相关任务':!tasks.length?'从一件小事开始':s.filter==='all'?'所有待办都完成了':s.filter==='done'?'还没有已完成的任务':'这里没有待办')+'</span></div>')+'</div>'+
+      (!flat && done ? button('completed',s.completed?'隐藏已完成':'显示已完成',s.completed?'EyeOff':'Eye',(s.completed?'隐藏':'显示')+'已完成 · '+done):'')+
+      '</div>'+monthView(s,tasks)+'</section>'
+  }
+  function start(){
+    closeD()
+    goPage('@todo')
+    $('.tdQuick input').focus({preventScroll:true})
+  }
+  function create(){edit(db.todo)}
+  function open(key){
+    closeD()
+    goPage('@todo')
+    if(db.todo.todos.some(t=>t.id===key))edit(db.todo,key)
+  }
+  function dueEditor(p,t) {
+    const s=state(p), key=t?t.due:((!s.explicit&&parsePrefix(s.text)?.due)||s.due)
+    function apply(due) {
+      closeD()
+      if(t) commit(p,()=>{t.due=due})
+      else {s.due=due; s.explicit=true; refresh(p); $('.tdQuick input').focus({preventScroll:true})}
+    }
+    show('截止日期', (t?'<strong class="tdSubject">'+esc(t.title)+'</strong>':'')+
+      field('due','日期 · 北京时间',key,'type="date" min="1900-01-01" max="9999-12-31"')+
+      '<div class="tdShortcuts">'+[['今天',today()],['明天',offset(today(),1)],['一周后',offset(today(),7)],['无日期','']].map(([label,v])=>'<button type="button" data-pick="'+v+'">'+label+'</button>').join('')+'</div>', x=>apply(x.due))
+    mod.querySelectorAll('[data-pick]').forEach(b=>b.onclick=()=>apply(b.dataset.pick))
+  }
+  function add(p, data) {
+    if(p.todos?.length>=20000) return toast('本页已满，请新建页面')
+    const s=state(p), t={id:uid(),done:0,folded:false,...data}
+    if(!t.title) return toast('请先填写待办内容')
+    const parent=tree(p.todos||[]).index.get(t.parent)
+    if (t.parent && (!parent || parent.depth>=7)) return toast('最多支持 8 级任务')
+    if(!t.parent){
+      setList(t,t.bucket??(s.scope==='*'?'':s.scope))
+      if(s.scope!=='*')s.scope=t.bucket||''
+    }
+    resetQuery(s)
+    if (!matches(t,s.filter,s.day)) choose(s,'all')
+    commit(p, list=>{
+      if(parent) reveal([...parent.path,parent.task],true)
+      list.push(t)
+    })
+  }
+  function read(note) {
+    show(note.title,'<p class="read">'+esc(note.note||'暂无内容')+'</p><div class="tdNoteActions">'+
+      btn('edit','编辑笔记','Pencil','solid',note.id)+btn('fromNote','创建待办','ListChecks','',note.id)+'</div>')
+  }
+  function fromNote(id) {
+    const [,note]=locate(id)
+    if(office.open) office.close()
+    goPage('@todo')
+    edit(db.todo,'','',note)
+  }
+  function edit(p,id='',parent='',note=null,initial=[]) {
+    const {index,rows,children}=tree(p.todos||[]), s=state(p)
+    const row=index.get(id), t=row?.task, root=t?.parent??parent
+    const listName=row?bucketOf(row):root?bucketOf(index.get(root)):(s.scope==='*'?'':s.scope)
+    const choices=[['','无上级 · 顶层任务']]
+    for (const r of rows) {
+      if (t && (r.task===t || row.below.includes(r.task))) continue
+      if (r.depth+1+(row?.height||1)>8) continue
+      choices.push([r.task.id,'　'.repeat(r.depth)+(!r.depth&&r.task.bucket?'['+r.task.bucket+'] ':'')+r.task.title])
+    }
+    const siblings=children(root).filter(k=>s.scope==='*'||bucketOf(index.get(k.id))===s.scope), i=siblings.indexOf(t)
+    const tools=t?'<div class="tdEditTools">'+
+      (i>0?button('earlier','上移','ArrowUp')+button('indent','降为上一项的子任务','IndentIncrease'):'')+
+      (i<siblings.length-1?button('later','下移','ArrowDown'):'')+
+      (root?button('outdent','提升一级','IndentDecrease'):'')+
+      button('remove','删除任务','Trash2','删除')+'</div>':''
+    show(t?'编辑待办':note?'从笔记创建待办':parent?'添加子任务':'新建待办',
+      (note?'<small>保留原笔记，新的待办可以独立修改。</small>':'' )+
+      field('title','任务名称',t?.title||note?.title||'','required maxlength="180" autofocus')+
+      '<div class="tdParentFields">'+options('bucket','所属清单',[['','收集箱'],...p.lists.map(n=>[n,n])],listName)+
+      options('parent','上级任务',choices,root)+'</div>'+
+      field('due','截止日期 · 北京时间',t?.due??(s.day||(['week','today'].includes(s.filter)?today():'')),'type="date" min="1900-01-01" max="9999-12-31"')+
+      '<label class="field">备注<textarea name="note" rows="3" maxlength="5000" placeholder="写下细节或下一步…">'+esc(t?.note??note?.note)+'</textarea></label>'+
+      TaskPhotos.field()+
+      '<label><input name="important" type="checkbox" '+((t?.important??(s.filter==='important'))?'checked':'')+'>标为重要</label>'+tools, async x=>{
+        const fields={title:x.title.trim(),note:x.note.trim(),due:x.due,important:!!x.important,parent:x.parent}
+        if(!fields.title) return toast('请填写任务名称')
+        if(!fields.parent && x.bucket)fields.bucket=x.bucket
+        if(!t && p.todos.length>=20000)return toast('清单已满，请先整理任务')
+        const images=await photos.upload()
+        if(!images || !mod.open || !form.isConnected)return
+        if(images.length)fields.images=images
+        else if(t?.images)fields.images=[]
+        if(initial.length){s.text=''; choose(s,s.filter,s.day)}
+        closeD()
+        if(!t) return add(p,fields)
+        commit(p,list=>{
+          if(t.parent!==fields.parent) {
+            const target=index.get(fields.parent)
+            if(target) reveal([...target.path,target.task],!t.done)
+            list.splice(list.indexOf(t),1)
+            list.push(t)
+          }
+          Object.assign(t,fields)
+          setList(t,x.bucket)
+          if(s.scope!=='*')s.scope=t.parent?bucketOf(index.get(t.parent)):(t.bucket||'')
+        })
+      }, t?'保存':'添加')
+    const form=mod.querySelector('form')
+    const photos=TaskPhotos.editor(form,t?.images,initial)
+    const parentInput=form.elements.parent, listInput=form.elements.bucket
+    const inherit=()=>{
+      listInput.disabled=!!parentInput.value
+      if(parentInput.value)listInput.value=bucketOf(index.get(parentInput.value))
+    }
+    inherit()
+    parentInput.onchange=inherit
+    const original=JSON.stringify([...new FormData(form)])
+    mod.querySelectorAll('.tdEditTools button').forEach(b=>b.onclick=()=>{
+      const act=b.dataset.todo
+      if (photos.changed() || JSON.stringify([...new FormData(form)])!==original) return toast('请先保存刚才的修改')
+      if (act==='remove') {
+        const cut=new Set([t,...row.below])
+        show('删除待办','<p class="tdSubject">确定删除「'+esc(t.title)+'」'+(row.below.length?'及其 '+row.below.length+' 项子任务':'')+'？</p>',()=>{
+          closeD()
+          commit(p,list=>{p.todos=list.filter(x=>!cut.has(x))},'已删除，可撤销')
+        },'删除')
+      } else {
+        closeD()
+        shift(p,t,act)
+      }
+    })
+  }
+  // Require a space after the date so titles like “明天的天气” stay literal.
+  function parsePrefix(text) {
+    const parts=/^(今天|明天|后天|下周[一二三四五六日]|[0-9]{4}-[0-9]{2}-[0-9]{2})\s+(.+)$/u.exec(text.trim())
+    if(!parts) return null
+    const [,prefix,title]=parts
+    let due=prefix
+    if(prefix.startsWith('下周')) {
+      const weekday=(new Date(today()).getUTCDay()+6)%7
+      due=offset(today(),7-weekday+'一二三四五六日'.indexOf(prefix.at(-1)))
+    } else if(['今天','明天','后天'].includes(prefix)) {
+      due=offset(today(),['今天','明天','后天'].indexOf(prefix))
+    } else if(!Number.isFinite(Date.parse(prefix)) || prefix<'1900-01-01' || offset(prefix,0)!==prefix) return null
+    return {due,title}
+  }
+  function submit(e) {
+    if(!e.target.matches('.tdQuick')) return
+    e.preventDefault()
+    const p=db.todo, s=state(p), title=e.target.elements.title.value.trim()
+    if(!title) return toast('请先填写待办内容')
+    if(p.todos?.length>=20000) return toast('本页已满，请新建页面')
+    const parsed=s.explicit?null:parsePrefix(title)
+    const data={title:parsed?.title||title,note:'',due:parsed?.due||s.due,important:!!s.important,parent:''}
+    s.text=''
+    choose(s,s.filter,s.day)
+    add(p,data)
+    $('.tdQuick input').focus({preventScroll:true})
+  }
+  document.addEventListener('submit',submit)
+  function withPhotos(files){
+    if(!account) return toast('请先登录，再添加图片')
+    const s=state(db.todo)
+    const parsed=s.explicit?null:parsePrefix(s.text)
+    edit(db.todo,'','',null,Array.from(files))
+    const fields=mod.querySelector('form').elements
+    fields.title.value=parsed?.title||s.text
+    fields.due.value=parsed?.due||s.due
+    fields.important.checked=!!s.important
+  }
+  document.addEventListener('paste',e=>{
+    if(e.target.matches('.tdQuick input') && e.clipboardData.files.length){
+      e.preventDefault()
+      withPhotos(e.clipboardData.files)
+    }
+  })
+  document.addEventListener('dragover',e=>{
+    if(e.target.closest('.tdQuick') && e.dataTransfer.types.includes('Files'))e.preventDefault()
+  })
+  document.addEventListener('drop',e=>{
+    if(e.target.closest('.tdQuick') && e.dataTransfer.files.length){
+      e.preventDefault()
+      withPhotos(e.dataTransfer.files)
+    }
+  })
+  document.addEventListener('change',e=>{
+    if(e.target.id!=='tdScope')return
+    const s=state(db.todo)
+    s.scope=e.target.value
+    resetQuery(s)
+    choose(s,'all')
+    refresh(db.todo)
+  })
+  document.addEventListener('input',e=>{
+    if(e.target.id==='tdSearch'){
+      state(db.todo).query=e.target.value
+      refresh(db.todo)
+      return
+    }
+    if(!e.target.matches('.tdQuick input')) return
+    const s=state(db.todo)
+    s.text=e.target.value
+    if(!s.explicit) {
+      const due=parsePrefix(s.text)?.due||s.due
+      const label=due?pretty(due):''
+      $('#todoDesk [data-todo=quickDue]').innerHTML=ico('CalendarDays',16)+esc(label)
+    }
+  })
+  document.addEventListener('click',e=>{
+    const b=e.target.closest('#todoDesk [data-todo]')
+    if(!b) return
+    const p=db.todo, s=state(p), action=b.dataset.todo
+    const id=b.closest('[data-task]')?.dataset.task
+    const row=id && tree(p.todos).index.get(id), t=row?.task
+    switch(action) {
+      case 'newList': return listDialog(p)
+      case 'manage': return listDialog(p,true)
+      case 'clearQuery': resetQuery(s); break
+      case 'undo': {
+        if(!s.undo)return
+        p.todos=s.undo.todos
+        p.lists=s.undo.lists
+        s.scope=s.undo.scope
+        s.undo=null
+        if(!save())toast('未能写入本机')
+        break
+      }
+      case 'filter': choose(s,b.dataset.key); break
+      case 'clear': choose(s,'all'); break
+      case 'month': s.calendar=!s.calendar; break
+      case 'completed': s.completed=!s.completed; break
+      case 'next':
+      case 'prev': {
+        const d=new Date(s.month)
+        d.setUTCMonth(d.getUTCMonth()+Number(b.dataset.step))
+        if(d.getUTCFullYear()>=1900 && d.getUTCFullYear()<=9999) s.month=d.toISOString().slice(0,10)
+        break
+      }
+      case 'now': resetQuery(s); choose(s,'date',today()); break
+      case 'date': resetQuery(s); s.day===b.dataset.day?choose(s,'all'):choose(s,'date',b.dataset.day); break
+      case 'quickStar': s.important=!s.important; break
+      case 'quickDue': return dueEditor(p)
+      case 'due': return dueEditor(p,t)
+      case 'star': return commit(p,()=>{t.important=!t.important})
+      case 'toggle': return toggle(p,row)
+      case 'photos': return TaskPhotos.view(t.images)
+      case 'edit': return edit(p,id)
+      case 'child': return edit(p,'',id)
+      case 'fold': return commit(p,()=>{t.folded=!t.folded})
+      default: return
+    }
+    refresh(p)
+    if(action==='quickStar') $('.tdQuick input').focus({preventScroll:true})
+  })
+  // Pointer capture keeps mouse and touch reordering independent of the icon grid.
+  document.addEventListener('pointerdown',e=>{
+    const handle=e.target.closest('.tdGrip')
+    if(!handle || e.button!==0 || !e.isPrimary) return
+    const el=handle.closest('[data-task]'), p=db.todo
+    dragging={el,p,id:e.pointerId,handle}
+    handle.setPointerCapture(e.pointerId)
+  })
+  document.addEventListener('pointermove',e=>{
+    if(!dragging || e.pointerId!==dragging.id) return
+    const d=dragging
+    d.el.classList.add('tdDragging')
+    if(d.target) delete d.target.dataset.drop
+    d.target=document.elementFromPoint(e.clientX,e.clientY)?.closest('#todoDesk [data-task]')
+    if(!d.target || d.target===d.el)return
+    const box=d.target.getBoundingClientRect(), y=(e.clientY-box.top)/box.height
+    d.target.dataset.drop=y<.27?'before':y>.73?'after':'child'
+  })
+  function release(e) {
+    if(!dragging || (e.pointerId!=null && e.pointerId!==dragging.id))return
+    const {p,el,target}=dragging
+    dragging=null
+    el.classList.remove('tdDragging')
+    const mode=target?.dataset.drop
+    if(!mode)return
+    delete target.dataset.drop
+    if(e.type!=='pointerup' || db.todo!==p)return
+    const {index}=tree(p.todos)
+    const t=index.get(el.dataset.task).task, dest=index.get(target.dataset.task).task
+    if(mode==='child')move(p,t,dest.id)
+    else move(p,t,dest.parent,dest,mode==='after')
+  }
+  for (const type of ['pointerup','pointercancel','lostpointercapture']) document.addEventListener(type,release)
+  document.addEventListener('keydown',e=>{
+    if (e.key==='Escape' && dragging) {release(e);e.stopImmediatePropagation();return}
+    const row=e.target.closest('#todoDesk [data-task]')
+    if(!row || !e.altKey || e.isComposing || state(db.todo).filter!=='all')return
+    const act={ArrowLeft:'outdent',ArrowRight:'indent',ArrowUp:'earlier',ArrowDown:'later'}[e.key]
+    if (!act)return
+    e.preventDefault()
+    const t=db.todo.todos.find(t=>t.id===row.dataset.task)
+    shift(db.todo,t,act)
+    $('#todoDesk [data-task="'+t.id+'"] .tdName')?.focus()
+  },true)
+  setInterval(()=>{
+    if(lastDay===today() || !db || busy() || mod.open) return
+    updateCount()
+    const s=state(db.todo)
+    if(s.month===monthOf(lastDay) && !s.day)s.month=monthOf(today())
+    lastDay=today()
+    choose(s,s.filter,s.day)
+    refresh(db.todo)
+  },30000)
+  return {active,prepare,merge,destination,tabs,screen,open,search,start,create,busy,read,fromNote}
 })()
 
 ;

@@ -6,13 +6,17 @@ from pathlib import Path
 from urllib.parse import urlsplit
 from flask import Blueprint, request, jsonify, session, abort, send_from_directory
 from flask_login import current_user, login_required, logout_user
-from . import journal
-from .store import connect, registration, seed
+from . import journal, attachments, todo_api
+from .todos import validate_todos, validate_board, prepare_home
+from .store import connect, registration, seed, save_home
 
 ROOT = Path(__file__).resolve().parent
 VERSION = json.loads((ROOT / "package.json").read_text())["version"]
 bp = Blueprint("zhixu", __name__, template_folder="templates")
 bp.register_blueprint(journal.bp)
+bp.register_blueprint(attachments.bp)
+bp.register_blueprint(todo_api.api)
+bp.register_blueprint(todo_api.web)
 
 
 @bp.before_request
@@ -20,8 +24,12 @@ def scope():
     if not request.path.startswith("/api/"):
         return
     request.max_content_length = 8 * 1024 * 1024
+    if request.endpoint in {"zhixu.todo_api.specification", "zhixu.todo_api.guide"}:
+        return  # Allow links to public documentation from other sites.
     if request.headers.get("Sec-Fetch-Site") == "cross-site":
         abort(403)
+    if request.blueprint == "zhixu.todo_api":
+        return  # Dedicated Bearer authentication in todo_api.py.
     stamp = session.get("stamp")
     supplied = request.headers.get("X-Session", "")
     if (not current_user.is_authenticated or not stamp or not supplied.isascii()
@@ -94,7 +102,7 @@ def model(row):
     return dict(
         rev=row["rev"],
         updated=row["updated"],
-        data=json.loads(row["body"]),
+        data=prepare_home(json.loads(row["body"])),
         change=row["change"],
     )
 
@@ -183,6 +191,8 @@ def check(data, owner):
         if isinstance(v, dict):
             for k, i in v.items():
                 require(k not in ("__proto__", "constructor", "prototype"))
+                if k == "landing" and i == "@todo":
+                    continue
                 if k in ("id", "icon", "parentId", "landing") and i:
                     require(ident(i))
                 if k == "shape":
@@ -237,6 +247,11 @@ def check(data, owner):
     require(isinstance(data["pages"], list) and data["pages"])
     require(isinstance(data["weather"], str) and data["rule"] in ("midnight", "zi"))
     require(type(data["scale"]) in (int, float) and 0.5 <= data["scale"] <= 2)
+    if "todo" in data:
+        validate_board(data["todo"])
+    for page in data["pages"]:
+        require(isinstance(page, dict))
+        validate_todos(page.get("todos", []))
     prefs = data.get("heroPrefs", {})
     require(isinstance(prefs, dict) and len(prefs) <= 10)
     for key, opts in prefs.items():
@@ -315,6 +330,7 @@ def write():
             raise ValueError()
         with closing(connect()) as c:
             check(data, has_presets(c))
+            attachments.check_references(c, current_user.key, data)
         raw = json.dumps(data, ensure_ascii=False, allow_nan=False)
         raw.encode()
     except (ValueError, TypeError, KeyError, AttributeError, RecursionError):
@@ -328,17 +344,5 @@ def write():
             return jsonify(rev=prev["rev"], updated=prev["updated"])
         if prev["rev"] != base:
             return jsonify(model(prev)), 409
-        now = int(time.time() * 1000)
-        c.execute(
-            "INSERT INTO history SELECT owner,rev,updated,body FROM homes WHERE owner=?",
-            (current_user.key,),
-        )
-        c.execute(
-            "UPDATE homes SET rev=rev+1,updated=?,body=?,change=? WHERE owner=?",
-            (now, raw, change, current_user.key),
-        )
-        c.execute(
-            "DELETE FROM history WHERE owner=? AND rev<=?",
-            (current_user.key, base - 10),
-        )
+        now = save_home(c, current_user.key, base, raw, change)
         return jsonify(rev=base + 1, updated=now)
