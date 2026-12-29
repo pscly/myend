@@ -1,6 +1,10 @@
-# 知序 v1.0.4
+# 知序 v1.0.5
 
 首页位于 `/` 与 `/home`。原首页在 `/explore`。登录沿用 Flask-Login 的用户名会话，内容按 `users.id` 隔离。游客布置存于当前浏览器，可在登录后选择导入。天气为可编辑文字。
+
+## 首屏和缓存
+
+v1.0.5 不改数据库结构。账号数据和专属主题仅在禁止缓存的 HTML 内返回。浏览器可长期缓存 /_zx/ 下带内容指纹的脚本、样式、面板和风景图。Flask 按请求头返回 gzip 或原文，反向代理应保留这一路径的 Cache-Control、Vary 和 Content-Encoding。仅将首页所需的历法和主程序作为首屏脚本。快捷访问在首屏完成后空闲加载，滚动或搜索可以提前触发。待办编辑器第一次使用时加载。
 
 ## 快捷访问
 
@@ -26,4 +30,4 @@ v1.0.3 升级到 v1.0.4 只需更新代码并重新加载服务，表结构不�
 
 ## 维护
 
-在本目录安装 package.json 中的开发依赖后运行 `npm run build`，同时提交生成的 guest.html、sync.html、owner.html。模板由 Flask 按身份选择，禁止将目录整体映射成静态资源。运行时无需 Node。回到 `flask_s` 运行 `python -m unittest discover -s tests`。
+在本目录安装 package.json 中的开发依赖后运行 `npm run build`，同时提交生成的 bundles 及 guest.html、sync.html、owner.html。模板由 Flask 按身份选择，禁止将目录整体映射成静态资源。运行时无需 Node。回到 `flask_s` 运行 `python -m unittest discover -s tests`。

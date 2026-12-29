@@ -1,6 +1,6 @@
 'use strict'
-const account=/*ACCOUNT*/
-const themes=/*THEMES*/,images=/*IMAGES*/.map(assetUrl),houArt=/*HOUART*/.map(assetUrl),seed=/*PRIVATE*/
+const {account,seed,themes}=JSON.parse(document.getElementById('zx-data').textContent)
+const images=/*IMAGES*/.map(assetUrl),houArt=/*HOUART*/.map(assetUrl)
 function assetUrl(s){return s.startsWith('data:')?s:new URL(s,document.baseURI).href}
 const $=s=>document.querySelector(s), all=s=>[...document.querySelectorAll(s)]
 const esc=v=>String(v??'').replace(/[<>"'&]/g,c=>({'<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;','&':'&amp;'}[c]))
@@ -127,7 +127,7 @@ function settings(){
 }
 function up(){scrollTo({top:0,behavior:motion()})}
 function motion(){return matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'}
-function down(){frameApi()?.repaint(); $('#work').scrollIntoView({behavior:motion()})}
+function down(){if(pageId==='home')loadDesk();frameApi()?.repaint(); $('#work').scrollIntoView({behavior:motion()})}
 
 // Only bridge the gap between the cover and the panel. Inside the panel,
 // keep normal scrolling, including long lists and nested scroll areas.
@@ -227,7 +227,7 @@ document.addEventListener('click',e=>{
  list:()=>{const p=boardOwner();p.list=!p.list;save();refreshBoard()},
  filter:()=>{category=v;results()},page:()=>goPage(v),newPage:()=>pageEdit(true),pageOptions:()=>pageEdit(false),
  deletePage:()=>confirmD('删除「'+page().name+'」和其中的 '+page().items.length+' 项内容？',()=>{const keep=children(page());db.pages=db.pages.filter(p=>p.id!==pageId);pageId=db.pages[0].id;for(const s of keep)s.parentId=pageId}),
- tasks:()=>{closeD();goPage('@todo')},newTodo:()=>Todos.create(),transfer:TaskTools.transfer,apiKeys:TaskTools.keys,add:()=>addMenu(),todo:()=>Todos.start(),fromNote:()=>Todos.fromNote(v),findTodo:()=>Todos.open(v),
+ tasks:()=>{closeD();goPage('@todo')},newTodo:()=>Todos.create(),transfer:()=>TaskTools.transfer(),apiKeys:()=>TaskTools.keys(),add:()=>addMenu(),todo:()=>Todos.start(),fromNote:()=>Todos.fromNote(v),findTodo:()=>Todos.open(v),
  link:()=>edit(),note:()=>edit(null,'note'),edit:()=>edit(v),
  read:()=>{let [,i]=locate(v);if(i.kind==='almanac'){closeD();goPage(locate(v)[0].id);return} Todos.read(i)},
  star:()=>{let [p,i]=locate(v);i.star=!i.star;if(i.star){p.items=p.items.filter(z=>z!==i);p.items.unshift(i);if(p.cells)setCell(p,i.id,0)}save();results();hero();if(office.open)officeResults();toast(i.star?'已置顶':'已取消置顶')},
@@ -249,8 +249,7 @@ document.addEventListener('keydown',e=>{
  if(e.key==='Enter'&&e.target.id==='find')$('#results .pageResult,#results .folderBtn,#results .visit')?.click()
  return
  }
- if(e.key==='/'){e.preventDefault();if(scrollY<innerHeight*.55)finder();else if(Todos.active())$('#tdSearch').focus();else seek()}
+ if(e.key==='/'){e.preventDefault();if(scrollY<innerHeight*.55)finder();else if(Todos.active())$('#tdSearch')?.focus();else seek()}
  if(e.key==='Escape'&&!hideHints())up()
 })
 mod.addEventListener('click',e=>{if(e.target===mod){const r=mod.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)closeD()}})
-boot()

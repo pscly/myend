@@ -1,48 +1,6 @@
-// The task board belongs to the account, independently of removable desktop pages.
-// A root owns its list membership. Descendants follow it when a branch moves.
-const Todos = (() => {
-  const active=()=>pageId==='@todo'
-  const destination=(id,initial=false)=>{
-    if (initial && new URLSearchParams(location.search).get('open')==='todo') return '@todo'
-    if (id==='@todo') return id
-    return db.pages.find(p=>p.id===id)?.id || db.pages[0].id
-  }
-  function merge(board,incoming) {
-    for (const name of incoming.lists) if (!board.lists.includes(name)) board.lists.push(name)
-    const taken=new Set(board.todos.map(t=>t.id)), ids=new Map()
-    for(const t of incoming.todos) {
-      const id=taken.has(t.id)?uid():t.id
-      ids.set(t.id,id)
-      taken.add(id)
-    }
-    for (const t of incoming.todos) board.todos.push({...t,id:ids.get(t.id),parent:ids.get(t.parent)||''})
-  }
-  // Migrate lazily, including local guest drafts. Only save on the next user edit.
-  function prepare(home) {
-    const board=home.todo??={todos:[],lists:[]}
-    for(const p of home.pages) {
-      if(p.todos?.length) {
-        let name=''
-        if(p.id!=='notes') {
-          const base=p.name.trim().slice(0,48)||'原清单'
-          name=base
-          let n=1
-          while(['*','收集箱','全部清单',...board.lists].includes(name)) name=base+' · '+ ++n
-        }
-        const todos=p.todos.map(t=>t.parent||!name?t:{...t,bucket:name})
-        merge(board,{todos,lists:name?[name]:[]})
-      }
-      delete p.todos
-    }
-  }
-  function tabs() {
-    const entries=db.pages.map(x=>btn('page',x.name,'',pageId===x.id?'selected':'',x.id))
-    const n=db.todo.todos.filter(t=>!t.done && t.due && t.due<=today()).length
-    entries.splice(1,0,'<button type="button" data-act="tasks" class="tdTab'+(active()?' selected':'')+'" '+
-      (active()?'aria-current="page" ':'')+'title="今天到期或已经逾期 '+n+' 项">'+ico('ListChecks',16)+'待办'+
-      '<small class="tdCount"'+(!n?' hidden':'')+'>'+n+'</small></button>')
-    return entries.join('')
-  }
+// Loaded on demand. Core search and the due badge work without this chunk.
+;(() => {
+  const {active,today,pretty,offset,short}=Todos
   function screen() {
     const s=state(db.todo)
     return '<div class="heading tdTitle"><div><div class="eyebrow">'+esc(who)+'<b> / </b>'+
@@ -106,13 +64,6 @@ const Todos = (() => {
       badge.parentNode.title='今天到期或已经逾期 '+n+' 项'
     }
   }
-  const today = () => dayKey(Date.now())
-  const offset = (key, days) => new Date(Date.parse(key) + days * DAY).toISOString().slice(0, 10)
-  const short = key => {
-    const [y,m,d] = key.split('-')
-    return (today().startsWith(y) ? '' : y + '年') + Number(m) + '月' + Number(d) + '日'
-  }
-  const pretty = key => key === today() ? '今天' : key === offset(today(),1) ? '明天' : short(key)
   const monthOf = key => key.slice(0,7) + '-01'
   // Keep the current view on a remote refresh, never revive a stale undo snapshot.
   const ui={filter:'all',day:'',month:monthOf(today()),text:'',due:'',calendar:false,scope:'*',query:''}
@@ -149,10 +100,6 @@ const Todos = (() => {
     '<button type="button" data-todo="'+act+'" title="'+esc(title)+'" aria-label="'+esc(title)+'" '+attrs+'>' +
     (icon ? ico(icon,16) : '') + label + '</button>'
   const pathText = row => row.path.map(t => t.title).join(' › ')
-  function search(term) {
-    return db.todo.todos.filter(t=>[t.title,t.note,t.due].some(v=>includesText(v,term)))
-      .map(t=>({key:t.id,title:t.title,detail:'待办 · '+(t.done?'已完成':t.due?pretty(t.due):'无日期')}))
-  }
   let dragging, lastDay=today()
   function busy() {
     return !!dragging || !!(db && state(db.todo).text)
@@ -350,10 +297,6 @@ const Todos = (() => {
       if(parent) reveal([...parent.path,parent.task],true)
       list.push(t)
     })
-  }
-  function read(note) {
-    show(note.title,'<p class="read">'+esc(note.note||'暂无内容')+'</p><div class="tdNoteActions">'+
-      btn('edit','编辑笔记','Pencil','solid',note.id)+btn('fromNote','创建待办','ListChecks','',note.id)+'</div>')
   }
   function fromNote(id) {
     const [,note]=locate(id)
@@ -609,5 +552,5 @@ const Todos = (() => {
     choose(s,s.filter,s.day)
     refresh(db.todo)
   },30000)
-  return {active,prepare,merge,destination,tabs,screen,open,search,start,create,busy,read,fromNote}
+  Object.assign(Todos,{screen,open,start,create,busy,fromNote})
 })()

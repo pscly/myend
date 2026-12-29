@@ -4,7 +4,7 @@ let sprites=[...new Set(names)].filter(n=>icons[n]).map(n=>'<symbol id="ic'+n+'"
 const asset=path=>{if(!fs.existsSync(path))throw Error(path);return path}
 const houArt=Array.from({length:72},(_,i)=>asset('hou/'+i+'.webp'))
 if(new Set(houArt.map(path=>fs.readFileSync(path).toString('base64'))).size!==72)throw Error('缺少独立候景')
-const template=read('base.html').replace('SPRITES',()=> '<!--'+read('art/Lucide-LICENSE.txt')+'-->'+sprites).replace('/*COMMON*/',()=>read('main.css')+read('design/office.txt').split('</style>')[0].replace('<style>','')+read('office.css')+read('solar.css')+read('notes.css')+read('v4.css')+read('board.css')+read('grid.css')+read('icons.css')+read('sync.css')+read('brand.css')+read('canvas.css')+read('todos.css')+read('desk/bridge.css')).replace('/*LIB*/',()=> '/*'+read('vendor/package/LICENSE')+'*/'+read('vendor/package/lunar.js')).replace('/*APP*/',()=>[read('solar.js'),read('main.js').trim().replace(/boot\(\)$/, ''),read('office.js'),read('location.js'),read('phenology.js'),read('seasons.js'),read('v4.js'),read('board.js'),read('move.js'),read('grid.js'),read('spaces.js'),read('icons.js'),read('journal.js'),read('preferences.js'),read('canvas.js').replace('/*DIRECT*/',()=>read('desk/cover.js')),read('photos.js'),read('task-tools.js'),read('todos.js'),read('desk/account.js'),'const panelSource='+inject(require('./desk/build.cjs')(read)),read('desk/bridge.js'),'/*START*/'].join('\n;\n')).replace('/*HOUART*/',()=>inject(houArt))
+const css=read('main.css')+read('design/office.txt').split('</style>')[0].replace('<style>','')+read('office.css')+read('solar.css')+read('notes.css')+read('v4.css')+read('board.css')+read('grid.css')+read('icons.css')+read('sync.css')+read('brand.css')+read('canvas.css')+read('todos.css')+read('desk/bridge.css')
 const themes=[0,1,2,3].map(n=>{
  let src=read(n===2?'design/seasons.txt':'design/neon'+n+'.txt')
  if(!src.includes('</style>'))return '<div>预览中</div>'
@@ -17,15 +17,48 @@ const themes=[0,1,2,3].map(n=>{
 const images=['lake','forest','sunset','night','cloud','bridge','land7','land8','land9','land10','land13','land16'].map(n=>asset('art/'+n+'.webp'))
 function inject(s){return JSON.stringify(s).replaceAll('<','\\u003c')}
 const blank=read('design/blank.html')
-const common=template.replace('/*SITES*/','{}').replace('/*IMAGES*/',()=>inject(images))
-const guest=common.replace('/*ACCOUNT*/','null').replace('/*START*/','if(!HomeCanvas.startFrame()){boot();startMix()}')
-const sync=common.replace("connect-src 'none'", "connect-src 'self'").replace('/*PRIVATE*/','null')
- .replaceAll('可拖动预览 · 仅存本机','可拖动预览 · 随账号同步')
- .replace('/*START*/',()=>read('sync.js')+'\nif(!HomeCanvas.startFrame()){syncHome.start();startMember();startMix()}')
-for(const [name,source] of Object.entries({guest,sync,owner:sync})){
+const crypto=require('node:crypto')
+const digest=data=>crypto.createHash('sha256').update(data).digest('hex').slice(0,16)
+const image=path=>('/_zx/'+path.replace('.webp','-'+digest(fs.readFileSync(path))+'.webp'))
+const generated=new Set()
+fs.mkdirSync('bundles',{recursive:true})
+function bundle(name,ext,content){
+ const file=name+'-'+digest(content)+'.'+ext
+ generated.add(file)
+ fs.writeFileSync('bundles/'+file,content)
+ return '/_zx/'+file
+}
+const app=[
+ 'solar.js','main.js','office.js','location.js','phenology.js','seasons.js','v4.js',
+ 'board.js','move.js','grid.js','spaces.js','icons.js','journal.js','preferences.js',
+ 'canvas.js','task-core.js','desk/account.js','desk/bridge.js','sync.js'
+].map(name=>read(name).replace('/*DIRECT*/',()=>read('desk/cover.js'))).join('\n;\n')
+ .replace('/*IMAGES*/',()=>inject(images.map(image)))
+ .replace('/*HOUART*/',()=>inject(houArt.map(image)))
+ .replace('/*SITES*/','{}')
+ + '\n;if(!HomeCanvas.startFrame()){if(account){syncHome.start();startMember()}else boot();startMix()}\n'
+const common=read('base.html')
+ .replace('SPRITES',()=> '<!--'+read('art/Lucide-LICENSE.txt')+'-->'+sprites)
+ .replace('/*CSS*/',bundle('home','css',css))
+ .replace('/*CALENDAR*/',bundle('calendar','js','/*'+read('vendor/package/LICENSE')+'*/'+read('vendor/package/lunar.js')))
+ .replace('/*CORE*/',bundle('home','js',app))
+ .replace('/*TASKS*/',bundle('tasks','js',['photos.js','task-tools.js','todos.js'].map(read).join('\n;\n')))
+ .replace('/*DESK*/',bundle('desk','html',require('./desk/build.cjs')(read)))
+for(const name of ['guest','sync','owner']){
  const available=name==='owner'?themes:[null,null,null,null]
- const html=source.replace('/*THEMES*/',()=>inject([...available,blank]))
- if(fs.existsSync('local/links.json') && JSON.parse(read('local/links.json')).some(i=>html.includes(i.url)||html.includes(i.title)))throw Error('Unexpected private data in template')
+ const html=common.replace('/*THEMES*/',()=>inject([...available,blank]))
+  .replace(name==='guest'?'/*ACCOUNT*/':'/*PRIVATE*/','null')
+  .replace('<!--SCENE_HINT-->',()=>name==='owner'?'<script nonce="{{NONCE}}">'+read('scene-hint.js')+'</script>':'')
+  .replace("connect-src 'none'",name==='guest'?"connect-src 'none'":"connect-src 'self'")
  fs.writeFileSync(name+'.html',html,{mode:0o600})
 }
-console.log('Built guest, member and owner templates.')
+for(const f of fs.readdirSync('bundles')){
+ if(/^(home|calendar|tasks|desk)-[a-f0-9]{16}\.(js|css|html)$/.test(f)&&!generated.has(f))fs.unlinkSync('bundles/'+f)
+}
+if(fs.existsSync('local/links.json')){
+ const sources=['guest.html','sync.html','owner.html',...[...generated].map(f=>'bundles/'+f)].map(read)
+ for(const i of JSON.parse(read('local/links.json'))){
+  if(sources.some(s=>s.includes(i.url)||s.includes(i.title)))throw Error('Unexpected private data in build')
+ }
+}
+console.log('Built three private templates and '+generated.size+' public assets.')

@@ -1,6 +1,9 @@
 """Account form regressions using Flask's in-process client and an isolated SQLite file."""
 
 import re
+import gzip
+import hashlib
+import json
 import tempfile
 import unittest
 from uuid import uuid4
@@ -157,12 +160,55 @@ class AccountUITest(unittest.TestCase):
         self.assertEqual(response.status_code, 409)
         self.assertEqual(self.client.get("/api/home", headers=headers).get_json()["data"]["mix"], board)
 
+    def test_versioned_assets_are_public_and_account_html_stays_private(self):
+        guest = self.client.get("/")
+        self.assertIn("no-store", guest.headers["Cache-Control"])
+        urls = set(re.findall(r'"/_zx/[^"]+"', guest.get_data(as_text=True)))
+        self.assertEqual(len(urls), 5)
+        self.assert_signed_in(self.submit("/reg?next=/home"), "/home")
+        page = self.client.get("/home", headers={"Accept-Encoding": "gzip"})
+        self.assertIn("no-store", page.headers["Cache-Control"])
+        self.assertIn("Accept-Encoding", page.vary)
+        self.assertEqual(page.headers["Content-Encoding"], "gzip")
+        html = gzip.decompress(page.data).decode()
+        self.assertEqual(urls, set(re.findall(r'"/_zx/[^"]+"', html)))
+        data = json.loads(re.search(r'id="zx-data">(.+?)</script>', html).group(1))
+        self.assertFalse(data["account"]["presets"])
+        self.assertEqual(data["themes"][:4], [None] * 4)
+        self.assertNotIn(data["account"]["stamp"].encode(), guest.data)
+        for quoted in urls:
+            path = quoted.strip('"')
+            plain = self.client.get(path, headers={"Accept-Encoding": "gzip;q=0"})
+            self.assertEqual(plain.status_code, 200)
+            self.assertNotIn("Content-Encoding", plain.headers)
+            self.assertIn(hashlib.sha256(plain.data).hexdigest()[:16], path)
+            self.assertNotIn(data["account"]["stamp"].encode(), plain.data)
+            self.assertNotIn(self.username.encode(), plain.data)
+            compressed = self.client.get(path, headers={"Accept-Encoding": "gzip"})
+            self.assertEqual(compressed.status_code, 200)
+            self.assertIn("immutable", compressed.headers["Cache-Control"])
+            self.assertIn("Accept-Encoding", compressed.vary)
+            self.assertEqual(gzip.decompress(compressed.data), plain.data)
+            self.assertNotEqual(plain.get_etag(), compressed.get_etag())
+            self.assertEqual(self.client.get(path, headers={"If-None-Match": plain.headers["ETag"]}).status_code, 304)
+        for path in ("/_zx/owner.html", "/_zx/home-0000000000000000.js", "/_zx/land/1-aaaaaaaaaaaaaaaa.webp"):
+            self.assertEqual(self.client.get(path).status_code, 404)
+
+    def test_versioned_landscapes_validate_the_image_revision(self):
+        path = Path(__file__).parents[1] / "zhixu" / "hou" / "0.webp"
+        name = hashlib.sha256(path.read_bytes()).hexdigest()[:16]
+        with self.client.get("/_zx/hou/0-" + name + ".webp") as image:
+            self.assertEqual(image.status_code, 200)
+            self.assertIn("immutable", image.headers["Cache-Control"])
+            self.assertEqual(image.data, path.read_bytes())
+        self.assertEqual(self.client.get("/_zx/hou/0-aaaaaaaaaaaaaaaa.webp").status_code, 404)
+
     def test_custom_home_and_private_drive(self):
         self.assertEqual(self.client.get("/api/home").status_code, 401)
         self.assert_signed_in(self.submit("/reg?next=/home"), "/home")
         page = self.client.get("/home")
         self.assertIn(b'"presets": false', page.data)
-        self.assertEqual(page.headers["X-Zhixu-Version"], "1.0.4")
+        self.assertEqual(page.headers["X-Zhixu-Version"], "1.0.5")
         self.assertEqual(self.client.get("/files2/").status_code, 302)
         self.assertEqual(self.client.get("/api/home").status_code, 401)
         with self.client.session_transaction() as session:

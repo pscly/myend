@@ -35,6 +35,12 @@ function paintScene(x){
   else toast('无法加载画面，请检查首页旁的图片目录')
  }
  img.src=sceneSrc(ss.image)
+ // A hint never determines the displayed scene. SunClock remains authoritative.
+ if(previewIndex===null&&account?.presets){
+  const step=ss.n%3
+  const until=step===2?x.end:Math.min(x.end,x.begin+(step+1)*5*86400000)
+  try{localStorage.setItem('zhixu/scene/'+account.uid,JSON.stringify({path:new URL(img.src).pathname,until}))}catch{}
+ }
 }
 function chooser(){
  const x=currentSolar(),s=sceneInfo(chooserIndex)

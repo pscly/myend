@@ -44,14 +44,14 @@ function mixPanel(){
  $('#work').classList.toggle('mixMode',show)
  $('#content').hidden=show
  mixFrame.hidden=!show&&!mixFrame.classList.contains('atCover')
- if(show&&!mixFrame.getAttribute('srcdoc'))mixFrame.srcdoc=panelSource
+ if(show&&scrollY>0)loadDesk()
  return show
 }
 function showDesk(action,value){
  if(pageId!=='home'){pageId='home';panel()}
  down()
  const open=()=>{if(action==='search')frameApi()?.search(value)}
- if(frameApi())open();else mixFrame.addEventListener('load',open,{once:true})
+ if(action==='search')loadDesk(open)
 }
 function launchPin(id){
  const r=mixState().items.find(n=>n.id===id)
@@ -59,13 +59,14 @@ function launchPin(id){
  if(r.kind==='link'&&safe(r.url)){window.open(safe(r.url),'_blank','noopener,noreferrer');return}
  mixFrame.classList.add('atCover');mixFrame.hidden=false;document.body.classList.add('hasSheet')
  const open=()=>frameApi()?.openPinned(id)
- if(frameApi())open();else {mixFrame.addEventListener('load',open,{once:true});mixFrame.srcdoc=panelSource}
+ loadDesk(open)
 }
 window.deskBridge={
  coverWheelTail,
  home:()=>{up();$('#down').focus({preventScroll:true})},
  dismiss(){mixFrame.classList.remove('atCover');document.body.classList.remove('hasSheet');mixFrame.hidden=pageId!=='home'},
- SunClock,reduceUpload,getSiteIcon,lookupSite,availableIcon,
+ art:name=>images.find(src=>src.includes('/art/'+name+'-')),
+ reduceUpload,getSiteIcon,lookupSite,availableIcon,
  clock:()=>SunClock.calc(Date.now(),db.place),
  read:()=>structuredClone(db.mix),
  update(board){
@@ -77,6 +78,43 @@ window.deskBridge={
  },
  wall(){return db.theme===2?sceneSrc(displayScene(currentSolar()).image):db.theme===0?images[db.scene]:db.theme===1?images[1]:null}
 }
+// The cover is usable before the iframe arrives. The last explicit action wins.
+let deskAction=null
+const deskUrl=$('#zx-app').dataset.desk
+function loadDesk(action){
+ if(frameApi()){action?.();return}
+ if(action)deskAction=action
+ if(mixFrame.hasAttribute('src'))return
+ mixFrame.title='正在加载快捷访问'
+ mixFrame.src=deskUrl
+}
+mixFrame.addEventListener('load',()=>{
+ if(!mixFrame.hasAttribute('src'))return
+ if(!frameApi()){
+  mixFrame.removeAttribute('src')
+  deskAction=null
+  window.deskBridge.dismiss()
+  toast('快捷访问加载失败，请重新点击快捷访问')
+  return
+ }
+ mixFrame.title='快捷访问面板'
+ const action=deskAction
+ deskAction=null
+ action?.()
+})
 function startMix(){
- if(location.hash==='#desk'||location.hash==='#work')requestAnimationFrame(()=>$('#work').scrollIntoView({behavior:'instant'}))
+ const jump=location.hash==='#desk'||location.hash==='#work'
+ const warm=()=>{if(pageId==='home')loadDesk()}
+ if(jump){
+  warm()
+  requestAnimationFrame(()=>$('#work').scrollIntoView({behavior:'instant'}))
+ }
+ // PageDown, scrollbar and touch gestures can bypass the down button.
+ window.addEventListener('scroll',()=>{if(scrollY>0)warm()},{passive:true})
+ const later=()=>requestAnimationFrame(()=>{
+  if('requestIdleCallback' in window)requestIdleCallback(warm,{timeout:850})
+  else setTimeout(warm,160)
+ })
+ if(document.readyState==='complete')later()
+ else window.addEventListener('load',later,{once:true})
 }
