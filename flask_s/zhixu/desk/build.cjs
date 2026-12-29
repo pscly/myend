@@ -1,4 +1,4 @@
-// Embed the panel in the three existing templates. No separate account or endpoint.
+// Same-origin static iframe. All account data comes from the parent after loading.
 module.exports = read => {
  const get=file=>read('desk/'+file)
  let js=get('panel.js')
@@ -12,5 +12,6 @@ module.exports = read => {
  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data: blob: https:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
  <title>知序 · 快捷访问</title><style>${css+get('window-resize.css')+get('direct.css')+get('polish.css')}</style></head>
  <body><main id="page"></main><dialog id="pop"></dialog><div role="status" id="toast"></div>
+ <script>if(self===parent)location.replace('/')</script>
  <script>${get('icons.js')}\n;\n${js}</script></body></html>`
 }

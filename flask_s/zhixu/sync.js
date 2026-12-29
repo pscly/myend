@@ -1,6 +1,6 @@
 // Authenticated edition only. Never accept the owner ID from form data.
 
-const syncHome = (() => {
+const syncHome = !account ? null : (() => {
   const { uid: user, stamp, name } = account
   const prefix = 'zhixu10/user/' + user + '/'
   const tabKey = prefix + 'tab'

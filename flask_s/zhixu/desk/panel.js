@@ -87,7 +87,7 @@ function render(nav=false){
  const wall=(cfg.art||base.art)==='same'?{...state.prefs.home,...state.prefs.home[device()]}:(cfg.art?cfg:base)
  const art=wall.art,shared=(cfg.art||base.art)==='same',wallUrl=shared?bridge.wall():null
  if(!inFolder()){document.body.dataset.skin=skin;document.body.dataset.art=art}
- if(!inFolder())document.body.style.setProperty('--photo',shared?(wallUrl?'url('+wallUrl+')':'none'):art==='plain'?'none':'url("'+(art==='upload'?wall.photoData:'art/'+art+'.webp')+'")')
+ if(!inFolder())document.body.style.setProperty('--photo',shared?(wallUrl?'url('+wallUrl+')':'none'):art==='plain'?'none':'url("'+(art==='upload'?wall.photoData:bridge.art(art))+'")')
  document.body.style.setProperty('--opacity',String((cfg.opacity??44)/100))
  document.body.style.setProperty('--curve',(cfg.round??17)+'px')
  document.body.style.setProperty('--blur',(cfg.blur??18)+'px')
@@ -286,7 +286,7 @@ function appearance(){
  const nums=[['opacity','底色浓度',44,15,96],['round','圆角',17,0,38],['blur','模糊',18,0,32]]
  show('布局与背景','<p class="tip">'+esc(nameOf(id))+' · '+(phone.matches?'手机布局':'电脑布局')+' · 分开保存</p>'+
  field('条形外观',options('skin',Object.entries(themes),cfg.skin||state.prefs.desk.skin))+
- '<div class="wall">背景<div class="photos">'+Object.entries({...arts,plain:'纯色',...(!home?{same:'延续首屏'}:{}),...(!cfg.photo?{}:{upload:'我的图片'})}).map(([v,t])=>'<label style="background-image:'+(arts[v]?'url(art/'+v+'.webp)':'none')+'"><input name="art" type="radio" value="'+v+'" '+(v===(cfg.art||state.prefs.desk.art)?'checked':'')+'><span>'+t+'</span></label>').join('')+'<label class="upload">'+ico('Upload')+'上传<input type="file" accept="image/png,image/jpeg,image/webp" id="upload"></label></div></div>'+
+ '<div class="wall">背景<div class="photos">'+Object.entries({...arts,plain:'纯色',...(!home?{same:'延续首屏'}:{}),...(!cfg.photo?{}:{upload:'我的图片'})}).map(([v,t])=>'<label style="background-image:'+(arts[v]?'url('+bridge.art(v)+')':'none')+'"><input name="art" type="radio" value="'+v+'" '+(v===(cfg.art||state.prefs.desk.art)?'checked':'')+'><span>'+t+'</span></label>').join('')+'<label class="upload">'+ico('Upload')+'上传<input type="file" accept="image/png,image/jpeg,image/webp" id="upload"></label></div></div>'+
  nums.map(([k,t,d,min,max])=>'<label class="range">'+t+'<input type="range" name="'+k+'" min="'+min+'" max="'+max+'" value="'+(cfg[k]??d)+'"><output>'+(cfg[k]??d)+'</output></label>').join('')+
  '<div class="checks"><label><input type="checkbox" name="dense" '+(cfg.dense?'checked':'')+'>紧凑排列</label><label><input type="checkbox" name="simple" '+(cfg.simple?'checked':'')+'>隐藏副标题</label></div>',v=>{
   if(uploading)throw Error('正在处理图片')

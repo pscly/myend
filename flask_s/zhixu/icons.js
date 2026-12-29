@@ -46,6 +46,7 @@ function badgeMark(i){
 function imageProbe(src){
  return new Promise(resolve=>{
   const img=new Image()
+  img.fetchPriority='low'
   img.referrerPolicy='no-referrer'
   const finish=ok=>{clearTimeout(limit);img.onload=img.onerror=null;resolve(ok)}
   const limit=setTimeout(()=>{finish(false);img.removeAttribute('src')},3200)
@@ -53,6 +54,15 @@ function imageProbe(src){
   img.onerror=()=>finish(false)
   img.src=src
  })
+}
+// Prioritize the cover. Limit concurrent cross-site probes even for large folders.
+const iconQueue=[]
+let iconSlots=3
+async function probeWhenReady(){
+ if(document.readyState!=='complete')await new Promise(resolve=>window.addEventListener('load',resolve,{once:true}))
+ if('requestIdleCallback' in window)await new Promise(resolve=>requestIdleCallback(resolve,{timeout:800}))
+ if(iconSlots>0)iconSlots--
+ else await new Promise(resolve=>iconQueue.push(resolve))
 }
 async function getSiteIcon(host,force=false){
  if(!host)return null
@@ -62,16 +72,24 @@ async function getSiteIcon(host,force=false){
  if(sitePending.has(host))return sitePending.get(host)
  if(!force&&siteResults.get(host)?.retry>Date.now())return null
  const pending=(async()=>{
-  for(const path of ['/favicon.ico','/favicon.svg','/favicon.png','/apple-touch-icon.png']){
-   const src='https://'+host+path+(force?'?v='+Date.now():'')
-   if(await imageProbe(src)){
-    const icon={src,padded:true}
-    siteResults.set(host,{icon})
-    return icon
+  if(!force)await probeWhenReady()
+  try{
+   for(const path of ['/favicon.ico','/favicon.svg','/favicon.png','/apple-touch-icon.png']){
+    const src='https://'+host+path+(force?'?v='+Date.now():'')
+    if(await imageProbe(src)){
+     const icon={src,padded:true}
+     siteResults.set(host,{icon})
+     return icon
+    }
+   }
+   if(!cached)siteResults.set(host,{retry:Date.now()+120000})
+   return null
+  }finally{
+   if(!force){
+    if(iconQueue.length)iconQueue.shift()()
+    else iconSlots++
    }
   }
-  if(!cached)siteResults.set(host,{retry:Date.now()+120000})
-  return null
  })()
  sitePending.set(host,pending)
  try{return await pending}finally{sitePending.delete(host)}
@@ -226,7 +244,7 @@ function setupStudio(i,form){
    const data=await reduceUpload(file)
    if(seq!==fileRev||!form.isConnected)return
    el.iconData.value=data;el.pictureZoom.value='1';center()
-   uploadText('可拖动预览 · 仅存本机')
+   uploadText((account?'可拖动预览 · 随账号同步':'可拖动预览 · 仅存本机'))
   }catch(e){if(seq===fileRev)uploadText(e.message+(el.iconData.value?'，已保留原图':''))}
   finally{if(seq===fileRev){form.dataset.loading='no';el.uploadIcon.value='';draw()}}
  }
@@ -252,6 +270,6 @@ function setupStudio(i,form){
   if(e.target.name==='icon')el.symbol.value=''
   if(['icon','tone','symbol','pictureZoom'].includes(e.target.name))draw()
  })
- uploadText(el.iconData.value?'可拖动预览 · 仅存本机':'选择、拖入或粘贴图片 · 最高 8 MB')
+ uploadText(el.iconData.value?(account?'可拖动预览 · 随账号同步':'可拖动预览 · 仅存本机'):'选择、拖入或粘贴图片 · 最高 8 MB')
  switchMode(sourceOf(i))
 }

@@ -1,10 +1,13 @@
 """Zhixu homepage and per-account synchronization."""
 from contextlib import closing
+from functools import lru_cache
+import gzip
+import hashlib
 from html import escape
 import os, json, re, secrets, time
 from pathlib import Path
 from urllib.parse import urlsplit
-from flask import Blueprint, request, jsonify, session, abort, send_from_directory
+from flask import Response, Blueprint, request, jsonify, session, abort, send_from_directory
 from flask_login import current_user, login_required, logout_user
 from . import journal, attachments, todo_api
 from .mix_check import check_mix
@@ -41,11 +44,17 @@ def scope():
 @bp.after_request
 def headers(r):
     r.headers["X-Zhixu-Version"] = VERSION
-    if request.endpoint != "zhixu.asset":
+    if request.endpoint == "zhixu.index" and r.status_code == 200:
+        r.vary.add("Accept-Encoding")
+        if prefers_gzip():
+            r.set_data(gzip.compress(r.get_data(), compresslevel=4, mtime=0))
+            r.headers["Content-Encoding"] = "gzip"
+    if request.endpoint not in ("zhixu.asset", "zhixu.bundle", "zhixu.landscape"):
         r.headers["Cache-Control"] = "private, no-store"
     r.headers["Referrer-Policy"] = "no-referrer"
     preview = request.path == "/home" and request.args.get("layoutPreview") == "phone"
-    r.headers["X-Frame-Options"] = "SAMEORIGIN" if preview else "DENY"
+    panel = request.endpoint == "zhixu.bundle" and r.mimetype == "text/html"
+    r.headers["X-Frame-Options"] = "SAMEORIGIN" if preview or panel else "DENY"
     r.headers["X-Content-Type-Options"] = "nosniff"
     return r
 
@@ -70,9 +79,59 @@ def asset(folder, name):
     return send_from_directory(ROOT / folder, name, max_age=86400)
 
 
+def prefers_gzip():
+    return request.accept_encodings.best_match(["gzip", "identity"]) == "gzip"
+
+
+# Only published bundles and landscapes are public. Never cache account HTML here.
+@lru_cache(maxsize=32)
+def packed(filename):
+    raw = (ROOT / "bundles" / filename).read_bytes()
+    return raw, gzip.compress(raw, compresslevel=6, mtime=0)
+
+
+@bp.get("/_zx/<filename>")
+def bundle(filename):
+    if not re.fullmatch(r"(?:home|calendar|tasks|desk)-[a-f0-9]{16}\.(?:js|css|html)", filename):
+        abort(404)
+    try:
+        raw, compressed = packed(filename)
+    except FileNotFoundError:
+        abort(404)
+    encoding = prefers_gzip()
+    mime = {"js": "application/javascript", "css": "text/css", "html": "text/html"}
+    response = Response(compressed if encoding else raw, mimetype=mime[filename.rsplit(".", 1)[1]])
+    if encoding:
+        response.headers["Content-Encoding"] = "gzip"
+    response.vary.add("Accept-Encoding")
+    response.headers["Cache-Control"] = "public, max-age=31536000, immutable"
+    response.set_etag(filename + ("-gzip" if encoding else ""))
+    return response.make_conditional(request)
+
+
+@lru_cache(maxsize=128)
+def image_revision(path):
+    return hashlib.sha256(path.read_bytes()).hexdigest()[:16]
+
+
+@bp.get("/_zx/<folder>/<name>-<revision>.webp")
+def landscape(folder, name, revision):
+    if folder not in ("art", "hou") or not re.fullmatch("[a-z0-9]{1,24}", name):
+        abort(404)
+    path = ROOT / folder / (name + ".webp")
+    if not path.is_file() or image_revision(path) != revision:
+        abort(404)
+    response = send_from_directory(path.parent, path.name, max_age=31536000)
+    response.cache_control.immutable = True
+    return response
+
+
 def template(filename):
     beian = escape(str(os.y.data2.get("BEIAN") or ""))
-    return (ROOT / filename).read_text().replace("{{BEIAN}}", beian, 1)
+    nonce = secrets.token_urlsafe(24)
+    return ((ROOT / filename).read_text()
+            .replace("{{NONCE}}", nonce)
+            .replace("{{BEIAN}}", beian, 1))
 
 
 @bp.route("/api/registration", methods=["GET", "POST"])
@@ -148,6 +207,7 @@ def index():
     encoded = json.dumps(payload, ensure_ascii=False).replace("<", r"\u003c")
     return (
         template("owner.html" if owner else "sync.html")
+        .replace("{{OWNER}}", str(user) if payload["data"]["theme"] == 2 else "off", 1)
         .replace("/*ACCOUNT*/", encoded, 1)
     )
 
