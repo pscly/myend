@@ -126,6 +126,71 @@ function settings(){
 function up(){scrollTo({top:0,behavior:motion()})}
 function motion(){return matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'}
 function down(){ $('#work').scrollIntoView({behavior:motion()})}
+
+// Only bridge the gap between the cover and the panel. Inside the panel,
+// keep normal scrolling, including long lists and nested scroll areas.
+function setupCoverScroll() {
+ const work=$('#work')
+ const blocked=()=>HomeCanvas.editing || gesture || document.querySelector('dialog[open]') ||
+  (window.visualViewport?.scale ?? 1)>1.01
+ const edge=()=>Math.min(work.offsetTop,document.documentElement.scrollHeight-innerHeight)
+ let wheelSum=0, lastWheel=-Infinity, locked=false
+ let touching=false, startY=null, settleTimer
+
+ function settle(){
+  if(touching || blocked())return
+  const top=edge(), from=startY
+  startY=null
+  if(scrollY<=1 || scrollY>=top-1)return
+  if(from===null) {
+   if(scrollY>=top/2)down()
+   else up()
+  } else if(from>top+2 || scrollY-from>=10)down()
+  else if(from<=1 || from-scrollY>=10)up()
+  else down()
+ }
+ function schedule(){
+  clearTimeout(settleTimer)
+  if(!touching)settleTimer=setTimeout(settle,100)
+ }
+ window.addEventListener('scroll',schedule,{passive:true})
+
+ window.addEventListener('wheel',e=>{
+  if(e.defaultPrevented || e.ctrlKey || e.metaKey || e.shiftKey ||
+     Math.abs(e.deltaY)<=Math.abs(e.deltaX) || blocked())return
+  if(e.target.closest('textarea,select,[contenteditable],.season-note,.infoTip'))return
+  const now=performance.now()
+  if(now-lastWheel>150){locked=false;wheelSum=0}
+  lastWheel=now
+  // Consume the tail of the same trackpad flick, not the next gesture.
+  if(locked){if(e.cancelable)e.preventDefault();return}
+  const top=edge()
+  if(scrollY>top+1 || (scrollY>=top-1 && e.deltaY>0) || (scrollY<=1 && e.deltaY<0))return
+  if(e.cancelable)e.preventDefault()
+  if(wheelSum*e.deltaY<0)wheelSum=0
+  wheelSum+=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?innerHeight:1)
+  if(Math.abs(wheelSum)<8)return
+  locked=true
+  startY=null
+  if(wheelSum>0)down()
+  else up()
+ },{passive:false})
+
+ // Let the browser handle touch scrolling and zoom. Decide after the finger
+ // lifts, once any native momentum has stopped moving the page.
+ window.addEventListener('touchstart',e=>{
+  touching=true
+  startY=e.touches.length===1 && !blocked()?scrollY:null
+ },{passive:true})
+ function release(e){
+  touching=e.touches.length>0
+  if(!touching)schedule()
+ }
+ window.addEventListener('touchend',release,{passive:true})
+ window.addEventListener('touchcancel',release,{passive:true})
+}
+setupCoverScroll()
+
 function seek(str=''){if(Todos.active())pageId=db.pages[0].id;category='';q=str;panel();down();$('#find').focus({preventScroll:true})}
 function goPage(id){if(organizing!==id)organizing='';pageId=id;category=q='';panel();down()}
 function choose(t){if(!themes[+t])return;previewIndex=null;db.theme=+t;save();hero()}
