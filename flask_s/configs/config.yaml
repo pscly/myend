@@ -16,6 +16,7 @@ COMMON: &common
   #  SQLALCHEMY_POOL_SIZE: 100
 
 DEVELOPMENT: &development
+  END1_DELAY_ENABLED: true
   # 开发
   <<: *common
   SQLALCHEMY_DATABASE_URI: mysql+pymysql://root:@127.0.0.1/myend?charset=utf8
