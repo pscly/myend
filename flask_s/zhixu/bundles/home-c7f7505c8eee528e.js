@@ -58,6 +58,7 @@ let who='游客', db, pageId, category='', q='', timer, month, selected, scrollT
 const page=()=>db.pages.find(p=>p.id===pageId)||db.pages[0]
 function toast(msg){(mod.open?mod:office.open?office:document.body).append($('#toast'));$('#toast').textContent=msg;$('#toast').classList.add('visible');clearTimeout(timer);timer=setTimeout(()=>$('#toast').classList.remove('visible'),2300)}
 function save(){
+ queueMicrotask(()=>Study.draw())
  undoMove=null
  if(account)return syncHome.saveDraft()
  try{localStorage.setItem(key+'id',uid());localStorage.setItem(key+'data',JSON.stringify(db));return true}
@@ -98,7 +99,7 @@ function hero(){
  if(t===2){$('#hourButton').hidden=HomeCanvas.prefs().hide.includes('hour');wireHints();wireSeasonNotes()}
  paintShortcuts()
  let input=$('[data-search]'); if(input){input.placeholder='搜链接、页面和笔记';input.setAttribute('aria-label',input.placeholder)}
- paintPins();HomeCanvas.mount()
+ paintPins();HomeCanvas.mount();Study.draw()
 }
 setInterval(tick,1000)
 document.addEventListener('visibilitychange',tick)
@@ -194,7 +195,7 @@ function setupCoverScroll() {
  let touching=false, startY=null, settleTimer
 
  function settle(){
-  if(touching || blocked())return
+  if(touching || blocked() || Study.longCover())return
   const top=edge(), from=startY
   startY=null
   if(scrollY<=1 || scrollY>=top-1)return
@@ -212,8 +213,10 @@ function setupCoverScroll() {
  window.addEventListener('scroll',schedule,{passive:true})
 
  window.addEventListener('wheel',e=>{
+  if(Study.longCover())return
   if(e.defaultPrevented || e.ctrlKey || e.metaKey || e.shiftKey ||
      Math.abs(e.deltaY)<=Math.abs(e.deltaX) || blocked())return
+  if(e.target.closest('#focusRows')&&$('#focusRows').scrollHeight>$('#focusRows').clientHeight+2)return
   if(e.target.closest('textarea,select,[contenteditable],.season-note,.infoTip'))return
   const now=performance.now()
   if(now-lastWheel>150){locked=false;wheelSum=0}
@@ -505,6 +508,7 @@ function sceneInfo(n){
 }
 function displayScene(x){return sceneInfo(previewIndex??x.scene)}
 function paintScene(x){
+ if(document.body.classList.contains('floatStudy'))return
  const root=$('#view .t2');if(!root)return
  let ss=displayScene(x)
  if(root.dataset.scene===String(ss.n))return
@@ -2752,7 +2756,7 @@ const Todos = (() => {
     const tabs=$('#bar .tabs')
     if(tabs)tabs.innerHTML=Todos.tabs()
   },30000)
-  return {active,prepare,merge,destination,tabs,search,read,today,offset,pretty,short,screen,
+  return {load,active,prepare,merge,destination,tabs,search,read,today,offset,pretty,short,screen,
     busy:()=>false,open:invoke('open'),start:invoke('start'),create:invoke('create'),fromNote:invoke('fromNote')}
 })()
 
@@ -2772,8 +2776,8 @@ function reconcileHome(base, mine, other) {
     throw conflict
   }
   function split(data){
-    const {mix,heroLayouts={},heroPrefs={},...rest}=data
-    const parts={rest,heroLayouts,heroPrefs,views:{}}
+    const {mix,heroLayouts={},heroPrefs={},study={},...rest}=data
+    const parts={rest,heroLayouts,heroPrefs,study,views:{}}
     if(mix){
       const {prefs,...tree}=mix
       parts.contents={...tree,prefs:{}}
@@ -2787,7 +2791,7 @@ function reconcileHome(base, mine, other) {
   try {
     const a=split(base),b=split(mine),c=split(other)
     const result=structuredClone(choose(a.rest,b.rest,c.rest))
-    for(const field of ['heroLayouts','heroPrefs']){
+    for(const field of ['heroLayouts','heroPrefs','study']){
       for(const k of new Set([a,b,c].flatMap(x=>Object.keys(x[field])))){
         const setting=choose(a[field][k],b[field][k],c[field][k])
         if(setting!==undefined)(result[field]??={})[k]=setting
@@ -3063,6 +3067,12 @@ const syncHome = !account ? null : (() => {
       avatar.setAttribute('aria-label', avatar.title)
       avatar.textContent = name.slice(0, 1).toUpperCase()
     }
+    const head = document.querySelector('#study .headPic')
+    if (head) {
+      head.title = name + ' · ' + labels()
+      head.setAttribute('aria-label', head.title)
+      head.querySelector('i').textContent = name.slice(0, 1).toUpperCase()
+    }
     const boardStatus = document.querySelector('#boardStatus')
     if (boardStatus) {
       boardStatus.dataset.sync = phase
@@ -3136,6 +3146,7 @@ const syncHome = !account ? null : (() => {
     pageId = Todos.destination(initial ? db.landing : previous, initial)
     category = q = oq = section = ''
     followNow = true
+    if(initial)Study.mount()
     hero()
     panel()
     frameApi()?.receive(db.mix)
@@ -3194,7 +3205,7 @@ const syncHome = !account ? null : (() => {
   function idle() {
     return (
       !HomeCanvas.editing && !HomeCanvas.interacting && !frameApi()?.busy() && !document.querySelector('.phoneCanvas[open]') &&
-      !gesture && !Todos.busy() &&
+      !gesture && !Study.busy() && !Todos.busy() &&
       !organizing &&
       !office.open &&
       (!mod.open || panelOpen()) &&
@@ -3489,4 +3500,5 @@ const syncHome = !account ? null : (() => {
   }
 })()
 
-;if(!HomeCanvas.startFrame()){if(account){syncHome.start();startMember()}else boot();startMix()}
+;const Study={mount(){},draw(){},longCover:()=>false,busy:()=>false}
+;if(!HomeCanvas.startFrame()){if(account){syncHome.start();startMember()}else boot();Study.mount();startMix()}

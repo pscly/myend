@@ -12,6 +12,7 @@ let who='游客', db, pageId, category='', q='', timer, month, selected, scrollT
 const page=()=>db.pages.find(p=>p.id===pageId)||db.pages[0]
 function toast(msg){(mod.open?mod:office.open?office:document.body).append($('#toast'));$('#toast').textContent=msg;$('#toast').classList.add('visible');clearTimeout(timer);timer=setTimeout(()=>$('#toast').classList.remove('visible'),2300)}
 function save(){
+ queueMicrotask(()=>Study.draw())
  undoMove=null
  if(account)return syncHome.saveDraft()
  try{localStorage.setItem(key+'id',uid());localStorage.setItem(key+'data',JSON.stringify(db));return true}
@@ -52,7 +53,7 @@ function hero(){
  if(t===2){$('#hourButton').hidden=HomeCanvas.prefs().hide.includes('hour');wireHints();wireSeasonNotes()}
  paintShortcuts()
  let input=$('[data-search]'); if(input){input.placeholder='搜链接、页面和笔记';input.setAttribute('aria-label',input.placeholder)}
- paintPins();HomeCanvas.mount()
+ paintPins();HomeCanvas.mount();Study.draw()
 }
 setInterval(tick,1000)
 document.addEventListener('visibilitychange',tick)
@@ -148,7 +149,7 @@ function setupCoverScroll() {
  let touching=false, startY=null, settleTimer
 
  function settle(){
-  if(touching || blocked())return
+  if(touching || blocked() || Study.longCover())return
   const top=edge(), from=startY
   startY=null
   if(scrollY<=1 || scrollY>=top-1)return
@@ -166,8 +167,10 @@ function setupCoverScroll() {
  window.addEventListener('scroll',schedule,{passive:true})
 
  window.addEventListener('wheel',e=>{
+  if(Study.longCover())return
   if(e.defaultPrevented || e.ctrlKey || e.metaKey || e.shiftKey ||
      Math.abs(e.deltaY)<=Math.abs(e.deltaX) || blocked())return
+  if(e.target.closest('#focusRows')&&$('#focusRows').scrollHeight>$('#focusRows').clientHeight+2)return
   if(e.target.closest('textarea,select,[contenteditable],.season-note,.infoTip'))return
   const now=performance.now()
   if(now-lastWheel>150){locked=false;wheelSum=0}

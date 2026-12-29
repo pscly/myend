@@ -53,6 +53,12 @@ const syncHome = !account ? null : (() => {
       avatar.setAttribute('aria-label', avatar.title)
       avatar.textContent = name.slice(0, 1).toUpperCase()
     }
+    const head = document.querySelector('#study .headPic')
+    if (head) {
+      head.title = name + ' · ' + labels()
+      head.setAttribute('aria-label', head.title)
+      head.querySelector('i').textContent = name.slice(0, 1).toUpperCase()
+    }
     const boardStatus = document.querySelector('#boardStatus')
     if (boardStatus) {
       boardStatus.dataset.sync = phase
@@ -126,6 +132,7 @@ const syncHome = !account ? null : (() => {
     pageId = Todos.destination(initial ? db.landing : previous, initial)
     category = q = oq = section = ''
     followNow = true
+    if(initial)Study.mount()
     hero()
     panel()
     frameApi()?.receive(db.mix)
@@ -184,7 +191,7 @@ const syncHome = !account ? null : (() => {
   function idle() {
     return (
       !HomeCanvas.editing && !HomeCanvas.interacting && !frameApi()?.busy() && !document.querySelector('.phoneCanvas[open]') &&
-      !gesture && !Todos.busy() &&
+      !gesture && !Study.busy() && !Todos.busy() &&
       !organizing &&
       !office.open &&
       (!mod.open || panelOpen()) &&

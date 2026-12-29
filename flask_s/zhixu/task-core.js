@@ -97,6 +97,6 @@ const Todos = (() => {
     const tabs=$('#bar .tabs')
     if(tabs)tabs.innerHTML=Todos.tabs()
   },30000)
-  return {active,prepare,merge,destination,tabs,search,read,today,offset,pretty,short,screen,
+  return {load,active,prepare,merge,destination,tabs,search,read,today,offset,pretty,short,screen,
     busy:()=>false,open:invoke('open'),start:invoke('start'),create:invoke('create'),fromNote:invoke('fromNote')}
 })()

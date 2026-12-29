@@ -20,7 +20,8 @@ const blank=read('design/blank.html')
 const crypto=require('node:crypto')
 const digest=data=>crypto.createHash('sha256').update(data).digest('hex').slice(0,16)
 const image=path=>('/_zx/'+path.replace('.webp','-'+digest(fs.readFileSync(path))+'.webp'))
-const generated=new Set()
+// Existing v1.0.5 tabs may request their lazy task editor after rollout.
+const generated=new Set(['tasks-5074a6761ea035d0.js'])
 fs.mkdirSync('bundles',{recursive:true})
 function bundle(name,ext,content){
  const file=name+'-'+digest(content)+'.'+ext
@@ -28,6 +29,7 @@ function bundle(name,ext,content){
  fs.writeFileSync('bundles/'+file,content)
  return '/_zx/'+file
 }
+const study=require('./study-build.cjs')
 const app=[
  'solar.js','main.js','office.js','location.js','phenology.js','seasons.js','v4.js',
  'board.js','move.js','grid.js','spaces.js','icons.js','journal.js','preferences.js',
@@ -36,17 +38,23 @@ const app=[
  .replace('/*IMAGES*/',()=>inject(images.map(image)))
  .replace('/*HOUART*/',()=>inject(houArt.map(image)))
  .replace('/*SITES*/','{}')
- + '\n;if(!HomeCanvas.startFrame()){if(account){syncHome.start();startMember()}else boot();startMix()}\n'
+const start='\n;if(!HomeCanvas.startFrame()){if(account){syncHome.start();startMember()}else boot();Study.mount();startMix()}\n'
+const plain='const Study={mount(){},draw(){},longCover:()=>false,busy:()=>false}'
+const enriched=read('hills.js')+'\n'+read('study.js').replace('/*STUDY*/',()=>inject(study.logos))
+const shell='<div id="study" hidden>'+study.html+'</div><button id="backStudy" hidden>返回浮翠</button>'
 const common=read('base.html')
  .replace('SPRITES',()=> '<!--'+read('art/Lucide-LICENSE.txt')+'-->'+sprites)
- .replace('/*CSS*/',bundle('home','css',css))
  .replace('/*CALENDAR*/',bundle('calendar','js','/*'+read('vendor/package/LICENSE')+'*/'+read('vendor/package/lunar.js')))
- .replace('/*CORE*/',bundle('home','js',app))
  .replace('/*TASKS*/',bundle('tasks','js',['photos.js','task-tools.js','todos.js'].map(read).join('\n;\n')))
  .replace('/*DESK*/',bundle('desk','html',require('./desk/build.cjs')(read)))
 for(const name of ['guest','sync','owner']){
  const available=name==='owner'?themes:[null,null,null,null]
- const html=common.replace('/*THEMES*/',()=>inject([...available,blank]))
+ const owner=name==='owner'
+ const html=common
+  .replace('<!--STUDY-->',()=>owner?shell:'')
+  .replace('/*CSS*/',bundle('home','css',owner?css+read('study.css'):css))
+  .replace('/*CORE*/',bundle('home','js',app+'\n;'+(owner?enriched:plain)+start))
+  .replace('/*THEMES*/',()=>inject([...available,blank]))
   .replace(name==='guest'?'/*ACCOUNT*/':'/*PRIVATE*/','null')
   .replace('<!--SCENE_HINT-->',()=>name==='owner'?'<script nonce="{{NONCE}}">'+read('scene-hint.js')+'</script>':'')
   .replace("connect-src 'none'",name==='guest'?"connect-src 'none'":"connect-src 'self'")
