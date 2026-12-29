@@ -17,7 +17,7 @@ function save(){
  try{localStorage.setItem(key+'id',uid());localStorage.setItem(key+'data',JSON.stringify(db));return true}
  catch{toast('浏览器无法保存，改动仅本次有效');return false}
 }
-function boot(){resetBoard();previewIndex=null;month=selected=null;db=load('data',{...seed,records:[]});initSpaces();pageId=db.pages.find(p=>p.id===db.landing)?.id||db.pages[0].id;category=q=oq=section='';followNow=true;hero();panel()}
+function boot(){resetBoard();previewIndex=null;month=selected=null;db=load('data',{...seed,records:[]});initSpaces();pageId=Todos.destination(db.landing,true);category=q=oq=section='';followNow=true;hero();panel()}
 const branches='子丑寅卯辰巳午未申酉戌亥'
 const pad=n=>String(n).padStart(2,'0')
 function today(){
@@ -57,12 +57,14 @@ document.addEventListener('visibilitychange',tick)
 const action=(l,a='save')=>'<button class="solid" type="submit" data-submit="'+a+'">'+esc(l)+'</button>'
 const groupName=i=>i.group||({note:'笔记',almanac:'历书',link:'收藏'})[i.kind]
 function panel(){
- let p=page()
+ let p=page(),tasks=Todos.active()
  $('#bar').classList.toggle('is-editing',organizing===p.id)
- $('#bar').innerHTML=btn('up','回到首页','ArrowUp','homeBtn')+'<div class="tabs">'+db.pages.map(x=>btn('page',x.name,'',p.id===x.id?'selected':'',x.id)).join('')+'</div>'+btn('newPage','新建页面','Plus','iconOnly addPage')+btn('settings','自定义','SlidersHorizontal','iconOnly')
- $('#content').innerHTML='<div class="heading"><div><div class="eyebrow">'+esc(who)+'<b> / </b>'+pad(db.pages.indexOf(p)+1)+'</div><h1>'+esc(p.name)+btn('pageOptions','管理页面','Settings2','iconOnly')+'</h1></div><div class="tools"><label class="search">'+ico('Search')+'<input id="find" type="search" autocomplete="off" placeholder="搜页面、收藏和笔记" value="'+esc(q)+'"><kbd>/</kbd></label>'+boardTools(p)+btn('add','添加','Plus','solid')+'</div></div><div id="results"></div>'
+ $('#bar').innerHTML=btn('up','回到首页','ArrowUp','homeBtn')+'<div class="tabs">'+Todos.tabs()+'</div>'+btn('newPage','新建页面','Plus','iconOnly addPage')+btn('settings','自定义','SlidersHorizontal','iconOnly')
+ $('#content').classList.toggle('isTasks',tasks)
+ $('#content').innerHTML=tasks?Todos.screen():'<div class="heading"><div><div class="eyebrow">'+esc(who)+'<b> / </b>'+pad(db.pages.indexOf(p)+1)+'</div><h1>'+esc(p.name)+btn('pageOptions','管理页面','Settings2','iconOnly')+'</h1></div><div class="tools"><label class="search">'+ico('Search')+'<input id="find" type="search" autocomplete="off" placeholder="搜页面、笔记和待办" value="'+esc(q)+'"><kbd>/</kbd></label>'+boardTools(p)+btn('add','添加','Plus','solid')+'</div></div><div id="results"></div>'
  const tabs=$('#bar .tabs'),cur=tabs.querySelector('.selected');tabs.scrollLeft=cur.offsetLeft-tabs.offsetLeft-tabs.clientWidth/2+cur.clientWidth/2
- results()
+ if(!tasks)results()
+ else if(account)syncHome.paint()
 }
 const mod=$('#modal')
 function show(title,html,submit,saveLabel='保存'){
@@ -72,7 +74,7 @@ function show(title,html,submit,saveLabel='保存'){
  mod.querySelector('form').onsubmit=e=>{e.preventDefault();if(submit&&iconReady(e.target))submit(Object.fromEntries(new FormData(e.target)))}
  if(!mod.open)mod.showModal();mod.scrollTop=0
 }
-function closeD(){mod.close()}
+function closeD(){if(!mod.dataset.uploading)mod.close()}
 function redraw(msg){const saved=save();closeD();hero();panel();if(office.open){$('#os').value=oq;officeResults()}if(msg)toast(saved?msg:'未能写入本机，改动仅本次有效')}
 const field=(name,label,val='',attrs='')=>'<label class="field">'+label+'<input name="'+name+'" value="'+esc(val)+'" '+attrs+'></label>'
 const options=(name,label,arr,val)=>'<label class="field">'+label+'<select name="'+name+'">'+arr.map(([key,n])=>'<option value="'+esc(key)+'" '+(key===val?'selected':'')+'>'+esc(n)+'</option>').join('')+'</select></label>'
@@ -117,14 +119,14 @@ function settings(){
  show('自定义首页',HomeCanvas.controls()+'<small>拖动组件移动位置，拉右下角金点缩放。点「组件」添加或隐藏内容。手机和电脑分别保存。</small>'+(account?.presets?'<div class="options">'+names.map((n,i)=>!themes[i]?'':btn('choose',styleNames[i],glyphs[i],i===db.theme?'solid':'',i)).join('')+'</div>':'')+
  (db.theme===0?'<div class="scenes">'+images.map((u,i)=>'<button type="button" class="'+(db.scene===i?'cur':'')+'" data-act="chooseScene" data-v="'+i+'" aria-label="风景 '+(i+1)+'"><img src="'+u+'"></button>').join('')+'</div>':'')+
  '<div class="eyebrow">显示组件 · '+HomeCanvas.deviceLabel()+'</div><div class="checks">'+Object.entries(widgets).filter(([k])=>themes[db.theme].includes('{{'+k+'}}')).map(([k,v])=>'<label><input type="checkbox" name="'+k+'" '+(HomeCanvas.prefs().hide.includes(k)?'':'checked')+'>'+v+'</label>').join('')+'</div>'+
- options('landing','下滑默认打开',db.pages.map(p=>[p.id,p.name]),db.pages.find(p=>p.id===db.landing)?.id||db.pages[0].id)+options('scale','时钟字号',[[.84,'小'],[1,'标准'],[1.1,'大']],HomeCanvas.prefs().scale)+field('weatherText','天气示例文字',db.weather,'maxlength="18" required')+'<small>时间使用北京时间，时辰与四柱按所选地点推算。天气为示例。</small>',x=>{
+ options('landing','下滑默认打开',[...db.pages.map(p=>[p.id,p.name]),['@todo','待办']],Todos.destination(db.landing))+options('scale','时钟字号',[[.84,'小'],[1,'标准'],[1.1,'大']],HomeCanvas.prefs().scale)+field('weatherText','天气示例文字',db.weather,'maxlength="18" required')+'<small>时间使用北京时间，时辰与四柱按所选地点推算。天气为示例。</small>',x=>{
  db.landing=x.landing;HomeCanvas.setPrefs({hide:Object.keys(widgets).filter(k=>themes[db.theme].includes('{{'+k+'}}')?!x[k]:HomeCanvas.prefs().hide.includes(k)),scale:+x.scale});db.weather=x.weatherText.trim()||'多云';redraw('首页设置已保存')
  });mod.classList.add('preferences')
 }
 function up(){scrollTo({top:0,behavior:motion()})}
 function motion(){return matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'}
 function down(){ $('#work').scrollIntoView({behavior:motion()})}
-function seek(str=''){category='';q=str;panel();down();$('#find').focus({preventScroll:true})}
+function seek(str=''){if(Todos.active())pageId=db.pages[0].id;category='';q=str;panel();down();$('#find').focus({preventScroll:true})}
 function goPage(id){if(organizing!==id)organizing='';pageId=id;category=q='';panel();down()}
 function choose(t){if(!themes[+t])return;previewIndex=null;db.theme=+t;save();hero()}
 function goLink(i){if(safe(i.url))window.open(safe(i.url),'_blank','noopener,noreferrer')}
@@ -150,9 +152,9 @@ document.addEventListener('click',e=>{
  list:()=>{const p=boardOwner();p.list=!p.list;save();refreshBoard()},
  filter:()=>{category=v;results()},page:()=>goPage(v),newPage:()=>pageEdit(true),pageOptions:()=>pageEdit(false),
  deletePage:()=>confirmD('删除「'+page().name+'」和其中的 '+page().items.length+' 项内容？',()=>{const keep=children(page());db.pages=db.pages.filter(p=>p.id!==pageId);pageId=db.pages[0].id;for(const s of keep)s.parentId=pageId}),
- add:()=>addMenu(),
+ tasks:()=>{closeD();goPage('@todo')},newTodo:()=>Todos.create(),transfer:TaskTools.transfer,apiKeys:TaskTools.keys,add:()=>addMenu(),todo:()=>Todos.start(),fromNote:()=>Todos.fromNote(v),findTodo:()=>Todos.open(v),
  link:()=>edit(),note:()=>edit(null,'note'),edit:()=>edit(v),
- read:()=>{let [,i]=locate(v);if(i.kind==='almanac'){closeD();goPage(locate(v)[0].id);return} show(i.title,'<p class="read">'+esc(i.note||'暂无内容')+'</p>'+btn('edit','编辑笔记','Pencil','solid',v))},
+ read:()=>{let [,i]=locate(v);if(i.kind==='almanac'){closeD();goPage(locate(v)[0].id);return} Todos.read(i)},
  star:()=>{let [p,i]=locate(v);i.star=!i.star;if(i.star){p.items=p.items.filter(z=>z!==i);p.items.unshift(i);if(p.cells)setCell(p,i.id,0)}save();results();hero();if(office.open)officeResults();toast(i.star?'已置顶':'已取消置顶')},
  remove:()=>{let [p,i]=locate(v);confirmD('确定删除「'+i.title+'」？',()=>{p.items=p.items.filter(x=>x!==i);forgetCell(p,i.id)})},
  addCal:()=>{page().items.unshift({kind:'almanac',title:'时令历书',id:uid(),icon:'CalendarDays'});q='';redraw()},
@@ -169,10 +171,10 @@ document.addEventListener('keydown',e=>{
  if(HomeCanvas.editing||mod.open||office.open||e.isComposing||e.ctrlKey||e.metaKey||e.altKey)return
  if(e.target.matches('input,textarea')){
  if(e.key==='Enter'&&e.target.matches('[data-search]')){e.preventDefault();seek(e.target.value.trim())}
- if(e.key==='Enter'&&e.target.id==='find')$('#results .folderBtn,#results .visit,#results .pageResult')?.click()
+ if(e.key==='Enter'&&e.target.id==='find')$('#results .pageResult,#results .folderBtn,#results .visit')?.click()
  return
  }
- if(e.key==='/'){e.preventDefault();if(scrollY<innerHeight*.55)finder();else seek()}
+ if(e.key==='/'){e.preventDefault();if(scrollY<innerHeight*.55)finder();else if(Todos.active())$('#tdSearch').focus();else seek()}
  if(e.key==='Escape'&&!hideHints())up()
 })
 mod.addEventListener('click',e=>{if(e.target===mod){const r=mod.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)closeD()}})

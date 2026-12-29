@@ -26,6 +26,7 @@ def seed(links=None):
         list=False,
         scale=1,
         spaces=[],
+        todo=dict(todos=[], lists=[]),
         company=dict(
             id="office",
             name="公司空间",
@@ -60,6 +61,15 @@ def install(owner=None, links=None, sites=None):
         CREATE TABLE IF NOT EXISTS theme_owner(account INTEGER PRIMARY KEY, sites TEXT NOT NULL);
         CREATE TABLE IF NOT EXISTS registration(id INTEGER PRIMARY KEY,mode TEXT,invite TEXT);
         CREATE TABLE IF NOT EXISTS journal(owner INTEGER,id TEXT,moment INTEGER,body TEXT,PRIMARY KEY(owner,id));
+        CREATE TABLE IF NOT EXISTS todo_tokens(
+            id TEXT PRIMARY KEY, owner INTEGER NOT NULL, label TEXT NOT NULL,
+            digest TEXT UNIQUE NOT NULL, scopes TEXT NOT NULL, created INTEGER NOT NULL,
+            expires INTEGER NOT NULL, last_used INTEGER
+        );
+        CREATE TABLE IF NOT EXISTS todo_images(
+            owner INTEGER NOT NULL,id TEXT NOT NULL,secret BLOB NOT NULL,created INTEGER NOT NULL,
+            PRIMARY KEY(owner,id)
+        );
         CREATE TABLE IF NOT EXISTS homes(owner INTEGER PRIMARY KEY,rev INTEGER,updated INTEGER,body TEXT,change TEXT);
         CREATE TABLE IF NOT EXISTS history(owner INTEGER,rev INTEGER,updated INTEGER,body TEXT,PRIMARY KEY(owner,rev));
         """)
@@ -102,3 +112,18 @@ def create_account(name, hashed_password, code):
         )
         if config["mode"] == "invite":
             db.execute("UPDATE registration SET invite=NULL WHERE id=1")
+
+
+def save_home(db, owner, base, raw, change):
+    """Called only inside BEGIN IMMEDIATE after the caller checks the base revision."""
+    now = int(time.time() * 1000)
+    db.execute(
+        "INSERT INTO history SELECT owner,rev,updated,body FROM homes WHERE owner=?",
+        (owner,),
+    )
+    db.execute(
+        "UPDATE homes SET rev=rev+1,updated=?,body=?,change=? WHERE owner=?",
+        (now, raw, change, owner),
+    )
+    db.execute("DELETE FROM history WHERE owner=? AND rev<=?", (owner, base - 10))
+    return now

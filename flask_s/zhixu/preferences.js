@@ -36,21 +36,24 @@ function appendPages(guest) {
       base = p.name
     while (containers().some((c) => c.name === p.name)) p.name = base.slice(0, 13) + ' · ' + n++
   }
-  return { ...db, pages: [...db.pages, ...pages], spaces: [...db.spaces, ...spaces] }
+  const todo = structuredClone(db.todo)
+  Todos.merge(todo, guest.todo)
+  return { ...db, todo, pages: [...db.pages, ...pages], spaces: [...db.spaces, ...spaces] }
 }
 function offerGuest() {
   const guest = guestCopy()
   if (!guest) return
   const { records: entries = [], ...desk } = guest
+  Todos.prepare(desk)
   const folders = [desk.company, ...desk.spaces].filter(Boolean)
   const count = [...desk.pages, ...folders].reduce(
     (n, p) => n + p.items.filter((i) => i.kind !== 'almanac').length,
-    0,
+    desk.todo.todos.length,
   )
   const initial =
     account.rev === 1 &&
     !account.admin &&
-    !db.pages.some((p) => p.items.some((i) => i.kind !== 'almanac'))
+    !db.todo.todos.length && !db.pages.some((p) => p.items.some((i) => i.kind !== 'almanac'))
   sessionStorage.setItem(guestSkip, guestDraftId())
   show(
     '带入游客布置？',
@@ -60,7 +63,7 @@ function offerGuest() {
       folders.length +
       ' 个空间和 ' +
       count +
-      ' 项收藏或便笺。</p>' +
+      ' 项收藏、便笺或待办。</p>' +
       '<p>接收账号　<strong>' +
       esc(account.name) +
       '</strong></p>' +
