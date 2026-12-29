@@ -1,0 +1,58 @@
+#mix{display:block;width:100%;height:calc(100dvh - 74px);border:none;color-scheme:normal}
+#work.mixMode{min-height:100dvh}
+#mix[hidden],#content[hidden],#zx-foot[hidden]{display:none!important}
+#mix.atCover{position:fixed;inset:0;height:100dvh;z-index:999}
+body.hasSheet{overflow:hidden}
+.ribbon{width:min(280px,80vw);display:grid;gap:8px;max-height:40svh;overflow:auto;scrollbar-width:thin}
+.ribbon.paired{width:min(460px,92vw);grid-template-columns:repeat(2,minmax(0,1fr))}
+#hero .ribbon button{display:flex;gap:10px;height:43px;text-align:left;justify-content:flex-start;min-width:0;border-radius:28px;background:#11202d68;color:#fff;border:1px solid #fffae952;padding:0 15px;backdrop-filter:blur(20px);font:14px "PingFang SC",sans-serif}
+#hero .ribbon button:hover{background:#11202da6}
+#hero .ribbon span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#hero .ribbon svg{flex:none}
+body:is([data-t="1"],[data-t="3"],[data-t="4"]) #hero .ribbon button{background:#fff9;color:#263b39;border-color:#263b3936;text-shadow:none}
+@media(max-width:700px){#mix:not(.atCover){height:calc(100dvh - 60px)}}
+#work.mixMode{min-height:0}
+#work.mixMode #zx-foot{display:none}
+#work.mixMode #bar{height:74px}
+@media(max-width:700px){#work.mixMode #bar{height:60px}}
+#view [data-widget]{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:grab}
+#view [data-widget] input{user-select:text;-webkit-user-select:text}
+.directOutline{position:absolute;pointer-events:none;z-index:7;outline:1px dashed currentColor;outline-offset:4px;border-radius:7px;opacity:.83}
+.directOutline.engaged{outline-style:solid;opacity:1}
+.directOutline[hidden]{display:none}
+#hero .coverResize{display:block;position:absolute;right:-14px;bottom:-14px;pointer-events:auto;border-radius:50%;width:28px;height:28px;background:#f8f3e7;color:#254338;touch-action:none;cursor:nwse-resize;box-shadow:0 1px 8px #102a3290}
+.coverResize:before,.coverResize:after{position:absolute;content:'';background:currentColor;width:14px;height:2px;border-radius:2px;transform:rotate(-45deg);bottom:15px;right:8px}
+.coverResize:after{width:8px;bottom:11px;right:7px}
+.arrangingHero .directOutline{display:none}
+@media(pointer:coarse){#hero .coverResize{width:34px;height:34px;right:-13px;bottom:-14px}.coverResize:before,.coverResize:after{margin:3px}}
+#bar #boardStatus{display:inline-flex;align-items:center;gap:6px;margin-left:4px;white-space:nowrap;font-size:12px;flex:none;padding:7px 11px;border-radius:18px;border:1px solid var(--line);color:var(--accent);background:color-mix(in srgb,var(--accent) 7%,transparent)}
+#bar #boardStatus:hover{background:#ffffff1f}
+#bar #boardStatus i{width:6px;height:6px;flex:none;border-radius:50%;background:var(--dot,#ead4a0)}
+#bar #boardStatus[data-sync=ok]{color:var(--ink);background:transparent;border-color:transparent}
+#bar #boardStatus[data-sync=ok] i{background:#62b38a}
+#bar #boardStatus[data-sync=saving] i{animation:boardPulse .7s ease-in-out infinite alternate}
+@keyframes boardPulse{from{opacity:.35}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){#bar #boardStatus i{animation:none!important}}
+@media(max-width:740px){#bar #boardStatus{margin-left:0;padding:7px;font-size:11px;gap:4px}#bar #boardStatus[data-sync=ok] span{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}#bar #boardStatus[data-sync=ok]{padding:9px;border-color:var(--line)}#bar .tabs{min-width:0}}
+/* Keep the four default destinations visible without dropping the horizontal
+   scroll affordance for user-created pages. */
+@media(max-width:450px){
+ #bar{gap:3px;padding-inline:8px}
+ #bar .tabs button{font-size:13px;padding-inline:5px}
+ #bar #boardStatus:not([data-sync]){padding-inline:8px;gap:0}
+ #bar #boardStatus:not([data-sync]) i{display:none}
+ #bar #boardStatus:not([data-sync]) span{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+ #bar #boardStatus:not([data-sync])::after{content:'登录';font-size:12px}
+}
+@media(max-width:375px){
+ #bar{gap:2px;padding-inline:5px}
+ #bar .tabs button{font-size:12px;padding-inline:3px}
+ #bar .homeBtn{padding-right:1px;width:24px}
+ #bar>.iconOnly{width:26px}
+ #bar #boardStatus:not([data-sync]){padding-inline:5px}
+}
+@media(max-width:340px){
+ #bar{gap:1px;padding-inline:3px}
+ #bar .tabs button{padding-inline:2px}
+ #bar .homeBtn{width:22px}
+}

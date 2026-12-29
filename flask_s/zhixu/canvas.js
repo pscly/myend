@@ -41,6 +41,7 @@ const homeWidgets = [
   ],
 ]
 const addOns = [
+  ['mixBar','快捷访问条','<div class="ribbon"></div>'],
   [
     'search',
     '搜索框',
@@ -67,7 +68,7 @@ function extraWidgets(t) {
 }
 const HomeCanvas = (() => {
   const observer = new ResizeObserver(() => {
-    if (!drag) resize()
+    if (!drag && !direct?.active) resize()
   })
   const media = matchMedia('(max-width:740px), (pointer:coarse) and (max-height:500px)')
   const device = () => (media.matches ? 'phone' : 'desktop')
@@ -166,7 +167,9 @@ const HomeCanvas = (() => {
     for (const el of editor.querySelectorAll('[data-needs]')) el.disabled = !current
     editor.querySelector('[data-tool=undo]').disabled = !undo.length
   }
+/*DIRECT*/
   function mount() {
+    closeDirect(true);directOutline(null)
     if (editor) return
     scope = layoutKey()
     layout = db.heroLayouts?.[scope] || {}
@@ -256,6 +259,7 @@ const HomeCanvas = (() => {
   }
   function start() {
     if (editor) return
+    closeDirect(true);directOutline(null)
     closeD()
     collapseThemes()
     hideHints()
@@ -445,8 +449,8 @@ const HomeCanvas = (() => {
     tip.style.top = y - t.top + 'px'
   }
   function controls() {
-    const here = btn('arrangeHero', '编辑' + deviceLabel() + '布局', 'PanelsTopLeft', 'editCanvas')
-    const phone = media.matches ? '' : btn('phonePreview', '编辑手机布局', 'LayoutGrid', 'editCanvas')
+    const here = btn('arrangeHero', '管理组件', 'PanelsTopLeft', 'editCanvas')
+    const phone = media.matches ? '' : btn('phonePreview', '手机预览', 'LayoutGrid', 'editCanvas')
     return '<div class="canvasChoices">' + here + phone + '</div>'
   }
   function preview() {
@@ -516,6 +520,7 @@ const HomeCanvas = (() => {
     placeTip,
     prefs,
     setPrefs,
+    get interacting() {return !!direct},
     get editing() {
       return !!editor
     },

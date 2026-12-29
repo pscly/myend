@@ -16,6 +16,7 @@ const syncHome = (() => {
   let pending = readDraft(),
     rev = account.rev,
     changed = account.updated
+  let confirmed = normalizeHome(account.data)
   sessionStorage.setItem(tabKey, token)
   let busy = false,
     conflict = null,
@@ -51,6 +52,13 @@ const syncHome = (() => {
       avatar.title = '账号同步 · ' + labels()
       avatar.setAttribute('aria-label', avatar.title)
       avatar.textContent = name.slice(0, 1).toUpperCase()
+    }
+    const boardStatus = document.querySelector('#boardStatus')
+    if (boardStatus) {
+      boardStatus.dataset.sync = phase
+      boardStatus.title = name + ' · ' + HomeCanvas.deviceLabel() + '布局 · ' + labels()
+      boardStatus.setAttribute('aria-label',boardStatus.title)
+      boardStatus.querySelector('span').textContent = labels()
     }
     const badge = document.querySelector('#tdSync')
     if (badge) { badge.dataset.sync = phase; badge.textContent = labels() }
@@ -94,8 +102,9 @@ const syncHome = (() => {
           '<button type="button" class="sync-btn is-gold" data-sync-act="theirs">使用账号版本</button></div></div>'
         : '') +
       (problem ? '<p class="sync-alert">' + esc(problem) + '</p>' : '') +
-      '<div class="sync-scope"><p>同步首页主题、组件、城市、页面、空间、收藏、便笺、图标与布局。</p><small>时辰簿独立同步，恢复桌面不影响历史记录。</small></div>' +
+      '<div class="sync-scope"><p>文件夹、内容和首屏收藏随账号同步。电脑和手机分别保存排序、留白、大小和浮窗位置。</p></div>' +
       settingsLinks() +
+
       '<div class="sync-ft"><button type="button" class="sync-btn" data-sync-act="download">下载本机副本</button><button type="button" class="sync-btn" data-sync-act="import">导入副本</button><button type="button" class="sync-link" data-sync-act="logout">退出登录</button></div>'
     )
   }
@@ -109,7 +118,7 @@ const syncHome = (() => {
   }
   function render(data, initial = false) {
     const previous = pageId
-    db = { ...structuredClone(data), records: db?.records || account.records }
+    db = { ...normalizeHome(data), records: db?.records || account.records }
     resetBoard()
     previewIndex = null
     month = selected = null
@@ -119,6 +128,7 @@ const syncHome = (() => {
     followNow = true
     hero()
     panel()
+    frameApi()?.receive(db.mix)
     paint()
   }
   function store() {
@@ -140,22 +150,18 @@ const syncHome = (() => {
     }
   }
   function saveDraft() {
-    const data = structuredClone(pack())
+    const data = JSON.parse(JSON.stringify(pack()))
     const old = pending?.change
     pending = { base: rev, change: uid(), data }
     const stored = store()
     if (stored && old) clearDraft(old)
-    if (queued) {
-      conflict = queued
-      queued = null
-    }
     if (conflict) {
       state('conflict')
-      return stored
+      return true
     }
     state('pending')
     schedule(250)
-    return stored
+    return true
   }
   function schedule(ms) {
     clearTimeout(task)
@@ -177,20 +183,21 @@ const syncHome = (() => {
   }
   function idle() {
     return (
-      !HomeCanvas.editing && !document.querySelector('.phoneCanvas[open]') &&
+      !HomeCanvas.editing && !HomeCanvas.interacting && !frameApi()?.busy() && !document.querySelector('.phoneCanvas[open]') &&
       !gesture && !Todos.busy() &&
       !organizing &&
       !office.open &&
-      !mod.open &&
+      (!mod.open || panelOpen()) &&
       !q &&
       !document.activeElement?.matches('input,textarea,select')
     )
   }
   function accept(other) {
+    confirmed = normalizeHome(other.data)
     rev = other.rev
     changed = other.updated
     queued = conflict = null
-    render(other.data)
+    render(confirmed)
     state('ok')
   }
   function incoming(other) {
@@ -199,10 +206,29 @@ const syncHome = (() => {
       if (other.change === pending.change) {
         clearDraft(pending.change)
         pending = null
+        confirmed = normalizeHome(other.data)
         rev = other.rev
         changed = other.updated
         state('ok')
         return
+      }
+      if (!idle()) {
+        queued = other
+        state('new')
+        return
+      }
+      if (pending.base === rev && confirmed) {
+        const remote = normalizeHome(other.data)
+        const combined = reconcileHome(confirmed,pending.data,remote)
+        if (combined) {
+          confirmed = remote
+          rev = other.rev
+          changed = other.updated
+          queued = null
+          render(combined)
+          saveDraft()
+          return
+        }
       }
       conflict = other
       queued = null
@@ -217,9 +243,13 @@ const syncHome = (() => {
   }
   async function run() {
     if (paused || busy || conflict) return
-    if (queued && idle() && !pending) {
-      accept(queued)
-      schedule(5000)
+    // An update received mid-drag must never replace the board under the pointer.
+    if (queued) {
+      if (!idle()) { schedule(450); return }
+      const remote = queued
+      queued = null
+      incoming(remote)
+      if (!conflict) schedule(pending ? 0 : 5000)
       return
     }
     busy = true
@@ -245,6 +275,7 @@ const syncHome = (() => {
       if (!r.ok) throw Error('network')
       if (sent) {
         const result = await r.json()
+        confirmed = normalizeHome(sent.data)
         rev = result.rev
         changed = result.updated
         clearDraft(sent.change)
@@ -265,7 +296,7 @@ const syncHome = (() => {
     } finally {
       busy = false
       if (!paused && !conflict && phase !== 'error')
-        schedule(phase === 'offline' ? 5000 : pending ? 100 : 5000)
+        schedule(phase === 'offline' ? 5000 : queued ? 450 : pending ? 100 : 5000)
     }
   }
   function download() {
@@ -318,7 +349,7 @@ const syncHome = (() => {
           download()
           const r = await request('home', {
             method: 'PUT',
-            body: JSON.stringify({ base: rev, change: uid(), data: copy.data }),
+            body: JSON.stringify({ base: rev, change: uid(), data: normalizeHome(copy.data) }),
           })
           if (r.status === 409) {
             incoming(await r.json())
@@ -387,6 +418,7 @@ const syncHome = (() => {
       if (action === 'theirs') download()
     }
     if (action === 'mine' && pending) {
+      confirmed = normalizeHome(other.data)
       rev = other.rev
       changed = other.updated
       conflict = queued = null
@@ -414,6 +446,7 @@ const syncHome = (() => {
     }
     if (pending && pending.base !== account.rev) {
       conflict = account
+      confirmed = null
       rev = pending.base
       phase = 'conflict'
     } else if (pending) phase = 'pending'

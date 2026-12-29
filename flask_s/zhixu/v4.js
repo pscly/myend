@@ -62,7 +62,7 @@ function enhanceHero(t){
  bar.insertAdjacentHTML('beforeend','<span class="v4-sep"></span>'+btn('finder','快捷搜索 ( / )','Search','iconOnly'))
  if(t!==2)bar.insertAdjacentHTML('beforeend',btn('records','时辰簿','History','iconOnly'))
  bar.append(...right.children)
- if(t===4)bar.querySelector('.tune').insertAdjacentHTML('beforebegin',btn('arrangeHero','布置','PanelsTopLeft','openCanvas'))
+
  right.remove()
  if(account)syncHome.paint();else bar.querySelector('.avatar').setAttribute('aria-label','登录或注册')
 }
@@ -80,7 +80,7 @@ document.addEventListener('keydown',e=>{
  }
 },true)
 function extraActions(v){
- return {finder,look:()=>{if(!account?.presets){closeD();show('物候风景','<img class="previewHou" alt="物候风景" src="'+esc(houArt[+v])+'">');return}previewIndex=+v;closeD();if(db.theme!==2){db.theme=2;save()}hero();up()},
+ return {finder,openPin:()=>{closeD();launchPin(v)},look:()=>{if(!account?.presets){closeD();show('物候风景','<img class="previewHou" alt="物候风景" src="'+esc(houArt[+v])+'">');return}previewIndex=+v;closeD();if(db.theme!==2){db.theme=2;save()}hero();up()},
   findPage:()=>{closeD();goPage(v)}, findOffice:()=>{closeD();openOffice(v)},
   findNote:()=>{const [p,i]=locate(v);closeD();if(isFolder(p)){enterSpace(p.id,i.title);return}goPage(p.id);if(i.kind==='note')Todos.read(i)}}
 }
@@ -96,11 +96,15 @@ function finder(){
    const tag=url?'a':'button', attrs=url?'href="'+esc(safe(url))+'" rel="noreferrer noopener" target="_blank"':'type="button" data-act="'+action+'" data-v="'+esc(id)+'"'
    items.push('<'+tag+' '+attrs+'>'+(typeof icon==='object'?compactIcon(icon):ico(icon,18))+'<strong>'+esc(title)+'</strong><small>'+esc(detail)+'</small></'+tag+'>')
   }
-  for(const s of spaces()){
+  for(const s of spaces().filter(s=>!isMixed(s))){
    const count=s.items.filter(i=>matchItem(i,term)).length
    if(includesText(s.name,term)||count)add('findSpace',s.id,s.name,term&&count?count+' 项匹配':'打开小窗',s)
   }
-  const list=db.pages.flatMap(p=>p.items.map(i=>({p,i}))).filter(({i})=>i.kind!=='almanac'&&(term?matchItem(i,term):i.star))
+  for(const n of db.mix.items){
+   if(term?includesText([n.name,n.url,n.text,n.tag].join(' '),term):db.mix.pins.includes(n.id))
+    add('openPin',n.id,n.name,'快捷访问',n.kind==='folder'?'FolderOpen':'Link2')
+  }
+  const list=db.pages.filter(p=>p.id!=='home').flatMap(p=>p.items.map(i=>({p,i}))).filter(({i})=>i.kind!=='almanac'&&(term?matchItem(i,term):i.star))
   list.sort((a,b)=>Number(!!b.i.star)-Number(!!a.i.star))
   for(const {i,p} of list)add('findNote',i.id,i.title,p.name,i,i.kind==='link'?i.url:null)
   if(includesText('待办 清单 todo',term))add('tasks','','待办','独立清单','ListChecks')

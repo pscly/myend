@@ -18,9 +18,30 @@ function startMember() {
   if (guestCopy() && sessionStorage.getItem(guestSkip) !== guestDraftId()) offerGuest()
 }
 function appendPages(guest) {
-  const pages = guest.pages,
+  const mix=structuredClone(db.mix)
+  const target=uid()
+  if(guest.mix.items.length){
+    const keys=new Map([['desk',target],...guest.mix.items.map(i=>[i.id,uid()])])
+    const ref=id=>keys.get(id)||id
+    mix.items.push({id:target,parent:'desk',name:'游客收藏',group:mix.prefs.desk.groups[0],kind:'folder',size:'bar',icon:'Folder',color:0})
+    for(const item of guest.mix.items)mix.items.push({...item,id:ref(item.id),parent:ref(item.parent)})
+    for(const [id,cfg] of Object.entries(guest.mix.prefs)){
+      if(id==='home')continue
+      for(const layout of [cfg,cfg.desktop,cfg.phone].filter(Boolean)){
+        if(layout.order)layout.order=layout.order.map(ref)
+        if(layout.priority)layout.priority=ref(layout.priority)
+        for(const field of ['groupByTile','slots','sizes','xy','boundsByTile']){
+          if(layout[field])layout[field]=Object.fromEntries(Object.entries(layout[field]).map(([k,v])=>[ref(k),v]))
+        }
+      }
+      mix.prefs[ref(id)]=cfg
+    }
+    mix.pins.push(...guest.mix.pins.map(ref))
+  }
+  const pages = guest.pages.filter(p=>p.id!=='home'),
     spaces = [guest.company, ...guest.spaces].filter(Boolean)
-  const all = [...pages, ...spaces]
+  const all = [...pages]
+  for(const p of all)all.push(...spaces.filter(s=>s.parentId===p.id))
   const ids = new Map(all.flatMap((p) => [p, ...p.items]).map((i) => [i.id, uid()]))
   for (const p of all) {
     p.id = ids.get(p.id)
@@ -38,22 +59,22 @@ function appendPages(guest) {
   }
   const todo = structuredClone(db.todo)
   Todos.merge(todo, guest.todo)
-  return { ...db, todo, pages: [...db.pages, ...pages], spaces: [...db.spaces, ...spaces] }
+  return { ...db, mix, todo, pages: [...db.pages, ...pages], spaces: [...db.spaces, ...all.slice(pages.length)] }
 }
 function offerGuest() {
   const guest = guestCopy()
   if (!guest) return
-  const { records: entries = [], ...desk } = guest
+  const { records: entries = [], ...desk } = normalizeHome(guest)
   Todos.prepare(desk)
   const folders = [desk.company, ...desk.spaces].filter(Boolean)
   const count = [...desk.pages, ...folders].reduce(
     (n, p) => n + p.items.filter((i) => i.kind !== 'almanac').length,
-    desk.todo.todos.length,
+    desk.todo.todos.length + desk.mix.items.length,
   )
   const initial =
     account.rev === 1 &&
     !account.admin &&
-    !db.todo.todos.length && !db.pages.some((p) => p.items.some((i) => i.kind !== 'almanac'))
+    !db.mix.items.length && !db.todo.todos.length && !db.pages.some((p) => p.items.some((i) => i.kind !== 'almanac'))
   sessionStorage.setItem(guestSkip, guestDraftId())
   show(
     '带入游客布置？',
@@ -73,12 +94,12 @@ function offerGuest() {
         initial
           ? [
               ['use', '采用游客首页和主题'],
-              ['append', '追加为新页面'],
+              ['append', '追加收藏和页面'],
               ['keep', '保留账号首页'],
             ]
           : [
               ['keep', '保留账号首页'],
-              ['append', '追加为新页面'],
+              ['append', '追加收藏和页面'],
             ],
       ) +
       (entries.length

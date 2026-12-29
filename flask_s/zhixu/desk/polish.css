@@ -1,0 +1,137 @@
+/* The mountain photograph stays visible under all three panel palettes. */
+:root{--song:"Source Han Serif SC","Songti SC","STSong","Noto Serif SC",serif;--brass:#c59b5f}
+body{--warm:#ffe2ad;--quiet:#f1f3eee0}
+body[data-skin=paper]{--warm:#885e29;--quiet:#445951;--ink:#243033;--base:248 246 241}
+#page[data-tone=paper]{--warm:#885e29;--quiet:#445951}
+#page[data-tone=mist],#page[data-tone=night]{--warm:#ffe2ad;--quiet:#f1f3eee0}
+body[data-skin=mist]:after{background:linear-gradient(180deg,#0e222992 0%,#19343c4a 33%,#0c1e26a8 100%),#1025274a}
+body[data-skin=paper]:after{background:linear-gradient(145deg,#f8f6efe0,#dce4e2b5 80%)}
+:is(#page,.under) .heading h1{letter-spacing:.075em;font-weight:600;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.seasonStamp{display:flex;gap:12px;align-items:center;margin-left:6px;border-left:1px solid var(--line);padding-left:18px;letter-spacing:.1em;line-height:1.15;font:14px var(--song);white-space:nowrap}
+.seasonStamp b{font-weight:600;color:var(--warm)}
+.seasonStamp span{font-size:13px;color:var(--quiet)}
+:is(#page,.under) .tools [data-a=redo] svg{transform:scaleX(-1)}
+:is(#page,.under) .tools .searchTrigger kbd{display:none}
+@media(min-width:851px){
+ body:not(.floating) #page .heading .tools .searchTrigger,.under .heading .tools .searchTrigger{
+ border-radius:20px;width:clamp(194px,19vw,240px);justify-content:start;gap:10px;background:rgb(var(--base)/.24);color:var(--quiet);padding-inline:14px 10px;border:1px solid var(--line);margin-right:6px}
+ body:not(.floating) #page .heading .tools .searchTrigger:hover{background:rgb(var(--base)/.48);border-color:var(--warm)}
+ body:not(.floating) #page .heading .tools .searchTrigger span,.under .heading .tools .searchTrigger span{display:inline;font-size:13px;letter-spacing:.04em}
+ body:not(.floating) #page .heading .tools .searchTrigger kbd,.under .heading .tools .searchTrigger kbd{display:inline-block;margin-left:auto;border:1px solid var(--line);border-radius:5px;font:13px/20px ui-monospace,monospace;width:20px}
+}
+@media(max-width:850px){.seasonStamp{display:none}}
+@media(max-width:520px){
+ #page:not(.small) .heading .tools{gap:1px}
+ #page:not(.small) .heading h1{max-width:none;flex-shrink:1}
+ #page:not(.small) .heading .tools button{min-width:31px;width:31px;padding:0}
+ #page:not(.small) .heading .tools button.primary{min-height:32px;height:32px}
+ #page:not(.small) .heading{gap:6px;flex-wrap:nowrap}
+}
+@media(max-width:355px){
+ body:not(.floating) #page .heading:has([data-a=redo])>[data-a=back]{display:none}
+}
+#page .group-title{gap:7px}
+#page .group-title>button:first-child{font-size:16px;font-weight:600;letter-spacing:.09em}
+:is(#page,.under) .group-title:before{width:5px;height:5px;margin-right:1px;background:var(--warm)}
+:is(#page,.under) .group-title i{margin-inline:6px 0;background:linear-gradient(90deg,var(--line),transparent 95%)}
+:is(#page,.under) .group-title small{font:12px/1.5 ui-sans-serif,sans-serif;font-variant-numeric:tabular-nums;opacity:.9}
+:is(#page,.under) .grid .tile:not(.spacer)>.strip{box-shadow:inset 0 1px 0 #ffffff0a,0 3px 12px #0a243009;border-color:color-mix(in srgb,var(--ink) 16%,transparent)}
+:is(#page,.under) .grid .tile>.entry>.glyph{box-shadow:inset 0 1px 1px #ffffff30,0 3px 7px #10252c18}
+:is(#page,.under) .grid .tile.bar:not(.compact) .entry>.folder,
+:is(#page,.under) .grid .tile.bar:not(.compact) .entry>.glyph{width:39px}
+:is(#page,.under) .grid .tile.bar:not(.compact) .entry{gap:14px}
+:is(#page,.under) .entry .info small{color:var(--quiet)}
+:is(#page,.under) .tile.icon strong{font-weight:500;letter-spacing:.015em}
+body:not([data-skin=paper]) .desk:not([data-tone=paper]) .tile.icon strong{text-shadow:0 1px 5px #0714197a}
+.grid .entry>.folder{gap:2px;box-shadow:inset 0 1px 2px #ffffff40,0 2px 5px #12202022}
+.grid .entry>.folder .glyph{border-radius:4px}
+.grid .tile:not(.sizing) .tileResize{transition:opacity .15s,background .15s}
+@media(hover:hover) and (pointer:fine){
+ .grid .tile:not(:hover,:focus-within,.sizing) .tileResize,.under .grid .tile .tileResize{opacity:0}
+ body:not([data-gesture]) #page .tile:not(.spacer)>.entry:hover{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--warm) 40%,transparent),0 5px 16px #10211913}
+ body:not([data-gesture]) #page .tile:hover .entry>svg{opacity:0}
+ body:not([data-gesture]) #page .tile:hover .itemMore{opacity:1}
+}
+@media(pointer:coarse){
+ #page .grid .tile:not(.spacer,.sizing) .tileResize{opacity:.32}
+ #page .grid .tile .tileResize::before{width:9px;height:1.5px}
+ #page .grid .tile .tileResize::after{width:5px;height:1.5px}
+ #page .grid .tile:not(.spacer) .itemMore{opacity:.53}
+ #page .group-title>button:first-child{font-size:15px}
+ #page .group-title{gap:4px}
+ #page .grid .tile.compact:not(.icon) .info small{font-size:11px}
+}
+#page .tile.located>.entry{outline:2px solid var(--warm);outline-offset:2px;box-shadow:0 0 0 6px #c59b5f33,0 8px 20px #c59b5f38}
+@media(prefers-reduced-motion:no-preference){
+ body:not([data-gesture]) #page .tile.located{animation:lookupFlash .55s var(--ease)}
+ @keyframes lookupFlash{40%{translate:0 -2px}}
+ body:not([data-gesture]) .grid .tile:not(.spacer) .entry:active{scale:.975;border-color:var(--warm)}
+}
+dialog .pick:has([data-a=kind]):not(:has([data-v=bulk])){grid-template-columns:repeat(4,minmax(0,1fr))}
+dialog{--ink:#243033;--sub:#5c6e70;--line:#263f351c;color:var(--ink);background:#f8f6f1}
+dialog .dialogHead h2{font-family:var(--song);letter-spacing:.055em}
+dialog .dialogHead button{border-radius:50%}
+dialog .line{border-radius:12px}
+dialog .line:hover{background:#e3ebe5}
+dialog .line svg{opacity:.8}
+dialog .pick button{border-radius:10px}
+dialog .save{border-radius:13px;background:#23483f;color:#fffdf6}
+dialog .save:hover{background:#173b32}
+dialog:has(.lookup){width:min(580px,calc(100vw - 24px));border-radius:22px}
+dialog:has(.lookup) form{padding:20px 22px 14px}
+dialog:has(.lookup) .dialogHead{margin:0 0 10px 2px}
+.lookup .query{display:flex;align-items:center;gap:10px;border:1px solid #354b4225;background:#fffef9;border-radius:14px;padding:0 13px;color:#526761;margin:0}
+.lookup .query:focus-within{border-color:#ac844c;box-shadow:0 0 0 3px #c59b5f17}
+.lookup .query input[type=search]{margin:0;font:15px/1.6 "PingFang SC",sans-serif;height:46px;min-width:0;outline:none;border:0;background:none;padding:0;color:#243033}
+.matchSummary{font-size:12px;color:#5c6e70;margin:16px 5px 7px}
+.lookup #hits{height:min(46dvh,360px);max-height:none;margin:0;overscroll-behavior:contain;scrollbar-width:thin}
+.lookup .hit{display:flex;align-items:center;gap:4px;padding:2px 6px 2px 0;border-radius:13px;border:1px solid transparent}
+.lookup .hit.active,.lookup .hit:focus-within{background:#e3ebe6;border-color:#cbdad1}
+.lookup .result{padding:8px 10px;text-align:left;flex:1;min-width:0;justify-content:start;gap:12px}
+.lookup .result:hover{background:transparent}
+.lookup .result>span{flex:1;min-width:0}
+.lookup .result strong{display:block;font-weight:550;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;font-size:14px}
+.lookup .result small{font-size:12px;line-height:1.6;direction:rtl;unicode-bidi:plaintext}
+.lookup .locate{padding:0 10px;color:#3d6659;font-size:12px;gap:4px;flex:none}
+.lookup .locate svg{width:15px}
+.lookup .locate:hover{background:#fffaf0;color:#79511c}
+.lookup .keyGuide{display:flex;gap:18px;padding:14px 4px 0;color:#5c6e70;border-top:1px solid var(--line);font-size:12px}
+.lookup .noMatch{text-align:center;color:#5c6e70;margin:48px auto;font-size:13px}
+@media(max-width:520px),(pointer:coarse){
+ dialog:has(.lookup) form{padding:15px}
+ .lookup .query input[type=search]{font-size:16px}
+ .lookup .keyGuide{display:none}
+ .lookup .result{gap:9px;padding:8px}
+ .lookup .locate{padding:0 7px}
+ .lookup .result>.glyph,.lookup .result>.folder{width:33px}
+}
+/* The grid appears only while arranging, below the fixed hit targets. */
+body[data-gesture] #page .grid.mix:has(.source,.sizing,.dropSpot)::before{
+ content:'';position:absolute;inset:calc(var(--gap) / -2);
+ background:radial-gradient(circle at 1.5px 1.5px,currentColor 1.1px,transparent 1.6px)
+  0 0/var(--columnStep) calc(var(--row) + var(--gap));
+ color:var(--warm);opacity:.52;pointer-events:none
+}
+body.floating #page.small .heading h1{display:none}
+body.floating #page.small .heading{flex-wrap:nowrap}
+body.floating #page.small .heading .tools{margin-left:auto;order:initial;width:auto}
+body.floating #page.compactWindow .heading{gap:2px}
+body.floating #page.compactWindow .heading .tools{gap:0}
+body.floating #page.compactWindow .heading .tools button{min-width:29px;width:29px}
+@media(max-width:365px){
+ #page .grid .tile.icon.compact .info{padding-inline:1px}
+ #page .grid .tile.icon.compact .info strong{font-size:11px;letter-spacing:0}
+ #page .grid .tile.bar.compact .entry{padding-left:7px;padding-right:15px;gap:5px}
+ #page .grid .tile.bar.compact .entry>.glyph,#page .grid .tile.bar.compact .entry>.folder{width:26px}
+ #page .grid .tile.bar.compact .info strong{letter-spacing:0}
+ #page .grid .tile.bar.compact .info small{font-size:10px}
+}
+
+#zx-foot{display:flex;flex-wrap:wrap;justify-content:center;gap:16px;font-size:12px;padding:28px 0 8px;opacity:.8}
+#zx-foot a{color:inherit;text-underline-offset:3px}
+/* A new row must not displace the grid when a scrollbar appears. */
+#page,.under{scrollbar-gutter:stable both-edges}
+.glyph img{height:100%;width:100%;object-fit:contain;border-radius:inherit;pointer-events:none}
+.glyph img + svg{display:none}
+.glyph img.failed{display:none}
+.glyph img.failed + svg{display:block}

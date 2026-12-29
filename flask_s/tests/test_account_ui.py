@@ -142,12 +142,27 @@ class AccountUITest(unittest.TestCase):
         self.assert_session_user(None)
         self.assert_signed_in(self.submit("/login"))
 
+    def test_old_client_cannot_erase_synced_shortcuts(self):
+        self.assert_signed_in(self.submit("/reg?next=/home"), "/home")
+        self.client.get("/home")
+        with self.client.session_transaction() as session:
+            headers = {"X-Session": session["stamp"]}
+        old = self.client.get("/api/home", headers=headers).get_json()
+        board = dict(version=1, items=[], pins=[], prefs={"desk": {"groups": ["常用"]}})
+        body = dict(base=old["rev"], change=str(uuid4()), data={**old["data"], "mix": board})
+        saved = self.client.put("/api/home", headers=headers, json=body)
+        self.assertEqual(saved.status_code, 200)
+        stale = dict(base=saved.get_json()["rev"], change=str(uuid4()), data=old["data"])
+        response = self.client.put("/api/home", headers=headers, json=stale)
+        self.assertEqual(response.status_code, 409)
+        self.assertEqual(self.client.get("/api/home", headers=headers).get_json()["data"]["mix"], board)
+
     def test_custom_home_and_private_drive(self):
         self.assertEqual(self.client.get("/api/home").status_code, 401)
         self.assert_signed_in(self.submit("/reg?next=/home"), "/home")
         page = self.client.get("/home")
         self.assertIn(b'"presets": false', page.data)
-        self.assertEqual(page.headers["X-Zhixu-Version"], "1.0.3")
+        self.assertEqual(page.headers["X-Zhixu-Version"], "1.0.4")
         self.assertEqual(self.client.get("/files2/").status_code, 302)
         self.assertEqual(self.client.get("/api/home").status_code, 401)
         with self.client.session_transaction() as session:

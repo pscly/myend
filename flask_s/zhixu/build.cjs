@@ -4,7 +4,7 @@ let sprites=[...new Set(names)].filter(n=>icons[n]).map(n=>'<symbol id="ic'+n+'"
 const asset=path=>{if(!fs.existsSync(path))throw Error(path);return path}
 const houArt=Array.from({length:72},(_,i)=>asset('hou/'+i+'.webp'))
 if(new Set(houArt.map(path=>fs.readFileSync(path).toString('base64'))).size!==72)throw Error('缺少独立候景')
-const template=read('base.html').replace('SPRITES',()=> '<!--'+read('art/Lucide-LICENSE.txt')+'-->'+sprites).replace('/*COMMON*/',()=>read('main.css')+read('design/office.txt').split('</style>')[0].replace('<style>','')+read('office.css')+read('solar.css')+read('notes.css')+read('v4.css')+read('board.css')+read('grid.css')+read('icons.css')+read('sync.css')+read('brand.css')+read('canvas.css')+read('todos.css')).replace('/*LIB*/',()=> '/*'+read('vendor/package/LICENSE')+'*/'+read('vendor/package/lunar.js')).replace('/*APP*/',()=>[read('solar.js'),read('main.js').trim().replace(/boot\(\)$/, ''),read('office.js'),read('location.js'),read('phenology.js'),read('seasons.js'),read('v4.js'),read('board.js'),read('move.js'),read('grid.js'),read('spaces.js'),read('icons.js'),read('journal.js'),read('preferences.js'),read('canvas.js'),read('photos.js'),read('task-tools.js'),read('todos.js'),'/*START*/'].join('\n;\n')).replace('/*HOUART*/',()=>inject(houArt))
+const template=read('base.html').replace('SPRITES',()=> '<!--'+read('art/Lucide-LICENSE.txt')+'-->'+sprites).replace('/*COMMON*/',()=>read('main.css')+read('design/office.txt').split('</style>')[0].replace('<style>','')+read('office.css')+read('solar.css')+read('notes.css')+read('v4.css')+read('board.css')+read('grid.css')+read('icons.css')+read('sync.css')+read('brand.css')+read('canvas.css')+read('todos.css')+read('desk/bridge.css')).replace('/*LIB*/',()=> '/*'+read('vendor/package/LICENSE')+'*/'+read('vendor/package/lunar.js')).replace('/*APP*/',()=>[read('solar.js'),read('main.js').trim().replace(/boot\(\)$/, ''),read('office.js'),read('location.js'),read('phenology.js'),read('seasons.js'),read('v4.js'),read('board.js'),read('move.js'),read('grid.js'),read('spaces.js'),read('icons.js'),read('journal.js'),read('preferences.js'),read('canvas.js').replace('/*DIRECT*/',()=>read('desk/cover.js')),read('photos.js'),read('task-tools.js'),read('todos.js'),read('desk/account.js'),'const panelSource='+inject(require('./desk/build.cjs')(read)),read('desk/bridge.js'),'/*START*/'].join('\n;\n')).replace('/*HOUART*/',()=>inject(houArt))
 const themes=[0,1,2,3].map(n=>{
  let src=read(n===2?'design/seasons.txt':'design/neon'+n+'.txt')
  if(!src.includes('</style>'))return '<div>预览中</div>'
@@ -18,10 +18,10 @@ const images=['lake','forest','sunset','night','cloud','bridge','land7','land8',
 function inject(s){return JSON.stringify(s).replaceAll('<','\\u003c')}
 const blank=read('design/blank.html')
 const common=template.replace('/*SITES*/','{}').replace('/*IMAGES*/',()=>inject(images))
-const guest=common.replace('/*ACCOUNT*/','null').replace('/*START*/','if(!HomeCanvas.startFrame())boot()')
+const guest=common.replace('/*ACCOUNT*/','null').replace('/*START*/','if(!HomeCanvas.startFrame()){boot();startMix()}')
 const sync=common.replace("connect-src 'none'", "connect-src 'self'").replace('/*PRIVATE*/','null')
  .replaceAll('可拖动预览 · 仅存本机','可拖动预览 · 随账号同步')
- .replace('/*START*/',()=>read('sync.js')+'\nif(!HomeCanvas.startFrame()){syncHome.start();startMember()}')
+ .replace('/*START*/',()=>read('sync.js')+'\nif(!HomeCanvas.startFrame()){syncHome.start();startMember();startMix()}')
 for(const [name,source] of Object.entries({guest,sync,owner:sync})){
  const available=name==='owner'?themes:[null,null,null,null]
  const html=source.replace('/*THEMES*/',()=>inject([...available,blank]))

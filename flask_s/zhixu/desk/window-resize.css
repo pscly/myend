@@ -1,0 +1,68 @@
+/* Anchor the hit target to the actual corner at every viewport width. */
+body.floating #sizer {
+ display:grid;
+ place-items:center;
+ width:44px;
+ height:44px;
+ transform:translate(-100%,-100%);
+ translate:none;
+ margin:0;
+ padding:0;
+ border:0;
+ border-radius:50%;
+ color:var(--ink);
+ background:transparent;
+ touch-action:none;
+ user-select:none;
+ -webkit-user-select:none;
+ -webkit-tap-highlight-color:transparent;
+}
+body.floating #sizer::after {
+ content:"";
+ position:absolute;
+ z-index:-1;
+ inset:5px;
+ width:auto;
+ height:auto;
+ box-sizing:border-box;
+ border:1px solid color-mix(in srgb,var(--ink) 30%,transparent);
+ background:rgb(var(--base) / .92);
+ border-radius:50%;
+ box-shadow:0 1px 5px #0002;
+ transition:background .14s;
+}
+body.floating #sizer:is(:hover,:focus-visible)::after,
+body.floating[data-window-drag="resize"] #sizer::after {
+ background:var(--ink);
+}
+body.floating #sizer:is(:hover,:focus-visible) svg,
+body.floating[data-window-drag="resize"] #sizer svg {
+ color:var(--canvas);
+}
+body.floating[data-window-drag="resize"] #sizer::before {
+ content:attr(data-size);
+ position:absolute;
+ bottom:5px;
+ right:49px;
+ color:#fff;
+ background:rgba(14,34,37,.9);
+ padding:5px 11px;
+ border-radius:30px;
+ white-space:nowrap;
+ font-size:12px;
+ font-variant-numeric:tabular-nums;
+ pointer-events:none;
+}
+body[data-window-drag],body.floating .grip {
+ user-select:none;
+ -webkit-user-select:none;
+}
+body.floating[data-window-drag="move"] .grip{cursor:grabbing}
+body.floating #page .bottom{padding-right:24px;flex-wrap:wrap}
+body.floating #page.compactWindow .heading .tools{gap:0}
+body.floating #page.compactWindow .heading .tools button{min-width:29px;width:29px}
+body.floating #page.compactWindow .bottom{gap:3px;padding-right:0}
+body.floating #page.compactWindow .bottom button{font-size:12px}
+body.floating #page.compactWindow .strip{gap:6px;padding-inline:6px}
+body.floating #page.compactWindow .strip .info strong{font-size:13px}
+body.floating #page.compactWindow .strip .info small{font-size:10px}
