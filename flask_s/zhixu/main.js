@@ -17,7 +17,7 @@ function save(){
  try{localStorage.setItem(key+'id',uid());localStorage.setItem(key+'data',JSON.stringify(db));return true}
  catch{toast('浏览器无法保存，改动仅本次有效');return false}
 }
-function boot(){resetBoard();previewIndex=null;month=selected=null;db=load('data',{...seed,records:[]});initSpaces();pageId=Todos.destination(db.landing,true);category=q=oq=section='';followNow=true;hero();panel()}
+function boot(){resetBoard();previewIndex=null;month=selected=null;db=normalizeHome(load('data',{...seed,records:[]}));initSpaces();pageId=Todos.destination(db.landing,true);category=q=oq=section='';followNow=true;hero();panel()}
 const branches='子丑寅卯辰巳午未申酉戌亥'
 const pad=n=>String(n).padStart(2,'0')
 function today(){
@@ -26,7 +26,10 @@ function today(){
  return {...v,date:v.date+' 周'+'日一二三四五六'[weekday]}
 }
 const safe=u=>{try{let a=new URL(u);return /^https?:$/.test(a.protocol)&&!a.username&&!a.password?a.href:''}catch{return ''}}
-function shortcuts(){return [...spaces().slice(0,1).map(s=>({...s,title:s.name,icon:s.icon||"Building2",kind:"office"})),...db.pages.flatMap(p=>p.items).filter(i=>i.kind==='link').sort((a,b)=>+b.star-+a.star).slice(0,3)]}
+function paintShortcuts(){
+ let links=shortcuts()
+ all('[data-link]').forEach((el,j)=>{const item=links[j];el.removeAttribute('title');el.removeAttribute('aria-label');el.innerHTML=(item?compactIcon(item):ico('Plus',19))+'<span>'+esc(item?.title||'添加链接')+'</span>';el.dataset.act='quick';el.dataset.v=j})
+}
 const outer=()=>'<span class="monogram zx-mark">知序</span>'
 function hero(){
  if(!themes[db.theme])db.theme=4
@@ -47,10 +50,9 @@ function hero(){
  if(el.dataset.val==='weather')el.title='示例天气 · 点击自定义修改'
  }
  if(t===2){$('#hourButton').hidden=HomeCanvas.prefs().hide.includes('hour');wireHints();wireSeasonNotes()}
- let links=shortcuts()
- all('[data-link]').forEach((el,j)=>{const item=links[j];el.removeAttribute('title');el.removeAttribute('aria-label');el.innerHTML=(item?compactIcon(item):ico('Plus',19))+'<span>'+esc(item?.title||'添加链接')+'</span>';el.dataset.act='quick';el.dataset.v=j})
+ paintShortcuts()
  let input=$('[data-search]'); if(input){input.placeholder='搜链接、页面和笔记';input.setAttribute('aria-label',input.placeholder)}
- HomeCanvas.mount()
+ paintPins();HomeCanvas.mount()
 }
 setInterval(tick,1000)
 document.addEventListener('visibilitychange',tick)
@@ -63,7 +65,7 @@ function panel(){
  $('#content').classList.toggle('isTasks',tasks)
  $('#content').innerHTML=tasks?Todos.screen():'<div class="heading"><div><div class="eyebrow">'+esc(who)+'<b> / </b>'+pad(db.pages.indexOf(p)+1)+'</div><h1>'+esc(p.name)+btn('pageOptions','管理页面','Settings2','iconOnly')+'</h1></div><div class="tools"><label class="search">'+ico('Search')+'<input id="find" type="search" autocomplete="off" placeholder="搜页面、笔记和待办" value="'+esc(q)+'"><kbd>/</kbd></label>'+boardTools(p)+btn('add','添加','Plus','solid')+'</div></div><div id="results"></div>'
  const tabs=$('#bar .tabs'),cur=tabs.querySelector('.selected');tabs.scrollLeft=cur.offsetLeft-tabs.offsetLeft-tabs.clientWidth/2+cur.clientWidth/2
- if(!tasks)results()
+ if(mixPanel())return; if(!tasks)results()
  else if(account)syncHome.paint()
 }
 const mod=$('#modal')
@@ -88,7 +90,7 @@ function edit(id,kind='link'){
  '<label class="field">内容与备注<textarea name="note" rows="'+(link?2:6)+'" maxlength="5000">'+esc(i.note)+'</textarea></label>'+
  tileFields(i)+
  (id?options('position','页内顺序',p.items.map((x,n)=>[n,'第 '+(n+1)+' 项'+(x===i?'（当前）':'')]),p.items.indexOf(i)):'')+
- '<div class="pair">'+options('page','放入位置',containers().map(x=>[x.id,x.name]),p.id)+field('group','分组',i.group,'list="groups" maxlength="20"')+'</div><datalist id="groups">'+[...new Set(containers().flatMap(x=>x.items.map(groupName)))].map(g=>'<option value="'+esc(g)+'"></option>').join('')+'</datalist><div class="line"><label><input type="checkbox" name="star" '+(i.star?'checked':'')+'> 置顶</label>'+(id?btn('remove','删除','Trash2','danger',id):'')+'</div>',x=>{
+ '<div class="pair">'+options('page','放入位置',containers().filter(p=>!isMixed(p)).map(x=>[x.id,x.name]),p.id)+field('group','分组',i.group,'list="groups" maxlength="20"')+'</div><datalist id="groups">'+[...new Set(containers().flatMap(x=>x.items.map(groupName)))].map(g=>'<option value="'+esc(g)+'"></option>').join('')+'</datalist><div class="line"><label><input type="checkbox" name="star" '+(i.star?'checked':'')+'> 置顶</label>'+(id?btn('remove','删除','Trash2','danger',id):'')+'</div>',x=>{
  if(!x.title.trim())return toast('请输入标题')
  if(link&&!safe(x.url))return toast('请使用 http 或 https 网址')
  let target=containers().find(z=>z.id===x.page)
@@ -116,25 +118,33 @@ function pageEdit(create){
 function confirmD(msg,fn){show('确认删除','<p>'+esc(msg)+'</p>',()=>{fn();category=q='';redraw('已删除')},'确认删除')}
 function settings(){
  let widgets={ss:'秒钟',hou:'物候',pillars:'四柱',weather:'天气',date:'日期',lunar:'农历',term:'节气',hour:'时辰',ganzhi:'干支'}
- show('自定义首页',HomeCanvas.controls()+'<small>拖动组件移动位置，拉右下角金点缩放。点「组件」添加或隐藏内容。手机和电脑分别保存。</small>'+(account?.presets?'<div class="options">'+names.map((n,i)=>!themes[i]?'':btn('choose',styleNames[i],glyphs[i],i===db.theme?'solid':'',i)).join('')+'</div>':'')+
+ show('自定义首页',HomeCanvas.controls()+pinOptions()+'<small>直接拖动首页组件，拖右下角调整大小。手机上长按移动，轻触显示缩放角。</small>'+(account?.presets?'<div class="options">'+names.map((n,i)=>!themes[i]?'':btn('choose',styleNames[i],glyphs[i],i===db.theme?'solid':'',i)).join('')+'</div>':'')+
  (db.theme===0?'<div class="scenes">'+images.map((u,i)=>'<button type="button" class="'+(db.scene===i?'cur':'')+'" data-act="chooseScene" data-v="'+i+'" aria-label="风景 '+(i+1)+'"><img src="'+u+'"></button>').join('')+'</div>':'')+
  '<div class="eyebrow">显示组件 · '+HomeCanvas.deviceLabel()+'</div><div class="checks">'+Object.entries(widgets).filter(([k])=>themes[db.theme].includes('{{'+k+'}}')).map(([k,v])=>'<label><input type="checkbox" name="'+k+'" '+(HomeCanvas.prefs().hide.includes(k)?'':'checked')+'>'+v+'</label>').join('')+'</div>'+
  options('landing','下滑默认打开',[...db.pages.map(p=>[p.id,p.name]),['@todo','待办']],Todos.destination(db.landing))+options('scale','时钟字号',[[.84,'小'],[1,'标准'],[1.1,'大']],HomeCanvas.prefs().scale)+field('weatherText','天气示例文字',db.weather,'maxlength="18" required')+'<small>时间使用北京时间，时辰与四柱按所选地点推算。天气为示例。</small>',x=>{
- db.landing=x.landing;HomeCanvas.setPrefs({hide:Object.keys(widgets).filter(k=>themes[db.theme].includes('{{'+k+'}}')?!x[k]:HomeCanvas.prefs().hide.includes(k)),scale:+x.scale});db.weather=x.weatherText.trim()||'多云';redraw('首页设置已保存')
+ applyPins(x);db.landing=x.landing;pageId=x.landing;HomeCanvas.setPrefs({hide:Object.keys(widgets).filter(k=>themes[db.theme].includes('{{'+k+'}}')?!x[k]:HomeCanvas.prefs().hide.includes(k)),scale:+x.scale});db.weather=x.weatherText.trim()||'多云';redraw('首页设置已保存')
  });mod.classList.add('preferences')
 }
 function up(){scrollTo({top:0,behavior:motion()})}
 function motion(){return matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'}
-function down(){ $('#work').scrollIntoView({behavior:motion()})}
+function down(){frameApi()?.repaint(); $('#work').scrollIntoView({behavior:motion()})}
 
 // Only bridge the gap between the cover and the panel. Inside the panel,
 // keep normal scrolling, including long lists and nested scroll areas.
+let coverWheelTail
 function setupCoverScroll() {
  const work=$('#work')
- const blocked=()=>HomeCanvas.editing || gesture || document.querySelector('dialog[open]') ||
+ const blocked=()=>HomeCanvas.editing||HomeCanvas.interacting || gesture || document.querySelector('dialog[open]') ||
   (window.visualViewport?.scale ?? 1)>1.01
  const edge=()=>Math.min(work.offsetTop,document.documentElement.scrollHeight-innerHeight)
  let wheelSum=0, lastWheel=-Infinity, locked=false
+ // The pointer can cross into the panel iframe during the same gesture.
+ coverWheelTail=()=>{
+  const now=performance.now()
+  if(!locked||now-lastWheel>180)return false
+  lastWheel=now
+  return true
+ }
  let touching=false, startY=null, settleTimer
 
  function settle(){
@@ -191,8 +201,8 @@ function setupCoverScroll() {
 }
 setupCoverScroll()
 
-function seek(str=''){if(Todos.active())pageId=db.pages[0].id;category='';q=str;panel();down();$('#find').focus({preventScroll:true})}
-function goPage(id){if(organizing!==id)organizing='';pageId=id;category=q='';panel();down()}
+function seek(str=''){if(pageId==='home'||(Todos.active()&&db.pages[0].id==='home')){showDesk('search',str);return}if(Todos.active())pageId=db.pages[0].id;category='';q=str;panel();down();$('#find').focus({preventScroll:true})}
+function goPage(id){if(id==='home')frameApi()?.go('desk');if(organizing!==id)organizing='';pageId=id;category=q='';panel();down()}
 function choose(t){if(!themes[+t])return;previewIndex=null;db.theme=+t;save();hero()}
 function goLink(i){if(safe(i.url))window.open(safe(i.url),'_blank','noopener,noreferrer')}
 function profile(){
@@ -213,7 +223,7 @@ document.addEventListener('click',e=>{
  theme:()=>choose(v),choose:()=>{choose(v);settings()},chooseScene:()=>{db.scene=+v;save();hero();settings()},
  scene:()=>{db.scene=(db.scene+1)%images.length;save();hero()},
  almanac:()=>{followNow=true;selected=month=highlight=null;let p=db.pages.find(p=>p.items.some(i=>i.kind==='almanac'));if(p)goPage(p.id);else show('时令历书','<div class="calBox"></div>');if(!p)calendar()},
- quick:()=>{let i=shortcuts()[+v];if(i?.kind==='office')openOffice();else if(i)goLink(i);else{down();edit()}},
+ quick:()=>{let i=shortcuts()[+v];if(i?.kind==='office')launchPin(i.id);else if(i)goLink(i);else showDesk()},
  list:()=>{const p=boardOwner();p.list=!p.list;save();refreshBoard()},
  filter:()=>{category=v;results()},page:()=>goPage(v),newPage:()=>pageEdit(true),pageOptions:()=>pageEdit(false),
  deletePage:()=>confirmD('删除「'+page().name+'」和其中的 '+page().items.length+' 项内容？',()=>{const keep=children(page());db.pages=db.pages.filter(p=>p.id!==pageId);pageId=db.pages[0].id;for(const s of keep)s.parentId=pageId}),

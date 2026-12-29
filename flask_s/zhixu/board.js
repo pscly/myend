@@ -64,7 +64,7 @@ function makeTile(i,p){
 function group(label,items,scope=page()){
  return '<div class="sectionTitle">'+esc(label)+' <small>'+pad(items.filter(i=>!isFolder(i)).length)+'</small></div><div class="'+boardClass(scope,!!q)+'" data-owner="'+scope.id+'">'+items.map(i=>makeTile(i,scope)).join('')+'</div>'
 }
-function results(){
+function results(){if(pageId==='home')return
  const p=page(),dest=$('#results')
  let out=''
  if(q){

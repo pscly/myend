@@ -25,7 +25,7 @@ function saveOrder(p,items){
 }
 function parentOf(folder){return byId(folder.parentId)||homePage()}
 function canMoveInto(item,dest){
- if(!dest)return false
+ if(!dest||isMixed(dest))return false
  if(!isFolder(item))return true
  for(let ancestor=dest;ancestor;ancestor=byId(ancestor.parentId))if(ancestor.id===item.id)return false
  return true

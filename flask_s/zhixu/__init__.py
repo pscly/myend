@@ -7,6 +7,7 @@ from urllib.parse import urlsplit
 from flask import Blueprint, request, jsonify, session, abort, send_from_directory
 from flask_login import current_user, login_required, logout_user
 from . import journal, attachments, todo_api
+from .mix_check import check_mix
 from .todos import validate_todos, validate_board, prepare_home
 from .store import connect, registration, seed, save_home
 
@@ -289,7 +290,9 @@ def check(data, owner):
                     require(type(n) in (float, int) and 0.1 <= n <= 3)
                 else:
                     require(type(n) in (float, int) and 0 <= n <= 1)
-    walk({k: v for k, v in data.items() if k != "heroLayouts"})
+    if "mix" in data:
+        check_mix(data["mix"])
+    walk({k: v for k, v in data.items() if k not in ("heroLayouts", "mix")})
     folders = data["spaces"] + ([data["company"]] if data.get("company") else [])
     pages = {p["id"] for p in data["pages"]}
     parents = {f["id"]: f["parentId"] for f in folders}
@@ -342,7 +345,7 @@ def write():
             abort(404)
         if prev["change"] == change:
             return jsonify(rev=prev["rev"], updated=prev["updated"])
-        if prev["rev"] != base:
+        if prev["rev"] != base or ("mix" not in data and "mix" in json.loads(prev["body"])):
             return jsonify(model(prev)), 409
         now = save_home(c, current_user.key, base, raw, change)
         return jsonify(rev=base + 1, updated=now)
