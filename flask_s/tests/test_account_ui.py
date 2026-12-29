@@ -175,6 +175,8 @@ class AccountUITest(unittest.TestCase):
         data = json.loads(re.search(r'id="zx-data">(.+?)</script>', html).group(1))
         self.assertFalse(data["account"]["presets"])
         self.assertEqual(data["themes"][:4], [None] * 4)
+        self.assertNotIn('id="study"', html)
+        self.assertNotIn(b'id="study"', guest.data)
         self.assertNotIn(data["account"]["stamp"].encode(), guest.data)
         for quoted in urls:
             path = quoted.strip('"')
@@ -208,7 +210,7 @@ class AccountUITest(unittest.TestCase):
         self.assert_signed_in(self.submit("/reg?next=/home"), "/home")
         page = self.client.get("/home")
         self.assertIn(b'"presets": false', page.data)
-        self.assertEqual(page.headers["X-Zhixu-Version"], "1.0.5")
+        self.assertEqual(page.headers["X-Zhixu-Version"], "1.0.6")
         self.assertEqual(self.client.get("/files2/").status_code, 302)
         self.assertEqual(self.client.get("/api/home").status_code, 401)
         with self.client.session_transaction() as session:
@@ -232,6 +234,21 @@ class AccountUITest(unittest.TestCase):
         self.assertIn("邀请码无效", failed.get_data(as_text=True))
         self.assert_session_user(None)
 
+    def test_study_options_preserve_original_layout(self):
+        from zhixu import check
+        from zhixu.store import seed
+        home = seed()
+        home["heroLayouts"] = {"4-phone": {"clock": {"x": .2, "y": .5, "s": 1.2}}}
+        home["study"] = dict(enabled=True, night=False, art="ink", picks=["x", "y"])
+        check(home, True)
+        self.assertEqual(home["heroLayouts"]["4-phone"]["clock"]["s"], 1.2)
+        with self.assertRaises(ValueError):
+            check(home, False)
+        for invalid in [dict(art="invalid"), dict(glass=1), dict(picks=["x", "x"]),
+                        dict(picks=["__proto__"]), dict(picks=list("abcdefghi"))]:
+            with self.subTest(invalid=invalid), self.assertRaises(ValueError):
+                check({**home, "study": invalid}, True)
+
     def test_presets_require_designated_id_and_install_preserves_data(self):
         self.assert_signed_in(self.submit("/reg"))
         with closing(connect()) as db, db:
@@ -244,6 +261,7 @@ class AccountUITest(unittest.TestCase):
         page = self.client.get("/")
         self.assertIn(b'"presets": true', page.data)
         self.assertIn(b'"theme": 4', page.data)
+        self.assertIn(b'id="study"', page.data)
         self.assertIn("no-store", page.headers["Cache-Control"])
         self.assertEqual(self.client.get("/zhixu/owner.html").status_code, 404)
 

@@ -1,0 +1,67 @@
+<div class="folio">
+ <div class="topLine">
+  <button class="wordMark" data-do="home" title="回到首页">
+   <svg viewBox="0 0 48 48" aria-hidden="true"><clipPath id="roundHill"><circle cx="24" cy="24" r="22"/></clipPath><g clip-path="url(#roundHill)"><circle cx="24" cy="24" r="22" fill="#e2e8d5"/><circle cx="30" cy="14" r="7" fill="#ef8d55"/><path d="M-5 20Q10 9 25 24T54 27V50H-5" fill="#61ac96"/><path d="M-4 36Q12 35 25 25T50 18V48H-4" fill="#12836f"/><path d="M-5 24Q11 22 23 33T54 32V50H-5" fill="#073f36"/><path d="M-5 24Q11 22 23 33T54 32" stroke="#fff9df" stroke-width="1.6" fill="none"/></g></svg>
+   <strong>知序</strong>
+  </button>
+  <nav class="floatNav" aria-label="主要功能">
+    <i></i>
+    <button data-do="home" aria-label="首页" title="首页">{{House}}<span>首页</span></button>
+    <button data-do="desk" aria-label="快捷访问" title="快捷访问">{{LayoutGrid}}</button>
+    <button data-do="todo" aria-label="待办" title="待办">{{ListChecks}}</button>
+    <button data-do="notes" aria-label="随手记" title="随手记">{{NotebookPen}}</button>
+    <button data-do="sky" aria-label="时令历书" title="时令历书">{{CalendarDays}}</button>
+  </nav>
+  <div class="studyTools">
+   <button data-do="night" role="switch" aria-label="夜间模式" title="切换昼夜" class="sunSwitch">{{Sun}}{{Moon}}<i></i></button>
+   <button data-do="prefs" title="外观与布局" aria-label="外观与布局" class="cir">{{SlidersHorizontal}}</button>
+   <button data-do="me" title="账号与同步" aria-label="账号与同步" class="headPic"><i></i></button>
+  </div>
+ </div>
+ <div class="folioGrid">
+  <div class="vista" aria-label="时令山水">
+   <canvas class="range"></canvas>
+   <div class="haze"></div>
+   <div class="vistaTime">
+    <button class="dayline" data-do="sky"><span id="mday"></span><i></i><span id="lday"></span></button>
+    <div class="clockLine" aria-label="北京时间"><div id="hours"></div><span id="secs"></span></div>
+    <div class="underTime">北京时间<span> · </span><button data-act="location">{{MapPin}}<span id="homeCity"></span>{{ChevronDown}}</button></div>
+   </div>
+   <button class="bubble" aria-label="拖动放大山景，轻点切换为当候实景" title="拖动透镜 · 轻点看实景" data-do="reveal"><canvas width="340" height="340"></canvas></button>
+   <button class="expandView optical" data-do="expand" aria-label="进入沉浸首页" title="沉浸首页">{{Maximize2}}</button>
+   <button class="currentSeason" data-do="season"><strong id="sName"></strong><small id="sStep"></small><span id="sPhase"></span></button>
+   <div class="viewStepper">
+    <button data-do="prev" title="上一候" aria-label="上一候" class="optical">{{ChevronLeft}}</button>
+    <button data-do="live" title="回到当前" class="optical">当下</button>
+    <button data-do="next" title="下一候" aria-label="下一候" class="optical">{{ChevronRight}}</button>
+   </div>
+   <div id="seasonPeek" class="peek"></div>
+  </div>
+  <section class="todayList porcelain">
+    <div class="ringHead">
+     <button class="tally" data-do="todo" title="查看全部待办" aria-label="查看全部待办">
+      <svg viewBox="0 0 132 132"><g id="marks"></g><circle class="track" cx="66" cy="66" r="49"/><circle class="sweep" cx="66" cy="66" r="49" pathLength="100" transform="rotate(-90 66 66)"/><circle class="pinDot" cx="66" cy="17" r="5"/></svg>
+      <span><b id="pct"></b><small>%</small></span>
+     </button>
+     <div class="tallyText"><button data-do="todo"><strong>今日待办</strong>{{ArrowUpRight}}</button><p>已完成 <b id="numDone"></b> / <span id="numAll"></span> 项</p></div>
+     <button data-do="add" class="addTask" aria-label="新增今日待办" title="新增今日待办">{{Plus}}</button>
+    </div>
+    <div id="focusRows"></div>
+  </section>
+  <div class="launchColumn">
+   <button data-do="find" class="askBar porcelain">{{Search}}<span>搜索链接、待办、笔记或节气</span><kbd>⌘ K</kbd></button>
+   <section class="faves porcelain">
+    <div class="cap"><button data-do="desk"><strong>快捷访问</strong>{{ArrowUpRight}}</button><button data-do="pick" class="plainIcon" title="自定义常用入口" aria-label="自定义常用入口">{{Ellipsis}}</button></div>
+    <div class="docks"></div>
+   </section>
+  </div>
+  <section class="almanacBox porcelain">
+    <div class="cap"><button data-act="records" title="打开时辰记录"><strong>此刻四柱</strong>{{History}}</button>
+     <div class="pillarTools"><button class="hourChip" data-do="hour" aria-label="查看真太阳时"></button><button data-do="copy" class="plainIcon" title="复制四柱" aria-label="复制四柱">{{Copy}}</button></div>
+    </div>
+    <div class="elements"></div>
+    <div id="hourPeek" class="peek"></div>
+  </section>
+ </div>
+ <button class="lowerCue" data-do="desk">{{ChevronDown}}<span>下滑进入面板</span></button>
+</div>

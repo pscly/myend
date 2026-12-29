@@ -13,8 +13,8 @@ function reconcileHome(base, mine, other) {
     throw conflict
   }
   function split(data){
-    const {mix,heroLayouts={},heroPrefs={},...rest}=data
-    const parts={rest,heroLayouts,heroPrefs,views:{}}
+    const {mix,heroLayouts={},heroPrefs={},study={},...rest}=data
+    const parts={rest,heroLayouts,heroPrefs,study,views:{}}
     if(mix){
       const {prefs,...tree}=mix
       parts.contents={...tree,prefs:{}}
@@ -28,7 +28,7 @@ function reconcileHome(base, mine, other) {
   try {
     const a=split(base),b=split(mine),c=split(other)
     const result=structuredClone(choose(a.rest,b.rest,c.rest))
-    for(const field of ['heroLayouts','heroPrefs']){
+    for(const field of ['heroLayouts','heroPrefs','study']){
       for(const k of new Set([a,b,c].flatMap(x=>Object.keys(x[field])))){
         const setting=choose(a[field][k],b[field][k],c[field][k])
         if(setting!==undefined)(result[field]??={})[k]=setting

@@ -207,7 +207,7 @@ def index():
     encoded = json.dumps(payload, ensure_ascii=False).replace("<", r"\u003c")
     return (
         template("owner.html" if owner else "sync.html")
-        .replace("{{OWNER}}", str(user) if payload["data"]["theme"] == 2 else "off", 1)
+        .replace("{{OWNER}}", str(user) if payload["data"]["theme"] == 2 and not payload["data"].get("study", {}).get("enabled", True) else "off", 1)
         .replace("/*ACCOUNT*/", encoded, 1)
     )
 
@@ -313,6 +313,16 @@ def check(data, owner):
     for page in data["pages"]:
         require(isinstance(page, dict))
         validate_todos(page.get("todos", []))
+    if "study" in data:
+        study = data["study"]
+        require(owner and isinstance(study, dict))
+        flags = {"enabled", "night", "effects", "glass"}
+        require(set(study) <= flags | {"picks", "art"})
+        require(all(type(study[k]) is bool for k in flags.intersection(study)))
+        require(study.get("art", "ink") in ("ink", "photo"))
+        picks = study.get("picks", [])
+        require(isinstance(picks, list) and len(picks) <= 8)
+        require(all(ident(k) for k in picks) and len(set(picks)) == len(picks))
     prefs = data.get("heroPrefs", {})
     require(isinstance(prefs, dict) and len(prefs) <= 10)
     for key, opts in prefs.items():

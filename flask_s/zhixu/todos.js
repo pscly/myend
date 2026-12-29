@@ -552,5 +552,5 @@
     choose(s,s.filter,s.day)
     refresh(db.todo)
   },30000)
-  Object.assign(Todos,{screen,open,start,create,busy,fromNote})
+  Object.assign(Todos,{studyToggle(id){const row=tree(db.todo.todos).index.get(id);if(row)toggle(db.todo,row)},screen,open,start,create,busy,fromNote})
 })()

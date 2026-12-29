@@ -9,6 +9,7 @@ function sceneInfo(n){
 }
 function displayScene(x){return sceneInfo(previewIndex??x.scene)}
 function paintScene(x){
+ if(document.body.classList.contains('floatStudy'))return
  const root=$('#view .t2');if(!root)return
  let ss=displayScene(x)
  if(root.dataset.scene===String(ss.n))return
