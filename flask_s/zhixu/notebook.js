@@ -558,9 +558,9 @@ window.createNotebook = (root, legacy) => {
       e.preventDefault()
       if(anchor.dataset.wiki){
         const n=active().find(n=>[n.title,heading(n),name(n)].includes(anchor.dataset.wiki))
-        return safeRun(()=>openNote(n,'read'))
+        return safeRun(()=>openNote(n,'feed'))
       }
-      if(dest.startsWith('#note-'))return safeRun(()=>openNote(note(dest.slice(6)),'read'))
+      if(dest.startsWith('#note-'))return safeRun(()=>openNote(note(dest.slice(6)),'feed'))
       if(dest.startsWith('#todo-')){goPage('@todo');Todos.open(dest.slice(6))}
       if(dest==='#dashboard')Modules.open('monitor')
       return
@@ -571,7 +571,7 @@ window.createNotebook = (root, legacy) => {
         lines[i]=lines[i].replace(/\[[ xX]\]/,el.checked?'[x]':'[ ]')
         return safeRun(async()=>{await settle();await modify([n.id],{body:lines.join('\n')})})
       }
-      if(!getSelection().toString())safeRun(()=>actions(bulk?'select':'read',card.dataset.id))
+      if(!getSelection().toString())safeRun(()=>actions(bulk?'select':'edit',card.dataset.id))
     }
   }
   function layout(){
@@ -640,7 +640,7 @@ window.createNotebook = (root, legacy) => {
         if(root.hidden||token!==viewToken)return
         if(!dirty&&!uploads){switchDraft(blank());setMode('feed')}
       }
-      if(id&&token===viewToken)await openNote(note(id),'read')
+      if(id&&token===viewToken)await openNote(note(id),'feed')
     }catch(e){
       if(!editor){
         root.innerHTML='<div class="nb-wait">'+esc(e.message)+' <button type="button">重试</button></div>'
