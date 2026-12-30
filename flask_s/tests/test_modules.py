@@ -122,3 +122,35 @@ class ModuleTest(unittest.TestCase):
         self.assertEqual(self.a.delete(path,json=dict(rev=row['rev'])).status_code,204)
         with module_store.db() as c:
             self.assertEqual(c.execute('SELECT count(*) FROM records').fetchone()[0],0)
+
+    def test_credit_windows_are_not_daily_costs(self):
+        sample = {
+            'unit':'Credits', 'remaining':'81.123456789', 'total':100,
+            'timezone':'Asia/Shanghai',
+            'periods':{
+                'today':{'from':'2026-09-30','to':'2026-09-30','days':1,'cost':1.5,'requests':4},
+                'last7d':{'from':'2026-09-24','to':'2026-09-30','days':7,'cost':4.5,'requests':9},
+                'last30d':{'from':'2026-09-01','to':'2026-09-30','days':30,'cost':15,'requests':80},
+            }
+        }
+        amounts, daily = balances.parse('credits',sample)
+        self.assertEqual(amounts,{'Credits':'81.123456789'})
+        self.assertEqual(list(daily),['2026-09-30'])
+        day = daily['2026-09-30']
+        self.assertEqual((day['cost'],day['requests']),('1.5',4))
+        self.assertEqual(day['windows']['7'],dict(cost='4.5',requests=9))
+        self.assertEqual(day['windows']['30'],dict(cost='15',requests=80))
+        sample['periods']['last7d']['to']='2026-09-29'
+        self.assertNotIn('7',balances.parse('credits',sample)[1]['2026-09-30']['windows'])
+        sample['periods'].pop('today')
+        self.assertEqual(balances.parse('credits',sample),(amounts,{}))
+
+    def test_credit_registry_and_units(self):
+        (module_store.directory()/'sub2api.json').write_text(
+            '{"a":{"host":"one.example.org"},"b":{"host":"two.example.org","kind":"credits"}}')
+        self.assertEqual(balances.providers()['a'][2],'sub2api')
+        self.assertEqual(balances.providers()['b'][2],'credits')
+        self.assertEqual(balances.parse('credits',{'unit':'Credits','remaining':0}),({'Credits':'0'},{}))
+        for data in ({'unit':'USD','remaining':7}, {'unit':'Credits','total':20}):
+            with self.assertRaises(module_store.Problem):
+                balances.parse('credits',data)

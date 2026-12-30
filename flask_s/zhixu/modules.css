@@ -87,3 +87,8 @@
  #zx-panel :is(input,textarea,select){font-size:16px}
 }
 @media(prefers-reduced-motion:reduce){#zx-panel[open]{animation:none}}
+
+#zx-panel .zx-cost .zx-line {flex-wrap:wrap}
+#zx-strip .zx-summary:has(button:nth-child(3)) button {flex-wrap:wrap;gap:6px 12px;padding:14px 18px}
+#zx-strip .zx-summary:has(button:nth-child(3)) strong {flex-basis:100%}
+#zx-strip .zx-summary:has(button:nth-child(3)) b {margin:0 auto 0 0;font-size:17px}

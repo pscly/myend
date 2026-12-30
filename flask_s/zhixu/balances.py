@@ -22,10 +22,12 @@ def providers():
         for slug, config in json.loads(path.read_text()).items():
             host = config["host"]
             label = config.get("name", host)
-            if (not re.fullmatch("[a-z][a-z0-9_-]{0,31}", slug) or slug in (*registry, "html")
+            kind = config.get("kind", "sub2api")
+            if (kind not in ("sub2api", "credits")
+                    or not re.fullmatch("[a-z][a-z0-9_-]{0,31}", slug) or slug in (*registry, "html")
                     or not re.fullmatch(r"[A-Za-z0-9.-]+\.[a-zA-Z]{2,}", host)):
                 raise ValueError("Invalid Sub2API registry")
-            registry[slug] = (label, "https://" + host + "/v1/usage", "sub2api")
+            registry[slug] = (label, "https://" + host + "/v1/usage", kind)
     return registry
 
 
@@ -39,11 +41,42 @@ def number(value):
         raise store.Problem("余额格式异常") from None
 
 
+def credit_usage(data):
+    # Rolling windows overlap. Keep them as summaries on the single daily row.
+    periods = data.get("periods")
+    if data.get("timezone") != "Asia/Shanghai" or not isinstance(periods, dict):
+        return {}
+    windows = {}
+    day = None
+    for name, days in (("today", 1), ("last7d", 7), ("last30d", 30)):
+        row = periods.get(name)
+        if not isinstance(row, dict):
+            continue
+        try:
+            end = date.fromisoformat(row["to"])
+            if (row["days"] != days or date.fromisoformat(row["from"]) != end - timedelta(days=days-1)
+                    or type(row["requests"]) is not int or row["requests"] < 0):
+                continue
+            cost = number(row["cost"])
+        except (KeyError, TypeError, ValueError, OverflowError, store.Problem):
+            continue
+        if days == 1:
+            day = end.isoformat()
+            item = dict(cost=cost, requests=row["requests"], unit="Credits", windows=windows)
+        elif end.isoformat() == day:
+            windows[str(days)] = dict(cost=cost, requests=row["requests"])
+    return {day: item} if day is not None else {}
+
+
 def parse(kind, data):
     usage = {}
     if kind == "deepseek":
         rows = data["balance_infos"]
         balances = {r["currency"]: number(r["total_balance"]) for r in rows}
+    elif kind == "credits":
+        if data.get("unit") != "Credits" or data.get("remaining") is None:
+            raise store.Problem("未识别的点数余额")
+        return {"Credits": number(data["remaining"])}, credit_usage(data)
     else:
         if data.get("isValid") is False:
             raise store.Problem("密钥无效，请更新", 401)

@@ -1,6 +1,6 @@
 # 知序看板
 
-登录后点击顶部图表，或打开 `/home#dashboard`。添加模块时可选择 HTML、DeepSeek 或管理员登记的 Sub2API 站点。眼睛按钮切换是否显示在首页。使用同一站点的其他账号时另建模块，防止混入原账号的历史。
+登录后点击顶部图表，或打开 `/home#dashboard`。添加模块时可选择 HTML、DeepSeek 或管理员登记的 Sub2API 或点数计费站点。眼睛按钮切换是否显示在首页。使用同一站点的其他账号时另建模块，防止混入原账号的历史。
 
 ## 部署
 
@@ -9,10 +9,15 @@
 可选的 .zx-modules/sub2api.json 仅由运维编辑，格式如下。
 
 ```json
-{"relay-example":{"name":"示例中转站","host":"relay.example.org"}}
+{
+  "relay-example":{"name":"示例中转站","host":"relay.example.org"},
+  "credits-example":{"name":"示例点数站","host":"credits.example.org","kind":"credits"}
+}
 ```
 
-仅登记你信任、确认提供 HTTPS GET /v1/usage 的公网域名。保存后刷新看板即可使用。该接口需返回 balance 和 unit（USD 或 CNY），有 daily_usage 时读取 actual_cost 和 requests。DeepSeek 使用官方 /user/balance 的 balance_infos。密钥只向所选站点发送，禁用重定向，密文绑定用户、模块、站点及完整 URL。不要更改已有标识的域名，迁移后需重新填写密钥。401 或 403 会暂停该模块的自动采集。
+仅登记你信任、确认提供 HTTPS GET /v1/usage 的公网域名。保存后刷新看板即可使用。默认该接口需返回 balance 和 unit（USD 或 CNY），有 daily_usage 时读取 actual_cost 和 requests。DeepSeek 使用官方 /user/balance 的 balance_infos。密钥只向所选站点发送，禁用重定向，密文绑定用户、模块、站点及完整 URL。不要更改已有标识的域名，迁移后需重新填写密钥。401 或 403 会暂停该模块的自动采集。
+
+点数站选择 credits，读取 remaining 和单位 Credits。只把上海时区 periods.today 的单日费用和请求数写入当日记录，last7d 和 last30d 仅作同一截止日的滚动汇总，避免重复计费。无分日数据的日期留空。
 
 每小时运行一次 `python -m zhixu.module_cli collect`。容器部署可采用 deploy 下的 systemd 单元，先检查容器名和 docker 路径，再安装到 /etc/systemd/system 并运行 `systemctl daemon-reload`、`systemctl enable --now zhixu-balances.timer`。服务退出码非零表示有站点失败。首次可通过界面添加，也可以把“站点标识到 API Key”的 JSON 对象经安全标准输入交给 `python -m zhixu.module_cli seed-owner`。只处理唯一的在用主题管理员，跳过已存在的站点。
 

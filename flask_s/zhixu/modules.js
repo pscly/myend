@@ -8,7 +8,7 @@ const Modules = (() => {
   strip.id = 'zx-strip'
   const safe = new URLSearchParams(location.search).has('safe')
   const api = '/api/modules'
-  let state, range = 7, busy = false
+  let state, selectedSite, range = 7, busy = false
   const pick = s=>dlg.querySelector(s)
   const action = (id, label, icon, style='') =>
     '<button type="button" data-cmd="'+id+'" class="'+style+'" title="'+label+'" aria-label="'+label+'">'+
@@ -22,7 +22,7 @@ const Modules = (() => {
     return payload
   }
   const fmt = (v, digits=6)=>Number(v).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:digits})
-  const amount = (v,u)=>(u==='CNY'?'¥':'$')+fmt(v)
+  const amount = (v,u)=>u==='Credits'?fmt(v,10)+' Credits':(u==='CNY'?'¥':'$')+fmt(v)
   const size = n=>n<1048576?Math.ceil(n/1024)+' KB':fmt(n/1048576,2)+' MB'
   const day = i=>new Date(Date.parse(state.today)-i*86400000).toISOString().slice(0,10)
   const stamp = at=>new Date(at*1000+28800000).toISOString().slice(5,16).replace('T',' ')
@@ -61,9 +61,12 @@ const Modules = (() => {
     const records=dates.filter((d,i)=>series[i].v!=null||costs[i].v!=null).reverse()
     const hasCosts=costs.some(p=>p.v!=null)
     const total=costs.reduce((a,p)=>a+Number(p.v||0),0)
-    return '<div class="zx-money">'+amount(last(row).values[unit],unit)+' <small>'+unit+'</small></div>'+
+    const windowTotal=row.usage[state.today]?.unit===unit?row.usage[state.today]?.windows?.[range]:null
+    const summary=windowTotal?'近 '+range+' 天费用 · '+windowTotal.requests+' 次请求':'实际费用 · 已报合计'
+    const value=last(row).values[unit]
+    return '<div class="zx-money">'+(unit==='Credits'?fmt(value,10):amount(value,unit))+' <small>'+unit+'</small></div>'+
       '<div class="zx-line zx-hint"><span>'+changes(row,unit)+'</span><span>'+stamp(last(row).at)+' 更新</span></div>'+
-      graph(series,unit)+(hasCosts?'<div class="zx-cost"><div class="zx-line"><b>实际费用</b><span>已报合计 '+amount(total,unit)+'</span></div>'+graph(costs,unit,true)+'</div>':'')+
+      graph(series,unit)+(hasCosts?'<div class="zx-cost"><div class="zx-line"><b>'+summary+'</b><span>'+amount(windowTotal?.cost??total,unit)+'</span></div>'+graph(costs,unit,true)+(windowTotal?'<p class="zx-hint">站点汇总含采集前的消费，图中仅展示已有的每日记录。</p>':'')+'</div>':'')+
       '<details><summary>每日明细 · '+unit+'</summary><table><thead><tr><th>日期</th><th>余额</th>'+(hasCosts?'<th>实际费用</th><th>请求</th>':'')+'</tr></thead><tbody>'+
       records.map(d=>{
         const v=row.balance[d]?.values[unit], u=row.usage[d]
@@ -134,7 +137,7 @@ const Modules = (() => {
     const widgetKey=JSON.stringify(widgets)
     const summary=sites.length?'<div class="zx-summary">'+sites.map(r=>{
       const values=last(r)?.values
-      return '<button class="zx-open" title="查看趋势">'+title(r)+'<b>'+
+      return '<button class="zx-open" data-site="'+r.id+'" title="查看趋势">'+title(r)+'<b>'+
         (values?Object.entries(values).map(([u,v])=>amount(v,u)).join(' · '):'—')+
         '</b><small>'+(r.error?'更新失败':last(r)?stamp(last(r).at):'待更新')+'</small>'+ico('ArrowUpRight',16)+'</button>'
     }).join('')+'</div>':''
@@ -153,9 +156,12 @@ const Modules = (() => {
     dlg.scrollTop=0
   }
   function overview(){
+    const items=state.items.slice()
+    const index=items.findIndex(r=>r.id===selectedSite)
+    if(index>0)items.unshift(...items.splice(index,1))
     const capacity=size(state.used)+' / '+state.mb+' MB'
     shell('我的看板','<div class="zx-line zx-meta"><div class="zx-tools">'+[7,30,90].map(n=>action('range'+n,n+' 天',null,range===n?'selected':'')).join('')+'</div><span>北京时间 · 每小时采集</span></div>'+
-      '<div class="zx-grid">'+state.items.map(card).join('')+
+      '<div class="zx-grid">'+items.map(card).join('')+
       (!state.items.length?'<div class="zx-empty">添加 AI 站点查看每日余额，或用 HTML 写一个自己的模块。</div>':'')+'</div>'+
       '<div class="zx-line zx-base"><span>'+ico('Database',15)+' 模块空间　'+capacity+'</span>'+
       (account.admin?action('quotas','配额管理','SlidersHorizontal'):'')+'</div>',
@@ -264,17 +270,18 @@ b{font:36px Georgia;margin-right:20px}
       dlg.scrollTop=0
     }finally{busy=false;dlg.removeAttribute('aria-busy')}
   }
-  function open(){
+  function open(focusId){
     if(dlg.open||busy)return
     shell('我的看板','正在读取…')
     dlg.showModal()
+    selectedSite=focusId
     work(()=>reload())
   }
   function start(){
     if(window!==window.top)return
     document.body.append(dlg)
     $('#study .floatNav')?.insertAdjacentHTML('beforeend',button)
-    document.addEventListener('click',e=>{if(e.target.closest('.zx-open'))open()})
+    document.addEventListener('click',e=>{const btn=e.target.closest('.zx-open');if(btn)open(btn.dataset.site)})
     document.addEventListener('keydown',e=>{if(dlg.open)e.stopImmediatePropagation()},true)
     dlg.onclose=()=>{dlg.replaceChildren()}
     dlg.onclick=e=>{
