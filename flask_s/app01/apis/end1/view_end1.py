@@ -1,5 +1,6 @@
+from time import sleep
 
-from flask import Blueprint, request, jsonify, current_app, g
+from flask import Blueprint, abort, request, jsonify, current_app, g
 from app01 import myfuncs
 from datetime import datetime
 from entities import data_saves
@@ -30,3 +31,19 @@ def index():
     data_saves.save_data(datas, 1, service_name)
     print(f'拿到ip了，ip是{data.ip}')
     return jsonify(data)
+
+
+@bp.get('/delay')
+def delay():
+    """模拟慢请求，仅在显式启用时占用当前工作线程。"""
+    if not current_app.config.get('END1_DELAY_ENABLED', False):
+        abort(404)
+
+    seconds = request.args.get('seconds', type=int)
+    if seconds is None or not 0 <= seconds <= 5:
+        return jsonify(error='seconds 必须是 0 到 5 之间的整数'), 400
+
+    sleep(seconds)
+    response = jsonify(seconds=seconds)
+    response.cache_control.no_store = True
+    return response
