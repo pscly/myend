@@ -547,11 +547,10 @@ window.createNotebook = (root, legacy) => {
     }
   }
   function renderReader(n){
-    const d=stamp(n.created),solar=currentSolar(n.created*1000)
+    const d=stamp(n.created)
     const back=refs(n)
-    $n('.nb-reader').innerHTML='<div class="nb-line nb-date"><i>'+d.slice(5,10).replace('-','.')+'</i><b>随手记</b><small>'+solar.term+'</small><div class="nb-end">'+action('feed','返回','ArrowLeft')+icon('work','放大编辑','Maximize2',n.id)+icon('edit','编辑','Pencil',n.id)+'</div></div>'+
+    $n('.nb-reader').innerHTML='<div class="nb-line nb-date"><i>'+d.slice(5,10).replace('-','.')+'</i><b>随手记</b><div class="nb-end">'+action('feed','返回','ArrowLeft')+icon('work','放大编辑','Maximize2',n.id)+icon('edit','编辑','Pencil',n.id)+'</div></div>'+
       '<article class="nb-paper"><div class="nb-line nb-meta">'+esc(name(n))+'.md · '+esc(n.folder||'收件箱')+'</div>'+
-      '<img class="nb-land" alt="" src="'+esc(houArt[solar.scene%72])+'">'+
       (n.title&&!n.body.startsWith('# ')?'<h1>'+esc(n.title)+'</h1>':'')+
       '<div class="nb-md">'+md.render(n.body)+'</div>'+extras(n)+
       '<div class="nb-line nb-actions">'+action('edit','编辑','Pencil',n.id)+action('download','下载 .md','Download',n.id)+action('copylink','复制链接','Link2',n.id)+'</div></article>'+

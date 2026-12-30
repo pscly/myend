@@ -147,10 +147,9 @@
 #nb .nb-date i{font:italic 41px Georgia;letter-spacing:-2px;color:var(--n-green)}
 #nb .nb-date b{font:700 29px var(--n-book);letter-spacing:.08em;border-left:1px solid var(--n-rule);padding-left:18px}
 #nb .nb-paper{padding:30px clamp(20px,5vw,60px) 22px;margin-bottom:26px;background:#fffefa;box-shadow:0 11px 38px #704b2410;border:1px solid var(--n-rule);border-radius:6px;overflow-wrap:anywhere}
-#nb .nb-land{width:100%;height:clamp(110px,15vw,185px);border-radius:3px;object-fit:cover;margin:16px 0 14px}
-#nb .nb-reader .nb-md{font:19px/1.95 "LXGW WenKai","Kaiti SC",var(--n-book)}
-#nb .nb-reader .nb-md :is(h1,h2,h3){font:700 1.4em/1.5 var(--n-book);letter-spacing:.05em}
-#nb .nb-reader .nb-md h1{font-size:1.7em}
+#nb .nb-reader .nb-md{font:15px/1.8 var(--n-font)}
+#nb .nb-reader .nb-md :is(h1,h2,h3){font:600 1.25em/1.55 var(--n-font);letter-spacing:0}
+#nb .nb-reader .nb-md h1{font-size:1.5em}
 #nb .nb-reader .nb-md p{margin:9px 0}
 @media(max-width:900px){
  #nb,#nb[data-mode=work]{width:100%;display:block;padding:20px 15px 40px}
@@ -177,7 +176,7 @@
  #nb .nb-date b{padding-left:10px;font-size:21px}
  #nb .nb-date small{display:none}
  #nb .nb-paper{padding:15px}
- #nb .nb-reader .nb-md{font-size:17px}
+ #nb .nb-reader .nb-md{font-size:15px;line-height:1.8}
  #nb .nb-actions{gap:2px}
 }
 @media(max-width:700px){
