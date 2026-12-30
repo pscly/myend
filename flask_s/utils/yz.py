@@ -38,8 +38,3 @@ def yz():
         close_proxy()
         return True
     deadlines(mouth=9, day=10)
-
-
-if __name__ == "__main__":
-    # yz()
-    net_yz(Dict({"激活码": "yk1ek5smcfig8y0xwpa6r7qlhj"}))

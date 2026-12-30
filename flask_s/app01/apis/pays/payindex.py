@@ -28,6 +28,7 @@ from flask import (
 from flask_login import current_user, login_required, login_user, logout_user
 
 from app01 import myfuncs
+from utils.settings import setting
 from entities import data_saves
 from entities.mymongo import MyMongo1
 from utils import send_email
@@ -143,40 +144,41 @@ def index():
 
     pay_type = pay_dic.get(p_type)[0]
 
-    pay_size_url = str(os.y.data2.get("PAY_URL"))
-    pay_pid = str(os.y.data2.get("PAY_PID"))
-    pay_key = str(os.y.data2.get("PAY_KEY"))
-    pay_pid = "153457828"
-    pay_key = "a2kK3DZ7jHHg7e3EGe6dE1dkGg2A2B87"
-    server_url = str(os.y.data2.get("SERVER_URL"))
+    pay_size_url = setting("PAY_URL").rstrip("/")
+    pay_pid = setting("PAY_PID")
+    pay_key = setting("PAY_KEY")
+    server_url = setting("SERVER_URL").rstrip("/")
+    if not (pay_size_url.startswith("https://") and pay_pid and pay_key and server_url):
+        return jsonify(message="支付服务未配置"), 503
     notify_url = server_url + "/pays/notify"
     # 商品名称 = '激活卡'
     name_1 = "vip会员"
-    web_name = "yend"
     order_id = get_order_id(str(pay_money))
 
     # # 更新一下这里，如果 pay_money 已经有小数点并且是金钱的那种两位小数的话，就不再加了, 如果不是，例如10.1 那么就加个 .0 变成 10.10，反正补充为货币那种保留两位小数点，如果是11.12.13 那么就只要前面的 11.12 这种
     pay_money = format_money(pay_money)
 
-    url_1 = f"money={pay_money}&name={name_1}&notify_url={notify_url}&out_trade_no={order_id}&pid={pay_pid}&return_url={server_url}&type={pay_type}&key={pay_key}"
-    sign = get_sign_from_query_string(url_1, pay_key)
-    pay_url = pay_size_url + "/api.php?" + url_1 + "&sign=" + sign + "&sign_type=MD5"
+    # Only the signature belongs in the request. Keep the merchant key local.
+    query = urllib.parse.urlencode({
+        "money": pay_money, "name": name_1, "notify_url": notify_url,
+        "out_trade_no": order_id, "pid": pay_pid,
+        "return_url": server_url, "type": pay_type,
+    })
+    sign = get_sign_from_query_string(query, pay_key)
+    pay_url = pay_size_url + "/api.php?" + query + "&sign=" + sign + "&sign_type=MD5"
     for _ in range(10):
-        pay_res = requests.get(pay_url, proxies={}, verify=False)
-        if pay_res and pay_res.status_code == 200:
-            pay_res_json = Dict(pay_res.json())
-            if pay_res_json.orderid:
-                return redirect(
-                    f"https://xy.znxo.cn/Submit/Mcode_Pay.php?trade_no={pay_res_json.orderid}"
-                )
+        try:
+            pay_res = requests.get(pay_url, timeout=10, allow_redirects=False)
+            if pay_res.status_code == 200:
+                pay_res_json = Dict(pay_res.json())
+                if pay_res_json.orderid:
+                    return redirect(
+                        f"https://xy.znxo.cn/Submit/Mcode_Pay.php?trade_no={pay_res_json.orderid}"
+                    )
+        except (requests.RequestException, ValueError):
+            return jsonify(message="支付服务请求失败"), 502
         time.sleep(0.5)
-
-    return render_template(
-        "404",
-        all_data={
-            "msg": "支付失败，系统错误",
-        },
-    )
+    return jsonify(message="支付服务请求失败"), 502
 
 
 @bp.route("/any/", methods=("GET", "POST"))

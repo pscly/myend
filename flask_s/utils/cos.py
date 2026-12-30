@@ -76,15 +76,3 @@ class Cos():
                 r_list.append(file_data)
         r_list.sort(key=lambda x: x['file_time'], reverse=True)
         return r_list
-
-
-if __name__ == '__main__':
-    config = {}
-    c = Cos(config)
-
-    # with open(r'‪C:\Users\pscly\Videos\2022-03-13 11-46-52.mkv')
-    # with open(r'C:\Users\pscly\Desktop\t1\b (5).txt', 'rb') as f:
-    #     file_d = f.read()
-    # x = c.upload_file2(config['Bucket'], Key='a/b/b.txt', File_2=file_d)
-    x = c.get_files(config['Bucket'])
-    pprint(x)

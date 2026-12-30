@@ -11,8 +11,21 @@ services:
     environment:
       - TZ=Asia/Shanghai
       - NODETYPE=${NODETYPE}
-      - MONGODB_PWD=${MONGODB_PWD}
-      - FILES2_PWD=${FILES2_PWD:-y}
+      - PAY_URL=${PAY_URL:-}
+      - PAY_PID=${PAY_PID:-}
+      - PAY_KEY=${PAY_KEY:-}
+      - SERVER_URL=${SERVER_URL:-}
+      - DINGTALK_WEBHOOK=${DINGTALK_WEBHOOK:-}
+      - DINGTALK_SECRET=${DINGTALK_SECRET:-}
+      - WECOM_CORP_ID=${WECOM_CORP_ID:-}
+      - WECOM_CORP_SECRET=${WECOM_CORP_SECRET:-}
+      - WECOM_AGENT_ID=${WECOM_AGENT_ID:-}
+      - WECOM_TO_USER=${WECOM_TO_USER:-}
+      - MONGODB_USER=${MONGODB_USER:-}
+      - MONGODB_PWD=${MONGODB_PWD:-}
+      - FILES2_PWD=${FILES2_PWD:-}
+      - SQLALCHEMY_DATABASE_URI=${SQLALCHEMY_DATABASE_URI:-}
+      - E_TO=${E_TO:-}
     ports:
       - "31002:31001"
     logging:
@@ -28,23 +41,3 @@ services:
         read_only: true
         bind:
           create_host_path: false
-    # depends_on:
-    #   - y_end_mongodb 
-    # links:
-    #   - y_end_mongodb:y_end_mongodb
-
-  # y_end_mongodb:
-  #   image: mongo
-  #   container_name: y_end_mongodb
-  #   restart: always
-  #   ports:
-  #     - 27020:27017
-  #   volumes:
-  #     - ./mongo/mongo_data:/data/
-  #     - ./mongo/mongo_conf:/etc/mongodb/
-  #     - ./mongo/mongo_db:/data/db/
-  #   environment:
-  #     TZ: Asia/Shanghai
-  #     MONGO_INITDB_ROOT_USERNAME: root
-  #     MONGO_INITDB_ROOT_PASSWORD: ${MONGODB_PWD:-mongodb_pwd1234}
-  #   command: mongod --directoryperdb --port 27017

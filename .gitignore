@@ -1,5 +1,4 @@
 # Byte-compiled / optimized / DLL files
-# @pscly@outlook.com
 __pycache__/
 *.py[cod]
 *$py.class
@@ -171,3 +170,14 @@ flask_s/static/up_files/
 flask_s/static/up_files2/
 
 /flask_s/y_database.db*
+
+# Local runtime state
+*.db
+*.db-*
+*.sqlite*
+*.log
+*.pem
+*.key
+**/configs/x.json
+**/configs/y_data.json
+**/data/*.txt

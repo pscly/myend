@@ -24,7 +24,7 @@ def ddns():
     )
     ym = request.args.get("ym") or request.form.get("ym") or "pscly.cn"  # 域名1 :pscly.cn
     name = request.args.get("name") or request.form.get("name")  # 域名2 :wc1
-    ym_id = request.args.get("ym_id") or request.form.get("ym_id")  # 例如 1178299063
+    ym_id = request.args.get("ym_id") or request.form.get("ym_id")
     ym_id = int(ym_id) if ym_id.isdigit() else 0
     if not ym_id:
         return jsonify({"code": 1, "msg": "ym_id error"})
@@ -98,4 +98,3 @@ def ddns():
             "old_ip": ip_dns.ips,
         }
     )
-

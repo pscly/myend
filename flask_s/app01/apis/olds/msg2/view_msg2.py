@@ -93,7 +93,6 @@ def index():
         return redirect(url_for("/.index"))
 
     user = current_user.id
-    # send_data(["https://ntfy.sh/pcmym13u", "https://ntfy.sh/pchy"], "nihao", 4)
     return render_template(
         "msg1_1.html",
         all_data={

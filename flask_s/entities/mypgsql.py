@@ -33,7 +33,7 @@ class YSqlTool:
                 self.models = {}
                 self.load_models()
             except Exception as e:
-                print(f"数据库连接失败: {e}")
+                print("数据库连接失败")
                 self.error = True
 
 
