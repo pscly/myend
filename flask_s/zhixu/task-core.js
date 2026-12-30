@@ -5,6 +5,7 @@ const Todos = (() => {
   const destination=(id,initial=false)=>{
     if (initial && new URLSearchParams(location.search).get('open')==='todo') return '@todo'
     if (id==='@todo') return id
+    if (account && id==='@dashboard') return Modules.page()
     return db.pages.find(p=>p.id===id)?.id || db.pages[0].id
   }
   function merge(board,incoming) {
@@ -41,6 +42,11 @@ const Todos = (() => {
     entries.splice(1,0,'<button type="button" data-act="tasks" class="tdTab'+(active()?' selected':'')+'" '+
       (active()?'aria-current="page" ':'')+'title="今天到期或已经逾期 '+n+' 项">'+ico('ListChecks',16)+'待办'+
       '<small class="tdCount"'+(!n?' hidden':'')+'>'+n+'</small></button>')
+    if(account && Modules.page()==='@dashboard'){
+      const notes=db.pages.findIndex(p=>p.id==='notes'||p.name==='随手记')
+      const after=notes<0?entries.length:notes+1+(notes>=1?1:0)
+      entries.splice(after,0,btn('dashboard','自定义','',pageId==='@dashboard'?'selected':''))
+    }
     return entries.join('')
   }
   const today = () => dayKey(Date.now())

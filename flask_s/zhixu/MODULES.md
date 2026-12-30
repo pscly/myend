@@ -1,6 +1,6 @@
 # 知序看板
 
-登录后点击顶部图表，或打开 `/home#dashboard`。添加模块时可选择 HTML、DeepSeek 或管理员登记的 Sub2API 或点数计费站点。眼睛按钮切换是否显示在首页。使用同一站点的其他账号时另建模块，防止混入原账号的历史。
+登录后下滑到面板，在「随手记」右边打开「自定义」，或直接访问 `/home#dashboard`。添加模块时可选择 HTML、DeepSeek 或管理员登记的 Sub2API 或点数计费站点。点击站点切换详情，星标站点优先排列。眼睛按钮控制 HTML 模块进入自定义页时是否自动运行。使用同一站点的其他账号时另建模块，防止混入原账号的历史。
 
 ## 部署
 
@@ -25,7 +25,7 @@
 
 ## HTML 和存储
 
-支持内联 CSS、JavaScript、data 图片。仅运行自己信任的内容，勿在代码里放密钥。独立 sandbox iframe 没有同源权限，默认禁止外部资源、表单及网络请求。预览只使用临时内存。运行异常可用 `/home?safe=1#dashboard` 停用首页脚本并编辑或删除模块。
+支持内联 CSS、JavaScript、data 图片。仅运行自己信任的内容，勿在代码里放密钥。独立 sandbox iframe 没有同源权限，默认禁止外部资源、表单及网络请求。预览只使用临时内存。运行异常可用 `/home?safe=1#dashboard` 停用自定义模块脚本并编辑或删除模块。
 
 ```html
 <button id="inc">记录一次</button><output id="value"></output>

@@ -61,7 +61,6 @@ function enhanceHero(t){
  }
  bar.insertAdjacentHTML('beforeend','<span class="v4-sep"></span>'+btn('finder','快捷搜索 ( / )','Search','iconOnly'))
  if(t!==2)bar.insertAdjacentHTML('beforeend',btn('records','时辰簿','History','iconOnly'))
- if(account)bar.insertAdjacentHTML('beforeend',Modules.button)
  bar.append(...right.children)
 
  right.remove()

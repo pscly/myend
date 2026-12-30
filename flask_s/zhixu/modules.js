@@ -1,15 +1,13 @@
 // Only authenticated homes start the dashboard. No provider keys in the home document.
 const Modules = (() => {
-  const button = '<button type="button" class="zx-open" aria-label="我的看板" title="我的看板">'+ico('ChartNoAxesCombined',20)+'</button>'
-  const dlg = document.createElement('dialog')
-  dlg.id = 'zx-panel'
-  dlg.setAttribute('aria-label','我的看板')
-  const strip = document.createElement('section')
-  strip.id = 'zx-strip'
+  const root = document.createElement('section')
+  root.hidden=true
+  root.id = 'zx-panel'
+  root.setAttribute('aria-label','我的看板')
   const safe = new URLSearchParams(location.search).has('safe')
   const api = '/api/modules'
-  let state, selectedSite, range = 7, busy = false
-  const pick = s=>dlg.querySelector(s)
+  let state, selectedSite, metric='balance', range = 7, busy = false
+  const pick = s=>root.querySelector(s)
   const action = (id, label, icon, style='') =>
     '<button type="button" data-cmd="'+id+'" class="'+style+'" title="'+label+'" aria-label="'+label+'">'+
     (icon?ico(icon):'')+(style.includes('solo')?'':label)+'</button>'
@@ -26,65 +24,143 @@ const Modules = (() => {
   const size = n=>n<1048576?Math.ceil(n/1024)+' KB':fmt(n/1048576,2)+' MB'
   const day = i=>new Date(Date.parse(state.today)-i*86400000).toISOString().slice(0,10)
   const stamp = at=>new Date(at*1000+28800000).toISOString().slice(5,16).replace('T',' ')
-  const last = row=>Object.values(row.balance).at(-1)
+  const last = row=>row.balance[Object.keys(row.balance).sort().at(-1)]
   const site = row=>row.provider!=='html'
-  function changes(row,unit){
-    const current=row.balance[state.today]?.values[unit], old=row.balance[day(1)]?.values[unit]
-    if(current==null||old==null)return '暂无昨日对比'
-    const diff=(Number(current)-Number(old)).toFixed(8)
-    return '较昨日 '+(+diff>0?'+':'')+fmt(diff,8)
+  const compact=(value,unit)=>{
+    const n=Number(value)
+    const tiny=n!==0&&Math.abs(n)<.01
+    const digits=tiny?Math.min(10,1-Math.floor(Math.log10(Math.abs(n)))):2
+    const [whole,part]=fmt(value,digits).split('.')
+    const prefix=unit==='CNY'?'¥':unit==='USD'?'$':''
+    return '<span class="zx-num" title="'+esc(value)+' '+unit+'">'+
+      (prefix?'<small>'+prefix+'</small>':'')+whole+'<span>.'+part+'</span>'+
+      (unit==='Credits'?'<small> Credits</small>':'')+'</span>'
   }
-  function graph(points,unit,bars=false){
-    const entries=points.filter(p=>p.v!=null)
-    if(!entries.length)return '<p class="zx-hint">这段时间还没有数据</p>'
-    const vals=entries.map(p=>+p.v)
-    const min=bars?0:Math.min(...vals), max=Math.max(...vals)
-    let path='', dots='', prev=false
-    points.forEach(({date,v},i)=>{
-      if(v==null){prev=false;return}
-      const x=6+348*i/(points.length-1), y=max===min?(bars?78:43):78-68*(+v-min)/(max-min)
-      const label='<title>'+date+' · '+amount(v,unit)+'</title>'
-      if(bars)dots+='<rect x="'+(x-3)+'" y="'+y+'" width="6" height="'+Math.max(1,78-y)+'" rx="2">'+label+'</rect>'
-      else{
-        path+=(prev?'L':'M')+x+' '+y
-        dots+='<circle cx="'+x+'" cy="'+y+'" r="'+(range===7?3.6:2)+'">'+label+'</circle>'
-      }
-      prev=true
-    })
-    return '<svg viewBox="0 0 360 86" class="zx-plot" role="img" aria-label="'+(bars?'每日费用':'每日余额')+'"><path d="M6 10H354M6 44H354M6 78H354" stroke="currentColor" opacity=".13" stroke-dasharray="3 4"/><path d="'+path+'" fill="none" stroke="currentColor" stroke-width="2.5"/>'+dots+'</svg>'+
-      '<div class="zx-line zx-hint"><span>'+day(range-1).slice(5)+'</span><span>'+(entries.length===1?'首次记录':entries.length+' 天有记录')+'</span><span>'+state.today.slice(5)+'</span></div>'
+  const unitName=u=>u==='CNY'?'人民币':u==='USD'?'美元':'点数'
+  const idFor=r=>r.provider==='deepseek'?'Waves':last(r)?.values.Credits!=null?'Sparkles':'Layers'
+  const symbol=r=>'<span class="zx-symbol">'+ico(idFor(r),19)+'</span>'
+  const landscape='<svg class="zx-ranges" viewBox="0 0 150 92" aria-hidden="true">'+
+    '<circle cx="113" cy="27" r="11" fill="#f7c080"/>'+
+    '<path fill="currentColor" opacity=".11" d="M0 92Q46 37 67 50C91 62 121 15 150 23V92Z"/>'+
+    '<path fill="currentColor" opacity=".17" d="M21 92C66 65 62 41 95 56S130 39 150 40V92Z"/>'+
+    '<path fill="currentColor" opacity=".23" d="M52 92C92 75 110 48 150 65V92Z"/>'+
+    '<path fill="none" stroke="currentColor" opacity=".45" d="M24 86Q52 59 86 70T150 58M71 32l5 2 4-4m2-4 4 1 3-3"/></svg>'
+  function siteButton(row, selected){
+    const values=Object.entries(last(row)?.values||{})
+    return '<button type="button" data-mid="'+row.id+'" data-cmd="select" aria-pressed="'+selected+'" class="zx-site">'+(selected?landscape:'')+
+      '<span class="zx-identity">'+symbol(row)+'<span>'+esc(row.title)+'</span>'+
+      (row.error?'<i title="更新失败" aria-label="更新失败"></i>':'')+'</span>'+
+      '<span class="zx-values">'+(values.map(([u,v])=>compact(v,u)).join('')||'暂无余额')+'</span></button>'
   }
-  function trends(row,unit){
-    const dates=Array.from({length:range},(_,i)=>day(range-i-1))
-    const series=dates.map(date=>({date,v:row.balance[date]?.values[unit]}))
-    const costs=dates.map(date=>({date,v:row.usage[date]?.unit===unit?row.usage[date].cost:null}))
-    const records=dates.filter((d,i)=>series[i].v!=null||costs[i].v!=null).reverse()
-    const hasCosts=costs.some(p=>p.v!=null)
-    const total=costs.reduce((a,p)=>a+Number(p.v||0),0)
-    const windowTotal=row.usage[state.today]?.unit===unit?row.usage[state.today]?.windows?.[range]:null
-    const summary=windowTotal?'近 '+range+' 天费用 · '+windowTotal.requests+' 次请求':'实际费用 · 已报合计'
-    const value=last(row).values[unit]
-    return '<div class="zx-money">'+(unit==='Credits'?fmt(value,10):amount(value,unit))+' <small>'+unit+'</small></div>'+
-      '<div class="zx-line zx-hint"><span>'+changes(row,unit)+'</span><span>'+stamp(last(row).at)+' 更新</span></div>'+
-      graph(series,unit)+(hasCosts?'<div class="zx-cost"><div class="zx-line"><b>'+summary+'</b><span>'+amount(windowTotal?.cost??total,unit)+'</span></div>'+graph(costs,unit,true)+(windowTotal?'<p class="zx-hint">站点汇总含采集前的消费，图中仅展示已有的每日记录。</p>':'')+'</div>':'')+
-      '<details><summary>每日明细 · '+unit+'</summary><table><thead><tr><th>日期</th><th>余额</th>'+(hasCosts?'<th>实际费用</th><th>请求</th>':'')+'</tr></thead><tbody>'+
-      records.map(d=>{
-        const v=row.balance[d]?.values[unit], u=row.usage[d]
-        return '<tr><td>'+d.slice(5)+'</td><td>'+(v==null?'—':fmt(v,10))+'</td>'+(hasCosts?'<td>'+(u?.unit===unit?fmt(u.cost,10)+'</td><td>'+u.requests:'—</td><td>—')+'</td>':'')+'</tr>'
-      }).join('')+'</tbody></table></details>'
-  }
-  function title(row){
-    return '<strong>'+ico(site(row)?'ChartNoAxesCombined':'CodeXml',19)+esc(row.title)+'</strong>'
-  }
-  function card(row){
-    const content=site(row)?
-      (row.error?'<p class="zx-warning">'+esc(row.error)+' · '+stamp(row.attempted)+'</p>':'')+
-      (last(row)?Object.keys(last(row).values).map(u=>trends(row,u)).join(''):'<p>暂无余额记录</p>'):
-      '<div class="zx-widget">'+action('run','运行模块','Play')+'</div>'
-    return '<article data-mid="'+row.id+'"><div class="zx-line">'+title(row)+'<div class="zx-tools">'+
+  function tools(row){
+    const pinned=row.pinned
+    return '<div class="zx-tools">'+
       (site(row)&&!row.paused?action('refresh','刷新余额','RotateCcw','solo'):'')+
-      action('pin',row.pinned?'从首页隐藏':'显示在首页',row.pinned?'Eye':'EyeOff','solo')+
-      action('edit','编辑模块','Pencil','solo')+'</div></div>'+content+'</article>'
+      action('pin',site(row)?(pinned?'取消优先显示':'优先显示'):(pinned?'停用自动运行':'打开自定义页时运行'),
+        site(row)?'Star':pinned?'Eye':'EyeOff','solo'+(pinned?' marked':''))+
+      action('edit','编辑模块','Pencil','solo')+'</div>'
+  }
+  function widget(row){
+    return '<article class="zx-widget-box" data-mid="'+row.id+'"><div class="zx-line"><strong>'+
+      ico('CodeXml',18)+esc(row.title)+'</strong>'+tools(row)+'</div><div class="zx-widget">'+
+      (row.pinned?'':action('run','运行模块','Play'))+'</div></article>'
+  }
+  function datesFor(row,unit){
+    return Array.from({length:range},(_,i)=>{
+      const date=day(range-i-1)
+      const usage=row.usage[date]?.unit===unit?row.usage[date]:null
+      return {date,balance:row.balance[date]?.values[unit],cost:usage?.cost,requests:usage?.requests}
+    })
+  }
+  function trend(points,unit,key){
+    const samples=points.filter(p=>p[key]!=null)
+    const vals=samples.map(p=>+p[key])
+    const line=key==='balance',min=line?Math.min(...vals):Math.min(0,...vals)
+    const max=line?Math.max(...vals):Math.max(...vals,0),span=max-min||1
+    const value=v=>key==='requests'?Number(v).toLocaleString('zh-CN')+' 次':amount(v,unit)
+    const width=720,step=width/points.length
+    const y=n=>max===min?69:122-(n-min)*108/span
+    let stroke='',marks='',connected=false
+    points.forEach((p,i)=>{
+      if(p[key]==null){connected=false;return}
+      const x=(i+.5)*step,h=y(+p[key])
+      const hint='<title>'+p.date+' · '+value(p[key])+'</title>'
+      if(line){
+        stroke+=(connected?'L':'M')+x+' '+h
+        marks+='<circle cx="'+x+'" cy="'+h+'" r="'+(range===7?4:2.5)+'">'+hint+'</circle>'
+      }else{
+        const w=Math.min(step*.56,28)
+        marks+='<rect x="'+(x-w/2)+'" y="'+Math.min(h,y(0))+'" width="'+w+'" height="'+Math.max(1,Math.abs(y(0)-h))+'" rx="3">'+hint+'</rect>'
+      }
+      connected=true
+    })
+    const enter=points.map(p=>p[key]==null?'暂无记录':value(p[key]))
+    const labels=points.map(p=>p.date.slice(5))
+    return '<div class="zx-graph" data-key="'+key+'">'+
+      '<div class="zx-axis"><span>'+value(max)+'</span><span>'+value(min)+'</span></div>'+
+      '<div class="zx-scope" tabindex="0" role="slider" aria-label="按日期查看数值" aria-valuemin="1" aria-valuemax="'+range+'" aria-valuenow="'+range+'" aria-valuetext="'+labels.at(-1)+' '+enter.at(-1)+'" data-values="'+esc(JSON.stringify(enter))+'">'+
+      '<svg aria-hidden="true" viewBox="0 0 720 136" preserveAspectRatio="none"><path d="M0 14H720M0 68H720M0 122H720" stroke="currentColor" opacity=".17" stroke-dasharray="4 4"/>'+
+      '<path d="'+stroke+'" fill="none" stroke="currentColor" stroke-width="2.6" vector-effect="non-scaling-stroke"/>'+marks+'</svg>'+
+      '<span class="zx-marker"><span></span></span><div class="zx-labels">'+
+      labels.filter((d,i)=>!i||i===range-1||i===Math.floor(range/2)).map(d=>'<span>'+d+'</span>').join('')+'</div></div></div>'
+  }
+  function inspectChart(el,index){
+    index=Math.max(0,Math.min(range-1,index))
+    const msg=day(range-1-index).slice(5)+'　'+JSON.parse(el.dataset.values)[index]
+    el.setAttribute('aria-valuenow',index+1)
+    el.setAttribute('aria-valuetext',msg)
+    const mark=el.querySelector('.zx-marker')
+    mark.firstChild.textContent=msg
+    mark.style.left=(index+.5)/range*100+'%'
+    mark.classList.toggle('right',index>=range/2)
+  }
+  const metrics={balance:'余额',cost:'费用',requests:'请求'}
+  function history(points,u){
+    const options=Object.keys(metrics).filter(k=>points.filter(p=>p[k]!=null).length>1)
+    if(!options.length){
+      const initial=points.find(p=>p.balance!=null)
+      const first=initial?.date===state.today
+      return '<div class="zx-sparse">'+ico('CalendarCheck2',20)+'<div><b>'+(first?'已记录今日余额':initial?'本期有一笔余额记录':'本期暂无余额记录')+'</b>'+
+        '<span>'+(initial?initial.date+(first?' · 明日采集后可查看对比':' · 再次采集后可查看走势'):'上方保留最近一次查询结果')+'</span></div></div>'
+    }
+    const key=options.includes(metric)?metric:options[0]
+    const n=points.filter(r=>r[key]!=null).length
+    return '<div class="zx-history"><div class="zx-line"><strong>'+metrics[key]+'趋势 <small>'+n+' 天有记录</small></strong>'+
+      (options.length>1?'<div class="zx-seg">'+options.map(k=>action('chart-'+k,metrics[k],null,k===key?'selected':'')).join('')+'</div>':'')+
+      '</div>'+trend(points,u,key)+'</div>'
+  }
+  function table(rows,u,usage){
+    const raw=v=>v==null?'—':esc(v)
+    return '<div class="zx-table"><table><thead><tr><th>日期</th><th>余额</th>'+(usage?'<th>费用</th><th>请求</th>':'')+
+      '</tr></thead><tbody>'+rows.map(p=>'<tr><td>'+p.date.slice(5)+'</td><td>'+raw(p.balance)+'</td>'+
+      (usage?'<td>'+raw(p.cost)+'</td><td>'+raw(p.requests)+'</td>':'')+'</tr>').join('')+'</tbody></table></div>'
+  }
+  function detail(row,u){
+    const points=datesFor(row,u)
+    const daily=points.filter(p=>p.balance!=null||p.cost!=null).reverse()
+    const today=points.at(-1),known=points.filter(p=>p.cost!=null)
+    const period=row.usage[state.today]?.unit===u?row.usage[state.today].windows?.[range]:null
+    const sum=k=>known.reduce((sum,p)=>sum+Number(p[k]),0)
+    const requests=n=>n==null?'—':Number(n).toLocaleString('zh-CN')
+    const money=n=>n==null?'—':compact(n,u)
+    const stat=(label,value)=>'<div><span>'+label+'</span><b>'+value+'</b></div>'
+    const label=period||known.length===range?'近 '+range+' 天':'已记录 '+known.length+' 天'
+    const props=known.length?'<div class="zx-stats">'+stat('今日费用',money(today.cost))+stat('今日请求',requests(today.requests))+
+      stat(label+'费用',money(period?.cost??sum('cost')))+stat(label+'请求',requests(period?.requests??sum('requests')))+'</div>':''
+    const yesterday=points.at(-2).balance
+    const delta=today.balance!=null&&yesterday!=null?Number(today.balance)-Number(yesterday):null
+    return '<section class="zx-unit"><div class="zx-meta"><span>'+unitName(u)+'余额 <b>'+esc(last(row).values[u])+' '+u+'</b></span>'+
+      (delta!=null?'<span>较昨日 '+(delta>0?'+':'')+fmt(delta,8)+'</span>':'')+'</div>'+props+history(points,u)+
+      (period&&known.length<range?'<p class="zx-hint">近 '+range+' 天合计由站点提供，明细仅含开始采集后的记录。</p>':'')+
+      (daily.length?'<details><summary>每日明细 · '+u+' <small>'+daily.length+' 天</small>'+ico('ChevronDown',16)+'</summary>'+table(daily,u,known.length)+'</details>':'')+'</section>'
+  }
+  function report(row){
+    const latest=last(row)
+    return '<article class="zx-report" data-mid="'+row.id+'"><div class="zx-report-top">'+
+      '<div class="zx-report-name"><strong>'+esc(row.title)+'</strong><span>'+(latest?stamp(latest.at)+' 更新':'等待采集')+'</span></div>'+
+      '<div class="zx-seg">'+[7,30,90].map(n=>action('range'+n,n+' 天',null,range===n?'selected':'')).join('')+'</div>'+tools(row)+'</div>'+
+      (row.error?'<p class="zx-warning">'+esc(row.error)+' · '+stamp(row.attempted)+'</p>':'')+
+      (latest?Object.keys(latest.values).map(u=>detail(row,u)).join(''):'<p class="zx-hint">暂无成功的余额记录，请检查站点和密钥。</p>')+'</article>'
   }
   // The frame has an opaque origin. Its port only supports operations against this id.
   async function mount(host,row,preview){
@@ -123,54 +199,60 @@ const Modules = (() => {
     }
     host.replaceChildren(frame)
   }
-  function position(){
-    const parent=document.body.classList.contains('floatStudy')?$('.folio'):$('#hero')
-    if(strip.parentNode!==parent)parent.insertBefore(strip,parent.querySelector('.lowerCue'))
-  }
-  function pins(){
-    const pinned=state.items.filter(r=>r.pinned)
-    const snapshot=JSON.stringify(pinned)
-    if(strip.snapshot===snapshot)return
-    strip.snapshot=snapshot
-    strip.hidden=!pinned.length
-    const sites=pinned.filter(site), widgets=pinned.filter(r=>!site(r))
-    const widgetKey=JSON.stringify(widgets)
-    const summary=sites.length?'<div class="zx-summary">'+sites.map(r=>{
-      const values=last(r)?.values
-      return '<button class="zx-open" data-site="'+r.id+'" title="查看趋势">'+title(r)+'<b>'+
-        (values?Object.entries(values).map(([u,v])=>amount(v,u)).join(' · '):'—')+
-        '</b><small>'+(r.error?'更新失败':last(r)?stamp(last(r).at):'待更新')+'</small>'+ico('ArrowUpRight',16)+'</button>'
-    }).join('')+'</div>':''
-    if(strip.widgetKey===widgetKey){
-      strip.querySelector('.zx-summary')?.remove()
-      strip.insertAdjacentHTML('afterbegin',summary)
-      return
-    }
-    strip.widgetKey=widgetKey
-    strip.innerHTML=summary+(widgets.length?'<div class="zx-custom">'+widgets.map(r=>'<div><button class="zx-open">'+title(r)+ico('ArrowUpRight',16)+'</button><div class="zx-widget"></div></div>').join('')+'</div>':'')
-    position()
-    strip.querySelectorAll('.zx-widget').forEach((host,i)=>mount(host,widgets[i]).catch(e=>host.textContent=e.message))
-  }
+  const page=()=>db.pages.find(p=>p.id!=='home'&&p.name.trim()==='自定义')?.id||'@dashboard'
   function shell(name,html,tools=''){
-    dlg.innerHTML='<div class="zx-line zx-top"><h2>'+name+'</h2><div class="zx-tools">'+tools+action('close','关闭','X','solo')+'</div></div><p role="alert" class="zx-warning"></p>'+html
-    dlg.scrollTop=0
+    if(root.hidden)return
+    const sheet=name!=='我的看板'
+    root.classList.toggle('zx-form-view',sheet)
+    root.innerHTML='<div class="zx-line zx-top"><div><h2>'+name+'</h2>'+
+      (sheet?'':'<p class="zx-hint">北京时间 · 每小时自动采集</p>')+'</div><div class="zx-tools">'+tools+
+      (sheet&&!tools?action('back','返回看板','ArrowLeft'):'')+'</div></div><p role="alert" class="zx-warning"></p>'+html
+  }
+  function renderSite(){
+    const sites=state.items.filter(site).sort((a,b)=>b.pinned-a.pinned)
+    const current=sites.find(r=>r.id===selectedSite)||sites[0]
+    if(!current)return
+    selectedSite=current.id
+    pick('.zx-sites').innerHTML=sites.map(row=>siteButton(row,row===current)).join('')
+    pick('.zx-insight').innerHTML=report(current)
   }
   function overview(){
-    const items=state.items.slice()
-    const index=items.findIndex(r=>r.id===selectedSite)
-    if(index>0)items.unshift(...items.splice(index,1))
     const capacity=size(state.used)+' / '+state.mb+' MB'
-    shell('我的看板','<div class="zx-line zx-meta"><div class="zx-tools">'+[7,30,90].map(n=>action('range'+n,n+' 天',null,range===n?'selected':'')).join('')+'</div><span>北京时间 · 每小时采集</span></div>'+
-      '<div class="zx-grid">'+items.map(card).join('')+
-      (!state.items.length?'<div class="zx-empty">添加 AI 站点查看每日余额，或用 HTML 写一个自己的模块。</div>':'')+'</div>'+
+    const widgets=state.items.filter(r=>!site(r))
+    shell('我的看板',(state.items.some(site)?'<div class="zx-sites" aria-label="选择站点"></div><div class="zx-insight"></div>':'')+
+      (widgets.length?'<div class="zx-grid">'+widgets.map(widget).join('')+'</div>':'')+
+      (!state.items.length?'<div class="zx-empty">'+ico('LayoutDashboard',32)+'<h3>添加第一个模块</h3>选择站点查看余额，或用 HTML 创建自己的模块。</div>':'')+
       '<div class="zx-line zx-base"><span>'+ico('Database',15)+' 模块空间　'+capacity+'</span>'+
       (account.admin?action('quotas','配额管理','SlidersHorizontal'):'')+'</div>',
       action('add','添加模块','Plus','selected'))
+    renderSite()
+    for(const row of widgets.filter(r=>r.pinned)){
+      const host=pick('[data-mid="'+row.id+'"] .zx-widget')
+      mount(host,row).catch(e=>host.textContent=e.message)
+    }
   }
-  async function reload(open=true){
-    state=await call()
-    pins()
-    if(open&&dlg.open)overview()
+  async function reload(){
+    const next=await call()
+    if(root.hidden)return
+    state=next
+    overview()
+  }
+  function present(active){
+    if(window!==window.top)return
+    if(!active){
+      if(!root.hidden){
+        root.hidden=true
+        root.replaceChildren()
+        state=null
+      }
+      return
+    }
+    if(!root.hidden)return
+    state=null
+    if(!root.isConnected)$('#content').before(root)
+    root.hidden=false
+    shell('我的看板','<div class="zx-loading">正在读取…</div>')
+    if(!busy)work(reload)
   }
   const sample=`<style>
 button{background:#106954;color:white;border:0;padding:9px 18px;border-radius:20px}
@@ -193,6 +275,7 @@ b{font:36px Georgia;margin-right:20px}
   async function editor(row){
     const editing=!!row
     const source=editing&&!site(row)?await call('/'+row.id):null
+    if(root.hidden||!state)return
     if(source&&source.rev!==row.rev)throw Error('模块已更新，请重新打开看板')
     const code=source?.html??sample
     const options={html:'HTML 自定义模块', ...state.providers}
@@ -207,13 +290,14 @@ b{font:36px Georgia;margin-right:20px}
       '<div id="zx-preview" hidden></div></section>'+
       '<section id="zx-key"><label>API Key<input name="token" type="password" maxlength="512" autocomplete="new-password" placeholder="'+(editing?'留空保留现有密钥':'仅发送给所选站点')+'"></label>'+
       '<p class="zx-hint">密钥在服务器加密保存。更换同一账号的密钥会保留历史，切换账号请新建模块。</p></section>'+
-      '<label class="zx-check"><input type="checkbox" name="pin" '+(!editing||row.pinned?'checked':'')+'>显示在首页</label>'+
+      '<label class="zx-check"><input type="checkbox" name="pin" '+(!editing||row.pinned?'checked':'')+'>'+(provider==='html'?'进入自定义页时运行':'优先显示')+'</label>'+
       '<div class="zx-line">'+(editing?action('delete','删除模块','Trash2','danger'):'<span></span>')+'<div class="zx-tools">'+action('back','取消')+'<button class="selected">保存</button></div></div></form>')
     const form=pick('form'), f=form.elements
     const toggle=()=>{
       const html=f.provider.value==='html'
       pick('#zx-source').hidden=!html
       pick('#zx-key').hidden=html
+      f.pin.nextSibling.textContent=html?'进入自定义页时运行':'优先显示'
       f.token.required=!html&&!editing
       f.source.required=html
       f.height.disabled=!html
@@ -240,7 +324,8 @@ b{font:36px Georgia;margin-right:20px}
       if(payload.provider==='html')Object.assign(payload,{html:f.source.value,height:+f.height.value})
       else payload.token=f.token.value.trim()
       work(async()=>{
-        await call(editing?'/'+row.id:'',editing?'PATCH':'POST',payload)
+        const saved=await call(editing?'/'+row.id:'',editing?'PATCH':'POST',payload)
+        if(payload.provider!=='html')selectedSite=saved.id
         f.token.value=''
         await reload()
       })
@@ -248,9 +333,10 @@ b{font:36px Georgia;margin-right:20px}
   }
   async function quotas(){
     const rows=await call('/admin/quotas')
+    if(root.hidden||!state)return
     shell('配额管理','<p class="zx-hint">每人默认 50 MB。调低配额保留已有数据，0 MB 表示禁止新增。</p>'+
       rows.map(r=>'<form class="zx-quota" data-uid="'+r.uid+'"><strong>'+esc(r.name)+'</strong><span>'+size(r.used)+'</span><input type="number" required min="0" max="10240" aria-label="配额 MB" value="'+r.mb+'"> MB<button class="selected">保存</button></form>').join(''),action('back','返回'))
-    for(const form of dlg.querySelectorAll('form'))form.onsubmit=e=>{
+    for(const form of root.querySelectorAll('form'))form.onsubmit=e=>{
       e.preventDefault()
       work(async()=>{
         await call('/admin/quotas','POST',{uid:+form.dataset.uid,mb:+form.querySelector('input').value})
@@ -263,37 +349,55 @@ b{font:36px Georgia;margin-right:20px}
   async function work(fn){
     if(busy)return
     busy=true
-    dlg.setAttribute('aria-busy','true')
+    root.setAttribute('aria-busy','true')
     try{await fn()}catch(e){
-      if(!dlg.open)return
+      if(root.hidden)return
+      if(!state)shell('我的看板',action('retry','重新读取','RotateCcw'))
       pick('[role=alert]').textContent=e.message
-      dlg.scrollTop=0
-    }finally{busy=false;dlg.removeAttribute('aria-busy')}
-  }
-  function open(focusId){
-    if(dlg.open||busy)return
-    shell('我的看板','正在读取…')
-    dlg.showModal()
-    selectedSite=focusId
-    work(()=>reload())
+      pick('[role=alert]').scrollIntoView({block:'nearest'})
+    }finally{
+      busy=false
+      root.removeAttribute('aria-busy')
+      if(!root.hidden&&pick('.zx-loading')&&!state)work(reload)
+    }
   }
   function start(){
     if(window!==window.top)return
-    document.body.append(dlg)
-    $('#study .floatNav')?.insertAdjacentHTML('beforeend',button)
-    document.addEventListener('click',e=>{const btn=e.target.closest('.zx-open');if(btn)open(btn.dataset.site)})
-    document.addEventListener('keydown',e=>{if(dlg.open)e.stopImmediatePropagation()},true)
-    dlg.onclose=()=>{dlg.replaceChildren()}
-    dlg.onclick=e=>{
-      const cmd=e.target.closest('[data-cmd]')?.dataset.cmd
+    root.addEventListener('keydown',e=>{
+      e.stopPropagation()
+      if(e.key==='Escape'&&root.classList.contains('zx-form-view')&&!busy)overview()
+      if(e.target.matches('.zx-scope')&&['ArrowLeft','ArrowRight'].includes(e.key)){
+        e.preventDefault()
+        inspectChart(e.target,Number(e.target.getAttribute('aria-valuenow'))+(e.key==='ArrowLeft'?-2:0))
+      }
+    })
+    const pointAt=e=>{
+      const el=e.target.closest('.zx-scope')
+      if(!el)return
+      const rect=el.getBoundingClientRect()
+      inspectChart(el,Math.floor(range*(e.clientX-rect.left)/rect.width))
+    }
+    root.addEventListener('pointermove',pointAt)
+    root.addEventListener('pointerdown',pointAt)
+    root.onclick=e=>{
+      const target=e.target.closest('[data-cmd]')
+      const cmd=target?.dataset.cmd
       if(!cmd||cmd==='delete'||cmd==='preview')return
-      if(cmd==='close'){dlg.close();return}
       work(async()=>{
+        if(cmd==='retry')return reload()
         if(cmd==='back')return overview()
         if(cmd==='quotas')return quotas()
         if(cmd==='add')return editor()
-        if(cmd.startsWith('range')){range=+cmd.slice(5);return overview()}
-        const item=e.target.closest('[data-mid]')
+        if(cmd.startsWith('range')||cmd.startsWith('chart-')||cmd==='select'){
+          if(cmd==='select'){selectedSite=target.dataset.mid;metric='balance'}
+          else if(cmd.startsWith('range'))range=+cmd.slice(5)
+          else metric=cmd.slice(6)
+          renderSite()
+          const selector=cmd==='select'?'[aria-pressed=true]':'[data-cmd="'+cmd+'"]'
+          pick(selector)?.focus({preventScroll:true})
+          return
+        }
+        const item=target.closest('[data-mid]')
         const row=state.items.find(r=>r.id===item.dataset.mid)
         if(cmd==='edit')return editor(row)
         if(cmd==='run')return mount(item.querySelector('.zx-widget'),row)
@@ -305,13 +409,22 @@ b{font:36px Georgia;margin-right:20px}
         await reload()
       })
     }
-    new MutationObserver(position).observe(document.body,{attributes:true,attributeFilter:['class']})
-    window.addEventListener('hashchange',()=>{if(location.hash==='#dashboard')open()})
-    if(location.hash==='#dashboard')open()
-    else reload(false).catch(()=>{})
+    const jump=()=>{if(location.hash==='#dashboard')goPage(page())}
+    window.addEventListener('hashchange',jump)
+    jump()
     setInterval(()=>{
-      if(!document.hidden&&!dlg.open&&!busy)reload(false).catch(()=>{})
-    }, 300000)
+      if(!document.hidden&&!root.hidden&&!busy&&pick('.zx-sites')&&!root.contains(document.activeElement)&&!pick('details[open]')){
+        work(async()=>{
+          const next=await call()
+          if(root.hidden||!pick('.zx-sites'))return
+          const widgets=items=>JSON.stringify(items.filter(row=>!site(row)))
+          const redraw=!next.items.some(site)||widgets(state.items)!==widgets(next.items)
+          state=next
+          if(redraw)overview()
+          else renderSite()
+        })
+      }
+    },300000)
   }
-  return {start,button}
+  return {start,page,present}
 })()
