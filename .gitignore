@@ -131,3 +131,17 @@ my_data.json
 mydatas/
 y_*
 
+# Local runtime state
+.env
+.env.*
+!.env.example
+y_data.yaml
+*.db
+*.db-*
+*.sqlite*
+*.log
+*.pem
+*.key
+**/configs/x.json
+**/configs/y_data.json
+**/data/*.txt
