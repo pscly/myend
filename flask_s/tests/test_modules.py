@@ -34,6 +34,24 @@ class ModuleTest(unittest.TestCase):
         self.assertEqual(result.status_code, 201)
         return BASE+'/'+result.json['id']
 
+    def test_navigation(self):
+        url = BASE+'/navigation'
+        self.assertEqual(app.test_client().get(url).status_code, 401)
+        self.assertEqual(self.b.get(url, headers={'X-Session':'wrong'}).status_code, 401)
+        path = self.widget()
+        with patch.object(balances,'fetch',return_value=({'CNY':'10'},{})):
+            self.assertEqual(self.b.post(BASE, json=dict(
+                title='Site', provider='deepseek', token='fixture_only')).status_code, 201)
+        self.assertEqual(self.a.get(url).json, [])
+        widgets = self.b.get(BASE+'?view=html').json['items']
+        self.assertEqual([r['title'] for r in widgets], ['日历'])
+        self.assertEqual(set(widgets[0]), {'id','title','provider','pinned','height','rev'})
+        self.assertEqual(self.b.get(url).json, [dict(id=path.split('/')[-1], title='日历')])
+        self.assertEqual(self.b.patch(path,json={'rev':2,'title':'改名'}).status_code,200)
+        self.assertEqual(self.b.get(url).json[0]['title'], '改名')
+        self.assertEqual(self.b.delete(path,json={'rev':3}).status_code,204)
+        self.assertEqual(self.b.get(url).json, [])
+
     def test_scope(self):
         self.assertEqual(app.test_client().get(BASE).status_code, 401)
         self.assertEqual(self.a.get(BASE,headers={'X-Session':'bad'}).status_code, 401)

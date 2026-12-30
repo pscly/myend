@@ -105,15 +105,19 @@ setInterval(tick,1000)
 document.addEventListener('visibilitychange',tick)
 const action=(l,a='save')=>'<button class="solid" type="submit" data-submit="'+a+'">'+esc(l)+'</button>'
 const groupName=i=>i.group||({note:'笔记',almanac:'历书',link:'收藏'})[i.kind]
+function centerTab(){
+ const tabs=$('#bar .tabs'),cur=tabs.querySelector('.selected')
+ if(cur)tabs.scrollLeft=cur.offsetLeft-tabs.offsetLeft-tabs.clientWidth/2+cur.clientWidth/2
+}
 function panel(){
- let p=page(),tasks=Todos.active(),custom=account&&pageId==='@dashboard'
+ let p=page(),tasks=Todos.active(),custom=account&&Modules.virtual(pageId)
  $('#bar').classList.toggle('is-editing',organizing===p.id)
- $('#bar').innerHTML=btn('up','回到首页','ArrowUp','homeBtn')+'<div class="tabs">'+Todos.tabs()+'</div>'+btn('newPage','新建页面','Plus','iconOnly addPage')+btn('settings',account?'首页设置':'自定义','SlidersHorizontal','iconOnly')
+ $('#bar').innerHTML=btn('up','回到首页','ArrowUp','homeBtn')+'<div class="tabs">'+Todos.tabs()+'</div>'+btn('newPage',account?'添加内容':'新建页面','Plus','iconOnly addPage')+btn('settings',account?'首页设置':'自定义','SlidersHorizontal','iconOnly')
  $('#content').classList.toggle('isTasks',tasks)
  $('#content').innerHTML=custom?'':tasks?Todos.screen():'<div class="heading"><div><div class="eyebrow">'+esc(who)+'<b> / </b>'+pad(db.pages.indexOf(p)+1)+'</div><h1>'+esc(p.name)+btn('pageOptions','管理页面','Settings2','iconOnly')+'</h1></div><div class="tools"><label class="search">'+ico('Search')+'<input id="find" type="search" autocomplete="off" placeholder="搜页面、笔记和待办" value="'+esc(q)+'"><kbd>/</kbd></label>'+boardTools(p)+btn('add','添加','Plus','solid')+'</div></div><div id="results"></div>'
  const desk=mixPanel()
- const tabs=$('#bar .tabs'),cur=tabs.querySelector('.selected');tabs.scrollLeft=cur.offsetLeft-tabs.offsetLeft-tabs.clientWidth/2+cur.clientWidth/2
- if(account)Modules.present(pageId===Modules.page())
+ centerTab()
+ if(account)Modules.present()
  if(custom){$('#content').hidden=true;syncHome.paint();return}
  if(desk)return; if(!tasks)results()
  else if(account)syncHome.paint()
@@ -160,7 +164,7 @@ function pageEdit(create){
  let p=page(),n=db.pages.indexOf(p)
  show(create?'新建页面':'管理页面',field('title','页面名称',create?'':p.name,'maxlength="18" required autofocus')+(create?'':options('index','页面顺序',db.pages.map((_,i)=>[i,'第 '+(i+1)+' 页']),n)+(db.pages.length>1?btn('deletePage','删除本页','Trash2','danger'):'')),x=>{
  if(!x.title.trim())return toast('请输入名称')
- if(db.pages.some(z=>z.name===x.title.trim()&&(create||z!==p)))return toast('已有同名页面')
+ if((account&&x.title.trim()===Modules.title&&(create||p.id!==Modules.page()))||db.pages.some(z=>z.name===x.title.trim()&&(create||z!==p)))return toast('已有同名页面')
  if(create){p={id:uid(),name:x.title.trim(),items:[]};db.pages.push(p)}else{p.name=x.title.trim();db.pages.splice(n,1);db.pages.splice(+x.index,0,p)}
  pageId=p.id;category=q='';redraw()
  })
@@ -168,7 +172,7 @@ function pageEdit(create){
 function confirmD(msg,fn){show('确认删除','<p>'+esc(msg)+'</p>',()=>{fn();category=q='';redraw('已删除')},'确认删除')}
 function settings(fromBar=false){
  let widgets={ss:'秒钟',hou:'物候',pillars:'四柱',weather:'天气',date:'日期',lunar:'农历',term:'节气',hour:'时辰',ganzhi:'干支'}
- show('自定义首页',(fromBar&&account?btn('dashboard','我的看板','ChartNoAxesCombined','solid'):'')+HomeCanvas.controls()+pinOptions()+'<small>直接拖动首页组件，拖右下角调整大小。手机上长按移动，轻触显示缩放角。</small>'+(account?.presets?'<div class="options">'+names.map((n,i)=>!themes[i]?'':btn('choose',styleNames[i],glyphs[i],i===db.theme?'solid':'',i)).join('')+'</div>':'')+
+ show('自定义首页',(fromBar&&account?btn('dashboard',Modules.title,'ChartNoAxesCombined','solid'):'')+HomeCanvas.controls()+pinOptions()+'<small>直接拖动首页组件，拖右下角调整大小。手机上长按移动，轻触显示缩放角。</small>'+(account?.presets?'<div class="options">'+names.map((n,i)=>!themes[i]?'':btn('choose',styleNames[i],glyphs[i],i===db.theme?'solid':'',i)).join('')+'</div>':'')+
  (db.theme===0?'<div class="scenes">'+images.map((u,i)=>'<button type="button" class="'+(db.scene===i?'cur':'')+'" data-act="chooseScene" data-v="'+i+'" aria-label="风景 '+(i+1)+'"><img src="'+u+'"></button>').join('')+'</div>':'')+
  '<div class="eyebrow">显示组件 · '+HomeCanvas.deviceLabel()+'</div><div class="checks">'+Object.entries(widgets).filter(([k])=>themes[db.theme].includes('{{'+k+'}}')).map(([k,v])=>'<label><input type="checkbox" name="'+k+'" '+(HomeCanvas.prefs().hide.includes(k)?'':'checked')+'>'+v+'</label>').join('')+'</div>'+
  options('landing','下滑默认打开',[...db.pages.map(p=>[p.id,p.name]),['@todo','待办']],Todos.destination(db.landing))+options('scale','时钟字号',[[.84,'小'],[1,'标准'],[1.1,'大']],HomeCanvas.prefs().scale)+field('weatherText','天气示例文字',db.weather,'maxlength="18" required')+'<small>时间使用北京时间，时辰与四柱按所选地点推算。天气为示例。</small>',x=>{
@@ -253,8 +257,8 @@ function setupCoverScroll() {
 }
 setupCoverScroll()
 
-function seek(str=''){if(pageId==='@dashboard'){showDesk('search',str);return}if(pageId==='home'||(Todos.active()&&db.pages[0].id==='home')){showDesk('search',str);return}if(Todos.active())pageId=db.pages[0].id;category='';q=str;panel();down();$('#find').focus({preventScroll:true})}
-function goPage(id){if(id==='home')frameApi()?.go('desk');if(organizing!==id)organizing='';pageId=id;category=q='';panel();down()}
+function seek(str=''){if(account&&Modules.virtual(pageId)){showDesk('search',str);return}if(pageId==='home'||(Todos.active()&&db.pages[0].id==='home')){showDesk('search',str);return}if(Todos.active())pageId=db.pages[0].id;category='';q=str;panel();down();$('#find').focus({preventScroll:true})}
+function goPage(id){if(id==='home')frameApi()?.go('desk');if(organizing!==id)organizing='';pageId=id;category=q='';panel();if(account&&(Modules.virtual(id)||id===Modules.page()))$('#work').scrollIntoView({behavior:'instant'});else down()}
 function choose(t){if(!themes[+t])return;previewIndex=null;db.theme=+t;save();hero()}
 function goLink(i){if(safe(i.url))window.open(safe(i.url),'_blank','noopener,noreferrer')}
 function profile(){
@@ -277,8 +281,9 @@ document.addEventListener('click',e=>{
  almanac:()=>{followNow=true;selected=month=highlight=null;let p=db.pages.find(p=>p.items.some(i=>i.kind==='almanac'));if(p)goPage(p.id);else show('时令历书','<div class="calBox"></div>');if(!p)calendar()},
  quick:()=>{let i=shortcuts()[+v];if(i?.kind==='office')launchPin(i.id);else if(i)goLink(i);else showDesk()},
  list:()=>{const p=boardOwner();p.list=!p.list;save();refreshBoard()},
- dashboard:()=>{if(account){closeD();goPage(Modules.page())}},
- filter:()=>{category=v;results()},page:()=>goPage(v),newPage:()=>pageEdit(true),pageOptions:()=>pageEdit(false),
+ dashboard:()=>{if(account)Modules.open('monitor')},
+ plugin:()=>{if(account)Modules.open(v)},widget:()=>{if(account)goPage(v)},
+ filter:()=>{category=v;results()},page:()=>goPage(v),newPage:()=>account?Modules.add():pageEdit(true),pageOptions:()=>pageEdit(false),
  deletePage:()=>confirmD('删除「'+page().name+'」和其中的 '+page().items.length+' 项内容？',()=>{const keep=children(page());db.pages=db.pages.filter(p=>p.id!==pageId);pageId=db.pages[0].id;for(const s of keep)s.parentId=pageId}),
  tasks:()=>{closeD();goPage('@todo')},newTodo:()=>Todos.create(),transfer:()=>TaskTools.transfer(),apiKeys:()=>TaskTools.keys(),add:()=>addMenu(),todo:()=>Todos.start(),fromNote:()=>Todos.fromNote(v),findTodo:()=>Todos.open(v),
  link:()=>edit(),note:()=>edit(null,'note'),edit:()=>edit(v),
@@ -1414,7 +1419,7 @@ function dissolveSpace(id){
 function addMenu(cell=null){
  const p=boardOwner()
  proposedCell=cell==null?null:{owner:p.id,cell}
- show('添加到「'+p.name+'」','<div class="addmenu">'+btn('newSpace','新建空间','FolderPlus')+btn('link','网站链接','Link2')+btn('note','文字笔记','NotebookPen')+(isFolder(p)?'':btn('todo','待办任务','ListChecks'))+(isFolder(p)||p.items.some(i=>i.kind==='almanac')?'':btn('addCal','时令历书','CalendarDays'))+'</div>')
+ show('添加到「'+p.name+'」','<div class="addmenu">'+btn('newSpace','新建空间','FolderPlus')+btn('link','网站链接','Link2')+btn('note','文字笔记','NotebookPen')+(isFolder(p)?'':btn('todo','待办任务','ListChecks'))+(isFolder(p)||p.items.some(i=>i.kind==='almanac')?'':btn('addCal','时令历书','CalendarDays'))+(account&&!isFolder(p)?btn('newPage','添加页面或插件','Package'):'')+'</div>')
 }
 function consumeCell(p){
  const cell=proposedCell?.owner===p.id?proposedCell.cell:null
@@ -2668,7 +2673,8 @@ const Todos = (() => {
   const destination=(id,initial=false)=>{
     if (initial && new URLSearchParams(location.search).get('open')==='todo') return '@todo'
     if (id==='@todo') return id
-    if (account && id==='@dashboard') return Modules.page()
+    if (account && id==='@dashboard' && Modules.page()) return Modules.page()
+    if (account && Modules.virtual(id)) return id
     return db.pages.find(p=>p.id===id)?.id || db.pages[0].id
   }
   function merge(board,incoming) {
@@ -2700,15 +2706,17 @@ const Todos = (() => {
     }
   }
   function tabs() {
-    const entries=db.pages.map(x=>btn('page',x.name,'',pageId===x.id?'selected':'',x.id))
+    const monitor=account&&Modules.page()
+    const pages=monitor?db.pages.filter(p=>p.id!==monitor):db.pages
+    const entries=pages.map(x=>btn('page',x.name,'',pageId===x.id?'selected':'',x.id))
     const n=db.todo.todos.filter(t=>!t.done && t.due && t.due<=today()).length
     entries.splice(1,0,'<button type="button" data-act="tasks" class="tdTab'+(active()?' selected':'')+'" '+
       (active()?'aria-current="page" ':'')+'title="今天到期或已经逾期 '+n+' 项">'+ico('ListChecks',16)+'待办'+
       '<small class="tdCount"'+(!n?' hidden':'')+'>'+n+'</small></button>')
-    if(account && Modules.page()==='@dashboard'){
-      const notes=db.pages.findIndex(p=>p.id==='notes'||p.name==='随手记')
+    if(account){
+      const notes=pages.findIndex(p=>p.id==='notes'||p.name==='随手记')
       const after=notes<0?entries.length:notes+1+(notes>=1?1:0)
-      entries.splice(after,0,btn('dashboard','自定义','',pageId==='@dashboard'?'selected':''))
+      entries.splice(after,0,...Modules.tabs())
     }
     return entries.join('')
   }
@@ -3516,7 +3524,6 @@ const Modules = (() => {
   const root = document.createElement('section')
   root.hidden=true
   root.id = 'zx-panel'
-  root.setAttribute('aria-label','我的看板')
   const safe = new URLSearchParams(location.search).has('safe')
   const api = '/api/modules'
   let state, selectedSite, metric='balance', range = 7, busy = false
@@ -3569,14 +3576,9 @@ const Modules = (() => {
     const pinned=row.pinned
     return '<div class="zx-tools">'+
       (site(row)&&!row.paused?action('refresh','刷新余额','RotateCcw','solo'):'')+
-      action('pin',site(row)?(pinned?'取消优先显示':'优先显示'):(pinned?'停用自动运行':'打开自定义页时运行'),
+      action('pin',site(row)?(pinned?'取消优先显示':'优先显示'):(pinned?'停用自动运行':'打开此标签时自动运行'),
         site(row)?'Star':pinned?'Eye':'EyeOff','solo'+(pinned?' marked':''))+
-      action('edit','编辑模块','Pencil','solo')+'</div>'
-  }
-  function widget(row){
-    return '<article class="zx-widget-box" data-mid="'+row.id+'"><div class="zx-line"><strong>'+
-      ico('CodeXml',18)+esc(row.title)+'</strong>'+tools(row)+'</div><div class="zx-widget">'+
-      (row.pinned?'':action('run','运行模块','Play'))+'</div></article>'
+      action('edit',site(row)?'编辑站点':'编辑模块','Pencil','solo')+'</div>'
   }
   function datesFor(row,unit){
     return Array.from({length:range},(_,i)=>{
@@ -3712,14 +3714,80 @@ const Modules = (() => {
     }
     host.replaceChildren(frame)
   }
-  const page=()=>db.pages.find(p=>p.id!=='home'&&p.name.trim()==='自定义')?.id||'@dashboard'
-  function shell(name,html,tools=''){
+  const title='中转站余额监控'
+  const draft='@new-html'
+  const widgetId=id=>'@html:'+id
+  let widgets=[], navigationRev=0, active=null, previous, template
+  // Alias an existing tab without renaming or saving its notes.
+  function page(){
+    if(db.monitorHidden===true)return null
+    const match=name=>db.pages.find(p=>p.id!=='home'&&p.id!=='notes'&&p.name.trim()===name)
+    return (match(title)||match('自定义'))?.id||'@dashboard'
+  }
+  const virtual=id=>id===draft||id==='@dashboard'&&!!page()||widgets.some(w=>widgetId(w.id)===id)
+  function tabs(){
+    const entries=[]
+    if(page())entries.push(btn('dashboard',title,'',pageId===page()?'selected':''))
+    for(const row of widgets){
+      const id=widgetId(row.id)
+      entries.push(btn('widget',row.title,'CodeXml',pageId===id?'selected':'',id))
+    }
+    if(pageId===draft)entries.push(btn('widget','新建 HTML','CodeXml','selected',draft))
+    return entries
+  }
+  function updateTabs(rows){
+    navigationRev++
+    const next=rows.map(({id,title})=>({id,title}))
+    if(JSON.stringify(widgets)===JSON.stringify(next))return
+    widgets=next
+    $('#bar .tabs').innerHTML=Todos.tabs()
+    centerTab()
+  }
+  async function navigation(){
+    const rev=++navigationRev
+    try{
+      const rows=await call('/navigation')
+      if(rev===navigationRev)updateTabs(rows)
+    }catch{
+      if(rev===navigationRev)toast('HTML 标签读取失败，请刷新页面重试')
+    }
+  }
+  function newWidget(preset){
+    if(pageId!==draft)previous=pageId
+    template=preset
+    if(pageId===draft)active=null
+    goPage(draft)
+  }
+  const content=[
+    {id:'page',name:'普通页面',icon:'NotebookTabs',description:'整理链接、笔记和空间',open:()=>pageEdit(true)},
+    {id:'html',name:'自定义 HTML',icon:'CodeXml',description:'粘贴代码或导入本地 HTML 文件',open:()=>newWidget(null),render:widgetView}
+  ]
+  const plugins=[
+    {id:'monitor',name:title,icon:'ChartNoAxesCombined',description:'查看余额、用量和历史趋势',open:()=>{
+      if(!page()){delete db.monitorHidden;save()}
+      goPage(page())
+    },render:overview},
+    {id:'water',name:'喝水记录',icon:'Coffee',description:'按天记录杯数，可修改源码',open:()=>newWidget({title:'喝水记录',html:sample,height:150})}
+  ]
+  const registry=new Map([...content,...plugins].map(entry=>[entry.id,entry]))
+  function add(){
+    const choice=p=>'<button type="button" data-act="plugin" data-v="'+p.id+'">'+ico(p.icon,21)+
+      '<span><strong>'+p.name+'</strong><small>'+p.description+'</small></span>'+
+      (p.id==='monitor'?'<em>'+(page()?'打开':'添加')+'</em>':'')+ico('ChevronRight',16)+'</button>'
+    show('添加内容','<div class="zx-choices">'+content.map(choice).join('')+
+      '<h3>插件</h3>'+plugins.map(choice).join('')+'</div>')
+  }
+  function open(id){
+    closeD()
+    registry.get(id)?.open()
+  }
+  function shell(name,html,tools='',sheet=false,hint=''){
     if(root.hidden)return
-    const sheet=name!=='我的看板'
+    root.setAttribute('aria-label',name)
     root.classList.toggle('zx-form-view',sheet)
-    root.innerHTML='<div class="zx-line zx-top"><div><h2>'+name+'</h2>'+
-      (sheet?'':'<p class="zx-hint">北京时间 · 每小时自动采集</p>')+'</div><div class="zx-tools">'+tools+
-      (sheet&&!tools?action('back','返回看板','ArrowLeft'):'')+'</div></div><p role="alert" class="zx-warning"></p>'+html
+    root.innerHTML='<div class="zx-line zx-top"><div><h2>'+esc(name)+'</h2>'+
+      (hint?'<p class="zx-hint">'+hint+'</p>':'')+'</div><div class="zx-tools">'+tools+
+      (sheet&&!tools?action('back','返回','ArrowLeft'):'')+'</div></div><p role="alert" class="zx-warning"></p>'+html
   }
   function renderSite(){
     const sites=state.items.filter(site).sort((a,b)=>b.pinned-a.pinned)
@@ -3729,43 +3797,52 @@ const Modules = (() => {
     pick('.zx-sites').innerHTML=sites.map(row=>siteButton(row,row===current)).join('')
     pick('.zx-insight').innerHTML=report(current)
   }
+  function footer(monitor=false){
+    return '<div class="zx-line zx-base"><span>'+ico('Database',15)+' 模块空间　'+size(state.used)+' / '+state.mb+' MB</span>'+
+      '<div class="zx-tools">'+(account.admin?action('quotas','配额管理','SlidersHorizontal'):'')+
+      (monitor?action('hide','隐藏插件','EyeOff'):'')+'</div></div>'
+  }
   function overview(){
-    const capacity=size(state.used)+' / '+state.mb+' MB'
-    const widgets=state.items.filter(r=>!site(r))
-    shell('我的看板',(state.items.some(site)?'<div class="zx-sites" aria-label="选择站点"></div><div class="zx-insight"></div>':'')+
-      (widgets.length?'<div class="zx-grid">'+widgets.map(widget).join('')+'</div>':'')+
-      (!state.items.length?'<div class="zx-empty">'+ico('LayoutDashboard',32)+'<h3>添加第一个模块</h3>选择站点查看余额，或用 HTML 创建自己的模块。</div>':'')+
-      '<div class="zx-line zx-base"><span>'+ico('Database',15)+' 模块空间　'+capacity+'</span>'+
-      (account.admin?action('quotas','配额管理','SlidersHorizontal'):'')+'</div>',
-      action('add','添加模块','Plus','selected'))
+    shell(title,(state.items.some(site)?'<div class="zx-sites" aria-label="选择站点"></div><div class="zx-insight"></div>':
+      '<div class="zx-empty">'+ico('ChartNoAxesCombined',32)+'<h3>还没有接入站点</h3>点击「添加站点」，选择服务商并填写 API Key。</div>')+
+      footer(true),action('add','添加站点','Plus','selected'),false,'北京时间 · 每小时自动采集')
     renderSite()
-    for(const row of widgets.filter(r=>r.pinned)){
-      const host=pick('[data-mid="'+row.id+'"] .zx-widget')
+  }
+  function widgetView(){
+    const row=state.items.find(r=>!site(r)&&widgetId(r.id)===pageId)
+    if(!row){goPage(db.pages[0].id);toast('该模块已删除');return}
+    shell(row.title,'<div class="zx-widget-box"><div class="zx-widget">'+
+      (row.pinned?'':action('run','运行模块','Play'))+'</div></div>'+footer(),tools(row))
+    if(row.pinned){
+      const host=pick('.zx-widget')
       mount(host,row).catch(e=>host.textContent=e.message)
     }
   }
-  async function reload(){
-    const next=await call()
-    if(root.hidden)return
-    state=next
-    overview()
+  function back(){
+    if(pageId===draft)goPage(Todos.destination(previous))
+    else registry.get(pageId===page()?'monitor':'html').render()
   }
-  function present(active){
+  async function reload(){
+    const view=active
+    if(view===draft)return editor(null,true)
+    const next=await call(view===page()?'':'?view=html')
+    if(view!==active)return
+    state=next
+    updateTabs(next.items.filter(r=>!site(r)))
+    back()
+  }
+  function present(){
     if(window!==window.top)return
-    if(!active){
-      if(!root.hidden){
-        root.hidden=true
-        root.replaceChildren()
-        state=null
-      }
-      return
-    }
-    if(!root.hidden)return
+    const view=pageId===page()||virtual(pageId)?pageId:null
+    if(active===view)return
+    active=view
     state=null
+    root.hidden=!view
+    root.replaceChildren()
+    if(!view)return
     if(!root.isConnected)$('#content').before(root)
-    root.hidden=false
-    shell('我的看板','<div class="zx-loading">正在读取…</div>')
-    if(!busy)work(reload)
+    shell(view===page()?title:'HTML 模块','<div class="zx-loading">正在读取…</div>')
+    work(reload)
   }
   const sample=`<style>
 button{background:#106954;color:white;border:0;padding:9px 18px;border-radius:20px}
@@ -3785,62 +3862,84 @@ b{font:36px Georgia;margin-right:20px}
   }
 })()
 </script>`
-  async function editor(row){
-    const editing=!!row
-    const source=editing&&!site(row)?await call('/'+row.id):null
-    if(root.hidden||!state)return
-    if(source&&source.rev!==row.rev)throw Error('模块已更新，请重新打开看板')
-    const code=source?.html??sample
-    const options={html:'HTML 自定义模块', ...state.providers}
-    if(row&&!options[row.provider])options[row.provider]='已下线'
-    const provider=row?.provider||'html'
-    shell(editing?'编辑模块':'添加模块','<form autocomplete="off"><label>类型<select name="provider" '+(editing?'disabled':'')+'>'+
-      Object.entries(options).map(([id,label])=>'<option value="'+esc(id)+'" '+(id===provider?'selected':'')+'>'+esc(label)+'</option>').join('')+
-      '</select></label><label>名称<input name="label" required maxlength="64" value="'+esc(row?.title??'喝水记录')+'"></label>'+
-      '<section id="zx-source"><label>模块代码<textarea spellcheck="false" name="source" maxlength="256000">'+esc(code)+'</textarea></label>'+
-      '<p class="zx-hint">支持 HTML、CSS 和内联 JS。只运行信任的代码，请勿填写密钥。沙箱限制联网。每个模块独享异步 JSON 接口 zx.get(key)、zx.set(key, value)、zx.delete(key)、zx.keys()。</p>'+
-      '<div class="zx-line"><label>高度（像素）<input name="height" type="number" min="100" max="800" value="'+(row?.height||180)+'"></label>'+action('preview','预览','Play')+'</div>'+
-      '<div id="zx-preview" hidden></div></section>'+
-      '<section id="zx-key"><label>API Key<input name="token" type="password" maxlength="512" autocomplete="new-password" placeholder="'+(editing?'留空保留现有密钥':'仅发送给所选站点')+'"></label>'+
-      '<p class="zx-hint">密钥在服务器加密保存。更换同一账号的密钥会保留历史，切换账号请新建模块。</p></section>'+
-      '<label class="zx-check"><input type="checkbox" name="pin" '+(!editing||row.pinned?'checked':'')+'>'+(provider==='html'?'进入自定义页时运行':'优先显示')+'</label>'+
-      '<div class="zx-line">'+(editing?action('delete','删除模块','Trash2','danger'):'<span></span>')+'<div class="zx-tools">'+action('back','取消')+'<button class="selected">保存</button></div></div></form>')
+  async function editor(row,html=row?.provider==='html'){
+    const editing=!!row,view=active
+    const source=editing&&html?await call('/'+row.id):null
+    if(view!==active)return
+    if(source&&source.rev!==row.rev)throw Error('模块已更新，请刷新页面')
+    const options={...state?.providers}
+    if(row&&!html&&!options[row.provider])options[row.provider]='已下线'
+    const provider=html?'html':row?.provider||Object.keys(options)[0]
+    const label=row?.title??(html?template?.title:options[provider])
+    const fields=html?
+      '<section id="zx-source"><label>模块代码<textarea spellcheck="false" required name="source" maxlength="256000" placeholder="在这里粘贴 HTML">'+esc(source?.html??template?.html)+'</textarea></label>'+
+      '<div class="zx-line">'+action('import','导入 HTML','Upload')+'<input hidden type="file" accept=".html,.htm,text/html">'+action('preview','预览','Play')+'</div>'+
+      '<p class="zx-hint">支持 HTML、CSS 和内联 JS。沙箱限制联网，请勿放入密钥。只运行信任的代码。预览数据不会保存。</p>'+
+      '<details><summary>模块存储接口</summary><p class="zx-hint">独立的异步 JSON 存储 · zx.get(key)、zx.set(key, value)、zx.delete(key)、zx.keys()</p></details></section>'+
+      '<div id="zx-preview" hidden></div><label>高度（像素）<input name="height" type="number" required min="100" max="800" value="'+(row?.height??template?.height??300)+'"></label>':
+      '<section id="zx-key"><label>API Key<input name="token" type="password" maxlength="512" autocomplete="new-password" '+(editing?'':'required')+' placeholder="'+(editing?'留空保留现有密钥':'仅发送给所选站点')+'"></label>'+
+      '<p class="zx-hint">密钥在服务器加密保存。更换同一账号的密钥会保留历史，切换账号请添加新站点。</p></section>'
+    shell((editing?'编辑':'添加')+(html?' HTML 模块':'站点'),'<form autocomplete="off">'+
+      (html?'':'<label>服务商<select name="provider" '+(editing?'disabled':'')+'>'+
+        Object.entries(options).map(([id,name])=>'<option value="'+esc(id)+'" '+(id===provider?'selected':'')+'>'+esc(name)+'</option>').join('')+'</select></label>')+
+      '<label>名称<input name="label" required maxlength="64" placeholder="标签页名称" value="'+esc(label)+'"></label>'+fields+
+      '<label class="zx-check"><input type="checkbox" name="pin" '+(!editing||row.pinned?'checked':'')+'>'+(html?'打开此标签时自动运行':'优先显示')+'</label>'+
+      '<div class="zx-line">'+(editing?action('delete',html?'删除模块':'删除站点','Trash2','danger'):'<span></span>')+
+      '<div class="zx-tools">'+action('back','取消')+'<button class="selected">保存</button></div></div></form>','',true)
     const form=pick('form'), f=form.elements
-    const toggle=()=>{
-      const html=f.provider.value==='html'
-      pick('#zx-source').hidden=!html
-      pick('#zx-key').hidden=html
-      f.pin.nextSibling.textContent=html?'进入自定义页时运行':'优先显示'
-      f.token.required=!html&&!editing
-      f.source.required=html
-      f.height.disabled=!html
-    }
-    f.provider.onchange=()=>{
-      f.label.value=f.provider.value==='html'?'喝水记录':options[f.provider.value]
+    if(html){
+      const input=pick('input[type=file]')
+      pick('[data-cmd=import]').onclick=()=>input.click()
+      input.onchange=async()=>{
+        const file=input.files[0]
+        if(!file)return
+        input.value=''
+        try{
+          if(file.size>1024000)throw Error('文件过大')
+          const code=await file.text()
+          if(code.length>256000)throw Error('代码最多 256000 个字符')
+          if(!form.isConnected||f.source.value&&!confirm('用文件内容替换当前代码？'))return
+          f.source.value=code
+          if(!f.label.value)f.label.value=file.name.replace(/\.html?$/i,'').slice(0,64)
+        }catch(e){toast(e.message)}
+      }
+      pick('[data-cmd=preview]').onclick=()=>{
+        const host=pick('#zx-preview')
+        host.hidden=false
+        mount(host,{title:'临时预览',height:Math.max(100,Math.min(800,+f.height.value))},f.source.value)
+        host.scrollIntoView({block:'nearest'})
+      }
+    }else f.provider.onchange=()=>{
+      f.label.value=options[f.provider.value]
       f.token.value=''
-      toggle()
-    }
-    toggle()
-    pick('[data-cmd=preview]').onclick=()=>{
-      const host=pick('#zx-preview')
-      host.hidden=false
-      mount(host,{title:'临时预览',height:Math.max(100,Math.min(800,+f.height.value))},f.source.value)
-      host.scrollIntoView({block:'nearest'})
     }
     if(editing)pick('[data-cmd=delete]').onclick=()=>{
       if(confirm('删除「'+row.title+'」和全部历史数据？此操作无法撤销。'))
-        work(async()=>{await call('/'+row.id,'DELETE',{rev:row.rev});await reload()})
+        work(async()=>{
+          await call('/'+row.id,'DELETE',{rev:row.rev})
+          if(html)updateTabs(widgets.filter(w=>w.id!==row.id))
+          if(view!==active)return
+          if(html)goPage(db.pages.find(p=>p.id==='notes')?.id||db.pages[0].id)
+          else await reload()
+        })
     }
     form.onsubmit=e=>{
       e.preventDefault()
-      const payload={title:f.label.value,provider:f.provider.value,pinned:f.pin.checked,rev:row?.rev}
-      if(payload.provider==='html')Object.assign(payload,{html:f.source.value,height:+f.height.value})
+      const payload={title:f.label.value.trim(),provider:html?'html':f.provider.value,pinned:f.pin.checked,rev:row?.rev}
+      if(html)Object.assign(payload,{html:f.source.value,height:+f.height.value})
       else payload.token=f.token.value.trim()
       work(async()=>{
         const saved=await call(editing?'/'+row.id:'',editing?'PATCH':'POST',payload)
-        if(payload.provider!=='html')selectedSite=saved.id
-        f.token.value=''
-        await reload()
+        if(html){
+          const tab={id:saved.id,title:payload.title}
+          updateTabs(editing?widgets.map(w=>w.id===tab.id?tab:w):[...widgets,tab])
+        }else{
+          selectedSite=saved.id
+          f.token.value=''
+        }
+        if(view!==active)return
+        if(html&&!editing)goPage(widgetId(saved.id))
+        else await reload()
       })
     }
   }
@@ -3848,12 +3947,14 @@ b{font:36px Georgia;margin-right:20px}
     const rows=await call('/admin/quotas')
     if(root.hidden||!state)return
     shell('配额管理','<p class="zx-hint">每人默认 50 MB。调低配额保留已有数据，0 MB 表示禁止新增。</p>'+
-      rows.map(r=>'<form class="zx-quota" data-uid="'+r.uid+'"><strong>'+esc(r.name)+'</strong><span>'+size(r.used)+'</span><input type="number" required min="0" max="10240" aria-label="配额 MB" value="'+r.mb+'"> MB<button class="selected">保存</button></form>').join(''),action('back','返回'))
+      rows.map(r=>'<form class="zx-quota" data-uid="'+r.uid+'"><strong>'+esc(r.name)+'</strong><span>'+size(r.used)+'</span><input type="number" required min="0" max="10240" aria-label="配额 MB" value="'+r.mb+'"> MB<button class="selected">保存</button></form>').join(''),action('back','返回'),true)
     for(const form of root.querySelectorAll('form'))form.onsubmit=e=>{
       e.preventDefault()
       work(async()=>{
         await call('/admin/quotas','POST',{uid:+form.dataset.uid,mb:+form.querySelector('input').value})
-        state=await call()
+        const next=await call(pageId===page()?'':'?view=html')
+        if(!form.isConnected)return
+        state=next
         form.querySelector('button').textContent='已保存'
         form.oninput=()=>form.querySelector('button').textContent='保存'
       })
@@ -3862,10 +3963,11 @@ b{font:36px Georgia;margin-right:20px}
   async function work(fn){
     if(busy)return
     busy=true
+    const view=active
     root.setAttribute('aria-busy','true')
     try{await fn()}catch(e){
-      if(root.hidden)return
-      if(!state)shell('我的看板',action('retry','重新读取','RotateCcw'))
+      if(root.hidden||active!==view)return
+      if(!state&&active!==draft)shell(view===page()?title:'HTML 模块',action('retry','重新读取','RotateCcw'))
       pick('[role=alert]').textContent=e.message
       pick('[role=alert]').scrollIntoView({block:'nearest'})
     }finally{
@@ -3878,7 +3980,7 @@ b{font:36px Georgia;margin-right:20px}
     if(window!==window.top)return
     root.addEventListener('keydown',e=>{
       e.stopPropagation()
-      if(e.key==='Escape'&&root.classList.contains('zx-form-view')&&!busy)overview()
+      if(e.key==='Escape'&&root.classList.contains('zx-form-view')&&!busy)back()
       if(e.target.matches('.zx-scope')&&['ArrowLeft','ArrowRight'].includes(e.key)){
         e.preventDefault()
         inspectChart(e.target,Number(e.target.getAttribute('aria-valuenow'))+(e.key==='ArrowLeft'?-2:0))
@@ -3895,12 +3997,20 @@ b{font:36px Georgia;margin-right:20px}
     root.onclick=e=>{
       const target=e.target.closest('[data-cmd]')
       const cmd=target?.dataset.cmd
-      if(!cmd||cmd==='delete'||cmd==='preview')return
+      if(!cmd||['delete','preview','import'].includes(cmd))return
       work(async()=>{
         if(cmd==='retry')return reload()
-        if(cmd==='back')return overview()
+        if(cmd==='back')return back()
         if(cmd==='quotas')return quotas()
         if(cmd==='add')return editor()
+        if(cmd==='hide'){
+          if(confirm('从导航隐藏余额监控？站点和历史会保留，定时采集继续。可通过「+」重新添加。')){
+            db.monitorHidden=true
+            save()
+            goPage(db.pages.find(p=>p.id==='notes')?.id||db.pages[0].id)
+          }
+          return
+        }
         if(cmd.startsWith('range')||cmd.startsWith('chart-')||cmd==='select'){
           if(cmd==='select'){selectedSite=target.dataset.mid;metric='balance'}
           else if(cmd.startsWith('range'))range=+cmd.slice(5)
@@ -3911,18 +4021,21 @@ b{font:36px Georgia;margin-right:20px}
           return
         }
         const item=target.closest('[data-mid]')
-        const row=state.items.find(r=>r.id===item.dataset.mid)
+        const row=state.items.find(r=>item?r.id===item.dataset.mid:widgetId(r.id)===pageId)
+        if(!row)return
         if(cmd==='edit')return editor(row)
-        if(cmd==='run')return mount(item.querySelector('.zx-widget'),row)
+        if(cmd==='run')return mount(pick('.zx-widget'),row)
+        const view=active
         if(cmd==='pin')await call('/'+row.id,'PATCH',{rev:row.rev,pinned:!row.pinned})
         if(cmd==='refresh'){
           try{await call('/'+row.id+'/refresh','POST',{})}
-          catch(e){await reload();throw e}
+          catch(e){if(view===active)await reload();throw e}
         }
-        await reload()
+        if(view===active)await reload()
       })
     }
-    const jump=()=>{if(location.hash==='#dashboard')goPage(page())}
+    navigation()
+    const jump=()=>{if(location.hash==='#dashboard'&&page())goPage(page())}
     window.addEventListener('hashchange',jump)
     jump()
     setInterval(()=>{
@@ -3930,16 +4043,15 @@ b{font:36px Georgia;margin-right:20px}
         work(async()=>{
           const next=await call()
           if(root.hidden||!pick('.zx-sites'))return
-          const widgets=items=>JSON.stringify(items.filter(row=>!site(row)))
-          const redraw=!next.items.some(site)||widgets(state.items)!==widgets(next.items)
+          updateTabs(next.items.filter(r=>!site(r)))
           state=next
-          if(redraw)overview()
+          if(!next.items.some(site))overview()
           else renderSite()
         })
       }
     },300000)
   }
-  return {start,page,present}
+  return {start,page,present,add,open,tabs,virtual,title}
 })()
 
 ;// Original canvas landscape. Paint once per palette, then sample it through the lens.

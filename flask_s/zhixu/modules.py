@@ -37,6 +37,16 @@ def string(data, field, limit):
     return value
 
 
+@api.get("/navigation")
+def navigation():
+    # The cover only needs tab labels. Do not read provider history or widget source.
+    with store.db() as c:
+        rows = c.execute("""SELECT id,title FROM modules
+                            WHERE owner=? AND provider='html' ORDER BY rowid""",
+                         (current_user.key,))
+        return jsonify([dict(row) for row in rows])
+
+
 @api.get("")
 def dashboard():
     owner = current_user.key
@@ -44,6 +54,10 @@ def dashboard():
     start = (today - timedelta(days=89)).isoformat()
     with store.db() as c:
         used, mb = store.usage(c, owner)
+        if request.args.get("view") == "html":
+            rows = c.execute("""SELECT id,title,provider,pinned,height,rev FROM modules
+                                WHERE owner=? AND provider='html' ORDER BY rowid""", (owner,))
+            return jsonify(items=[dict(row) for row in rows], used=used, mb=mb)
         items = []
         for row in c.execute("""SELECT id,title,provider,pinned,height,rev,attempted,error,paused
                                 FROM modules WHERE owner=? ORDER BY rowid""", (owner,)):

@@ -102,7 +102,7 @@ function dissolveSpace(id){
 function addMenu(cell=null){
  const p=boardOwner()
  proposedCell=cell==null?null:{owner:p.id,cell}
- show('添加到「'+p.name+'」','<div class="addmenu">'+btn('newSpace','新建空间','FolderPlus')+btn('link','网站链接','Link2')+btn('note','文字笔记','NotebookPen')+(isFolder(p)?'':btn('todo','待办任务','ListChecks'))+(isFolder(p)||p.items.some(i=>i.kind==='almanac')?'':btn('addCal','时令历书','CalendarDays'))+'</div>')
+ show('添加到「'+p.name+'」','<div class="addmenu">'+btn('newSpace','新建空间','FolderPlus')+btn('link','网站链接','Link2')+btn('note','文字笔记','NotebookPen')+(isFolder(p)?'':btn('todo','待办任务','ListChecks'))+(isFolder(p)||p.items.some(i=>i.kind==='almanac')?'':btn('addCal','时令历书','CalendarDays'))+(account&&!isFolder(p)?btn('newPage','添加页面或插件','Package'):'')+'</div>')
 }
 function consumeCell(p){
  const cell=proposedCell?.owner===p.id?proposedCell.cell:null

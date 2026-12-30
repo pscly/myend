@@ -59,15 +59,19 @@ setInterval(tick,1000)
 document.addEventListener('visibilitychange',tick)
 const action=(l,a='save')=>'<button class="solid" type="submit" data-submit="'+a+'">'+esc(l)+'</button>'
 const groupName=i=>i.group||({note:'笔记',almanac:'历书',link:'收藏'})[i.kind]
+function centerTab(){
+ const tabs=$('#bar .tabs'),cur=tabs.querySelector('.selected')
+ if(cur)tabs.scrollLeft=cur.offsetLeft-tabs.offsetLeft-tabs.clientWidth/2+cur.clientWidth/2
+}
 function panel(){
- let p=page(),tasks=Todos.active(),custom=account&&pageId==='@dashboard'
+ let p=page(),tasks=Todos.active(),custom=account&&Modules.virtual(pageId)
  $('#bar').classList.toggle('is-editing',organizing===p.id)
- $('#bar').innerHTML=btn('up','回到首页','ArrowUp','homeBtn')+'<div class="tabs">'+Todos.tabs()+'</div>'+btn('newPage','新建页面','Plus','iconOnly addPage')+btn('settings',account?'首页设置':'自定义','SlidersHorizontal','iconOnly')
+ $('#bar').innerHTML=btn('up','回到首页','ArrowUp','homeBtn')+'<div class="tabs">'+Todos.tabs()+'</div>'+btn('newPage',account?'添加内容':'新建页面','Plus','iconOnly addPage')+btn('settings',account?'首页设置':'自定义','SlidersHorizontal','iconOnly')
  $('#content').classList.toggle('isTasks',tasks)
  $('#content').innerHTML=custom?'':tasks?Todos.screen():'<div class="heading"><div><div class="eyebrow">'+esc(who)+'<b> / </b>'+pad(db.pages.indexOf(p)+1)+'</div><h1>'+esc(p.name)+btn('pageOptions','管理页面','Settings2','iconOnly')+'</h1></div><div class="tools"><label class="search">'+ico('Search')+'<input id="find" type="search" autocomplete="off" placeholder="搜页面、笔记和待办" value="'+esc(q)+'"><kbd>/</kbd></label>'+boardTools(p)+btn('add','添加','Plus','solid')+'</div></div><div id="results"></div>'
  const desk=mixPanel()
- const tabs=$('#bar .tabs'),cur=tabs.querySelector('.selected');tabs.scrollLeft=cur.offsetLeft-tabs.offsetLeft-tabs.clientWidth/2+cur.clientWidth/2
- if(account)Modules.present(pageId===Modules.page())
+ centerTab()
+ if(account)Modules.present()
  if(custom){$('#content').hidden=true;syncHome.paint();return}
  if(desk)return; if(!tasks)results()
  else if(account)syncHome.paint()
@@ -114,7 +118,7 @@ function pageEdit(create){
  let p=page(),n=db.pages.indexOf(p)
  show(create?'新建页面':'管理页面',field('title','页面名称',create?'':p.name,'maxlength="18" required autofocus')+(create?'':options('index','页面顺序',db.pages.map((_,i)=>[i,'第 '+(i+1)+' 页']),n)+(db.pages.length>1?btn('deletePage','删除本页','Trash2','danger'):'')),x=>{
  if(!x.title.trim())return toast('请输入名称')
- if(db.pages.some(z=>z.name===x.title.trim()&&(create||z!==p)))return toast('已有同名页面')
+ if((account&&x.title.trim()===Modules.title&&(create||p.id!==Modules.page()))||db.pages.some(z=>z.name===x.title.trim()&&(create||z!==p)))return toast('已有同名页面')
  if(create){p={id:uid(),name:x.title.trim(),items:[]};db.pages.push(p)}else{p.name=x.title.trim();db.pages.splice(n,1);db.pages.splice(+x.index,0,p)}
  pageId=p.id;category=q='';redraw()
  })
@@ -122,7 +126,7 @@ function pageEdit(create){
 function confirmD(msg,fn){show('确认删除','<p>'+esc(msg)+'</p>',()=>{fn();category=q='';redraw('已删除')},'确认删除')}
 function settings(fromBar=false){
  let widgets={ss:'秒钟',hou:'物候',pillars:'四柱',weather:'天气',date:'日期',lunar:'农历',term:'节气',hour:'时辰',ganzhi:'干支'}
- show('自定义首页',(fromBar&&account?btn('dashboard','我的看板','ChartNoAxesCombined','solid'):'')+HomeCanvas.controls()+pinOptions()+'<small>直接拖动首页组件，拖右下角调整大小。手机上长按移动，轻触显示缩放角。</small>'+(account?.presets?'<div class="options">'+names.map((n,i)=>!themes[i]?'':btn('choose',styleNames[i],glyphs[i],i===db.theme?'solid':'',i)).join('')+'</div>':'')+
+ show('自定义首页',(fromBar&&account?btn('dashboard',Modules.title,'ChartNoAxesCombined','solid'):'')+HomeCanvas.controls()+pinOptions()+'<small>直接拖动首页组件，拖右下角调整大小。手机上长按移动，轻触显示缩放角。</small>'+(account?.presets?'<div class="options">'+names.map((n,i)=>!themes[i]?'':btn('choose',styleNames[i],glyphs[i],i===db.theme?'solid':'',i)).join('')+'</div>':'')+
  (db.theme===0?'<div class="scenes">'+images.map((u,i)=>'<button type="button" class="'+(db.scene===i?'cur':'')+'" data-act="chooseScene" data-v="'+i+'" aria-label="风景 '+(i+1)+'"><img src="'+u+'"></button>').join('')+'</div>':'')+
  '<div class="eyebrow">显示组件 · '+HomeCanvas.deviceLabel()+'</div><div class="checks">'+Object.entries(widgets).filter(([k])=>themes[db.theme].includes('{{'+k+'}}')).map(([k,v])=>'<label><input type="checkbox" name="'+k+'" '+(HomeCanvas.prefs().hide.includes(k)?'':'checked')+'>'+v+'</label>').join('')+'</div>'+
  options('landing','下滑默认打开',[...db.pages.map(p=>[p.id,p.name]),['@todo','待办']],Todos.destination(db.landing))+options('scale','时钟字号',[[.84,'小'],[1,'标准'],[1.1,'大']],HomeCanvas.prefs().scale)+field('weatherText','天气示例文字',db.weather,'maxlength="18" required')+'<small>时间使用北京时间，时辰与四柱按所选地点推算。天气为示例。</small>',x=>{
@@ -207,8 +211,8 @@ function setupCoverScroll() {
 }
 setupCoverScroll()
 
-function seek(str=''){if(pageId==='@dashboard'){showDesk('search',str);return}if(pageId==='home'||(Todos.active()&&db.pages[0].id==='home')){showDesk('search',str);return}if(Todos.active())pageId=db.pages[0].id;category='';q=str;panel();down();$('#find').focus({preventScroll:true})}
-function goPage(id){if(id==='home')frameApi()?.go('desk');if(organizing!==id)organizing='';pageId=id;category=q='';panel();down()}
+function seek(str=''){if(account&&Modules.virtual(pageId)){showDesk('search',str);return}if(pageId==='home'||(Todos.active()&&db.pages[0].id==='home')){showDesk('search',str);return}if(Todos.active())pageId=db.pages[0].id;category='';q=str;panel();down();$('#find').focus({preventScroll:true})}
+function goPage(id){if(id==='home')frameApi()?.go('desk');if(organizing!==id)organizing='';pageId=id;category=q='';panel();if(account&&(Modules.virtual(id)||id===Modules.page()))$('#work').scrollIntoView({behavior:'instant'});else down()}
 function choose(t){if(!themes[+t])return;previewIndex=null;db.theme=+t;save();hero()}
 function goLink(i){if(safe(i.url))window.open(safe(i.url),'_blank','noopener,noreferrer')}
 function profile(){
@@ -231,8 +235,9 @@ document.addEventListener('click',e=>{
  almanac:()=>{followNow=true;selected=month=highlight=null;let p=db.pages.find(p=>p.items.some(i=>i.kind==='almanac'));if(p)goPage(p.id);else show('时令历书','<div class="calBox"></div>');if(!p)calendar()},
  quick:()=>{let i=shortcuts()[+v];if(i?.kind==='office')launchPin(i.id);else if(i)goLink(i);else showDesk()},
  list:()=>{const p=boardOwner();p.list=!p.list;save();refreshBoard()},
- dashboard:()=>{if(account){closeD();goPage(Modules.page())}},
- filter:()=>{category=v;results()},page:()=>goPage(v),newPage:()=>pageEdit(true),pageOptions:()=>pageEdit(false),
+ dashboard:()=>{if(account)Modules.open('monitor')},
+ plugin:()=>{if(account)Modules.open(v)},widget:()=>{if(account)goPage(v)},
+ filter:()=>{category=v;results()},page:()=>goPage(v),newPage:()=>account?Modules.add():pageEdit(true),pageOptions:()=>pageEdit(false),
  deletePage:()=>confirmD('删除「'+page().name+'」和其中的 '+page().items.length+' 项内容？',()=>{const keep=children(page());db.pages=db.pages.filter(p=>p.id!==pageId);pageId=db.pages[0].id;for(const s of keep)s.parentId=pageId}),
  tasks:()=>{closeD();goPage('@todo')},newTodo:()=>Todos.create(),transfer:()=>TaskTools.transfer(),apiKeys:()=>TaskTools.keys(),add:()=>addMenu(),todo:()=>Todos.start(),fromNote:()=>Todos.fromNote(v),findTodo:()=>Todos.open(v),
  link:()=>edit(),note:()=>edit(null,'note'),edit:()=>edit(v),

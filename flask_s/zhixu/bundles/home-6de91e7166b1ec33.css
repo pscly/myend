@@ -1971,7 +1971,8 @@ body:is([data-t="1"],[data-t="3"],[data-t="4"]) #hero .ribbon button{background:
  #bar .tabs button{padding-inline:2px}
  #bar .homeBtn{width:22px}
 }
-/* The custom page shares the lower workspace, with no modules on the cover. */
+/* Plugin tabs belong to the lower workspace. Loading a report must not move the header. */
+#work:has(#zx-panel:not([hidden])) {overflow-anchor:none}
 #zx-panel {
   --leaf:#1d5a4b;--jade:#4fa38a;--text:#163b33;--faint:#536e66;
   --sheet:#fffefa;--rule:#1d5a4b24;--fog:#f6f3eb;--soft-ink:#e8f2ec;--rust:#a9452b;
@@ -1987,7 +1988,7 @@ body.evening #zx-panel,body[data-t="2"]:not(.floatStudy) #zx-panel {
 #zx-panel[hidden],#zx-panel [hidden],#zx-panel .zx-warning:empty {display:none!important}
 #zx-panel .zx-line,#zx-panel .zx-tools,#zx-panel .zx-identity,#zx-panel .zx-values,
 #zx-panel .zx-report-top,#zx-panel .zx-base span,#zx-panel .zx-meta,#zx-panel .zx-report-name,
-#zx-panel .zx-widget-box strong,#zx-panel .zx-seg {display:flex;align-items:center;gap:10px;min-width:0}
+#zx-panel .zx-seg {display:flex;align-items:center;gap:10px;min-width:0}
 #zx-panel .zx-line,#zx-panel .zx-report-top {justify-content:space-between}
 #zx-panel .zx-tools {gap:3px;flex:none}
 #zx-panel .zx-top {margin-bottom:22px}
@@ -1996,7 +1997,8 @@ body.evening #zx-panel,body[data-t="2"]:not(.floatStudy) #zx-panel {
 #zx-panel button:hover,#zx-panel summary:hover {background:var(--soft-ink)}
 #zx-panel :focus-visible {outline:2px solid var(--jade);outline-offset:1px}
 #zx-panel button.solo {width:40px;padding:0;color:var(--faint)}
-#zx-panel button.marked .ico {fill:var(--leaf);color:var(--leaf)}
+#zx-panel button.marked[data-cmd=pin] .ico {fill:var(--leaf);color:var(--leaf)}
+#zx-panel .zx-top button.marked .ico {fill:none}
 #zx-panel button.selected {color:var(--sheet);background:var(--leaf)}
 #zx-panel .zx-top .selected {padding-inline:17px}
 #zx-panel .zx-hint,#zx-panel .zx-base,#zx-panel .zx-meta,#zx-panel .zx-report-name>span,
@@ -2004,9 +2006,8 @@ body.evening #zx-panel,body[data-t="2"]:not(.floatStudy) #zx-panel {
 #zx-panel .zx-hint {margin:7px 0 0}
 #zx-panel[aria-busy=true] button {pointer-events:none;opacity:.7}
 #zx-panel .zx-loading,#zx-panel .zx-empty {padding:60px 20px;text-align:center;color:var(--faint)}
-#zx-panel .zx-sites,#zx-panel .zx-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));gap:12px}
+#zx-panel .zx-sites {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));gap:12px}
 #zx-panel .zx-sites {margin-bottom:16px}
-#zx-panel .zx-grid {margin-top:16px;grid-template-columns:repeat(auto-fit,minmax(min(420px,100%),1fr))}
 #zx-panel .zx-report,#zx-panel .zx-widget-box,#zx-panel .zx-site,#zx-panel .zx-empty,#zx-panel.zx-form-view {
   border:1px solid var(--rule);border-radius:18px;background:var(--sheet);min-width:0;box-shadow:0 4px 18px #19392a05
 }
@@ -2026,7 +2027,7 @@ body.evening #zx-panel,body[data-t="2"]:not(.floatStudy) #zx-panel {
 #zx-panel .zx-num>span {font-size:.83em}
 #zx-panel .zx-num small {font:500 13px/1.2 "Avenir Next",sans-serif;margin-right:3px}
 #zx-panel .zx-report,#zx-panel .zx-widget-box {padding:0 var(--pad)}
-#zx-panel .zx-report-top,#zx-panel .zx-widget-box>.zx-line {padding-block:17px;border-bottom:1px solid var(--rule)}
+#zx-panel .zx-report-top {padding-block:17px;border-bottom:1px solid var(--rule)}
 #zx-panel .zx-report-name {flex:1;align-items:baseline;flex-wrap:wrap;gap:4px 12px}
 #zx-panel strong {overflow-wrap:anywhere;min-width:0;font-weight:600;font-size:16px}
 #zx-panel .zx-report-name strong {font-size:19px}
@@ -2149,6 +2150,25 @@ body[data-t] #work:has(#zx-panel:not([hidden])) {background:var(--paper)}
  #bar:has([data-act=dashboard])>.iconOnly {width:24px}
  #bar:has([data-act=dashboard]) .tabs button{font-size:12px;padding-inline:2px}
  #bar:has([data-act=dashboard]) #boardStatus[data-sync=ok] {padding:7px}
+}
+
+#modal .zx-choices {display:grid;gap:8px}
+#modal .zx-choices button {display:flex;align-items:center;justify-content:start;gap:13px;text-align:left;padding:15px;border:1px solid var(--line);border-radius:14px;color:var(--accent)}
+#modal .zx-choices button:hover,#modal .zx-choices button:focus-visible {background:var(--soft);border-color:currentColor}
+#modal .zx-choices button span {flex:1;min-width:0}
+#modal .zx-choices strong {font-size:15px;font-weight:600;color:var(--ink)}
+#modal .zx-choices small {display:block;margin-top:4px;line-height:1.5;color:var(--muted);font-size:12px}
+#modal .zx-choices h3 {font-size:13px;color:var(--muted);margin:13px 0 2px}
+#modal .zx-choices em {font-size:12px;font-weight:500;font-style:normal}
+#bar .tabs [data-act=widget] span {overflow:hidden;max-width:12em;text-overflow:ellipsis}
+#zx-panel .zx-top>div:first-child {min-width:0;overflow-wrap:anywhere}
+#zx-panel .zx-base .zx-tools {gap:18px}
+#zx-panel .zx-widget-box {display:flow-root}
+#zx-panel #zx-source details {margin-top:12px;overflow-wrap:anywhere}
+@media(max-width:390px){
+ #zx-panel .zx-top h2 {font-size:21px;letter-spacing:.02em}
+ #zx-panel .zx-top .selected {padding-inline:10px}
+ #zx-panel.zx-form-view button {padding-inline:6px}
 }
 #study:empty,#study[hidden],#study [hidden],#backStudy[hidden],.floatStudy #down,.floatStudy #mast,.floatStudy #view,.floatStudy .directOutline{display:none!important}
 #backStudy{position:absolute;bottom:24px;left:24px;z-index:6;border:1px solid #ffffff61;background:#163b35ba;color:white;font-size:14px;padding:10px 20px;border-radius:32px;backdrop-filter:blur(15px)}
