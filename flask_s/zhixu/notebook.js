@@ -18,6 +18,7 @@ window.createNotebook = (root, legacy) => {
   const blank=()=>({id:uid(),body:'',title:'',folder:filter==='folder'?key:'',rev:0,star:false,attachments:[],created:now()})
   let data={notes:[],files:[],folders:[],used:0,mb:50},filter='all',key='',term='',limit=24
   let mode='feed',reading,editor,draft,dirty=false,revision=0,autoTimer,saveJob,uploads=0,viewToken=0
+  let inlineCard,inlineParent,inlineNext
   let live=true,preview=false,bulk=false,chosen=new Set(),tabs=[],conflict=false
   const note=id=>data.notes.find(n=>n.id===id)
   const active=()=>data.notes.filter(n=>!n.deleted)
@@ -148,7 +149,7 @@ window.createNotebook = (root, legacy) => {
         status('已保存')
       }else stash()
       describe()
-      paintList()
+      if(inlineCard&&inlineCard.isConnected)paintSide();else paintList()
     }).catch(e=>{
       if(e.status===409){conflict=true;$n('.nb-copy').hidden=false}
       status(e.message,true)
@@ -167,8 +168,18 @@ window.createNotebook = (root, legacy) => {
   async function finish(more){
     if(!draft||!dirty&&!draft.rev&&!more&&!saveJob){root.classList.remove('writing');return}
     const id=draft.id
+    const wasInline=!!inlineCard
     await settle()
     if(draft.id!==id)return
+    if(wasInline){
+      restoreInline()
+      switchDraft(blank())
+      $n('.nb-copy').hidden=true
+      root.classList.remove('writing')
+      setMode('feed')
+      refresh().catch(e=>toast(e.message))
+      return
+    }
     switchDraft(blank())
     $n('.nb-copy').hidden=true
     if(!more)setMode('feed')
@@ -219,15 +230,47 @@ window.createNotebook = (root, legacy) => {
     await settle()
     if(!n||n.deleted)throw Error('找不到这条笔记')
     if(view==='read'){
+      restoreInline()
       reading=n.id
       renderReader(n)
       setMode('read')
-    }else{
+    }else if(view==='work'){
+      restoreInline()
       tabs=[...new Set([...tabs,n.id])].slice(-8)
       switchDraft(n)
       setMode(view)
       editor.focus()
+    }else{
+      await beginInline(n)
     }
+  }
+  function cardNode(id){
+    return [...root.querySelectorAll('.nb-card')].find(el=>el.dataset.id===id)
+  }
+  function restoreInline(){
+    if(!inlineCard)return
+    const compose=$n('.nb-compose')
+    inlineCard.classList.remove('nb-inline-open')
+    if(compose&&inlineParent?.isConnected){
+      if(inlineNext?.isConnected)inlineParent.insertBefore(compose,inlineNext)
+      else inlineParent.appendChild(compose)
+    }
+    inlineCard=inlineParent=inlineNext=null
+  }
+  async function beginInline(n){
+    if(inlineCard?.dataset.id===n.id){editor.focus();return}
+    restoreInline()
+    switchDraft(n)
+    setMode('feed')
+    const card=cardNode(n.id),compose=$n('.nb-compose')
+    if(!card||!compose)throw Error('找不到这条笔记')
+    inlineParent=compose.parentNode
+    inlineNext=compose.nextSibling
+    inlineCard=card
+    card.classList.add('nb-inline-open')
+    card.appendChild(compose)
+    editor.focus()
+    card.scrollIntoView({block:'center',behavior:'smooth'})
   }
   function renderReader(n){
     const d=stamp(n.created)
@@ -458,11 +501,12 @@ window.createNotebook = (root, legacy) => {
         if(dirty&&!confirm('放弃尚未保存的内容？'))return
         if(saveJob)await saveJob.catch(()=>{})
         localStorage.removeItem(draftPrefix+draft.id)
+        restoreInline()
         switchDraft(blank());setMode('feed');return
       case 'tree':root.classList.toggle('tree-open');return
       case 'preview':preview=!preview;root.classList.toggle('mobile-preview',preview);return
       case 'live':live=!live;editor.live(live);describe();editor.focus();return
-      case 'expand':setMode('work');editor.focus();return
+      case 'expand':restoreInline();setMode('work');editor.focus();return
       case 'shrink':setMode('feed');editor.focus();return
       case 'location':return sheet('保存位置',folderOptions(draft.folder)+field('title','文件名（留空使用时间）',draft.title,'maxlength="255"'),form=>{
         draft.title=form.title.trim().replace(/\.md$/i,'');draft.folder=form.folder
@@ -550,6 +594,7 @@ window.createNotebook = (root, legacy) => {
       if(ctrl.closest('.nb-dialog'))closeD()
       return safeRun(()=>actions(ctrl.dataset.n,ctrl.dataset.key,ctrl))
     }
+    if(el.closest('.nb-compose'))return
     const anchor=el.closest('a')
     if(anchor||el.closest('[data-tag]')){
       if(!anchor)return safeRun(()=>actions('tag',el.closest('[data-tag]').dataset.tag))

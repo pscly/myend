@@ -79,6 +79,9 @@
 #nb .nb-search{margin-bottom:14px}
 #nb .nb-search input{flex:1;border-color:var(--n-rule);background:var(--n-panel);color:var(--n-ink)}
 #nb .nb-card{margin-bottom:14px;overflow-wrap:anywhere;cursor:pointer;position:relative;padding:11px 23px 10px}
+#nb .nb-card.nb-inline-open>.nb-md,#nb .nb-card.nb-inline-open>.nb-assets,#nb .nb-card.nb-inline-open>.nb-links,#nb .nb-card.nb-inline-open>h3{display:none}
+#nb .nb-card.nb-inline-open>.nb-compose{display:block;margin:10px -8px 0;padding:12px;border:0;border-top:1px solid var(--n-rule);border-radius:0;box-shadow:none;cursor:default}
+#nb .nb-card.nb-inline-open .nb-host{height:clamp(195px,33dvh,425px)}
 #nb .nb-meta,#nb .nb-links{font-size:13px;color:var(--n-muted);gap:8px}
 #nb .nb-meta time{font:13px var(--n-mono);flex:none}
 #nb .nb-links{justify-content:flex-end}

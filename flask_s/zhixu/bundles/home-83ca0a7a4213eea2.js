@@ -4068,7 +4068,7 @@ const NoteEntry=(()=>{
     if(loading)return
     host.innerHTML='<p class="nb-wait">正在打开随手记…</p>'
     const script=document.createElement('script')
-    script.src='/_zx/book-403f711d4045ad99.js'
+    script.src='/_zx/book-2d800220b16ad34a.js'
     script.nonce=$('#zx-app').nonce
     loading=true
     script.onload=()=>{
