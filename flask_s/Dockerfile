@@ -35,6 +35,6 @@ COPY --from=builder /opt/venv /opt/venv
 EXPOSE 31001
 
 HEALTHCHECK --interval=30s --timeout=30s --start-period=5s --retries=3 \
-  CMD python -c "import urllib.request; urllib.request.urlopen('http://localhost:31001/', timeout=5).read()" || exit 1
+  CMD python -c "from utils.server import healthcheck; healthcheck()" || exit 1
 
-CMD ["gunicorn", "--bind", "0.0.0.0:31001", "app:app"]
+CMD ["python", "-m", "utils.server"]

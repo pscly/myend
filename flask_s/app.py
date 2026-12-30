@@ -21,6 +21,8 @@ os.y.data2 = Dict(
 app = factory.create_app()
 
 if __name__ == "__main__":
+    from utils.server import create_server
+
     port = app.config.get("PORT", 31001)
     threading.Thread(
         target=send_email.send_email,
@@ -32,4 +34,6 @@ if __name__ == "__main__":
             },
         ),
     ).start()
-    app.run(host="0.0.0.0", port=int(port), threaded=True)
+    with create_server(app, int(port)) as server:
+        print(f"Listening on {server.server_address}", flush=True)
+        server.serve_forever()

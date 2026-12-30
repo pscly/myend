@@ -10,6 +10,7 @@ services:
     restart: always
     environment:
       - TZ=Asia/Shanghai
+      - HOST=${HOST:-}
       - NODETYPE=${NODETYPE}
       - PAY_URL=${PAY_URL:-}
       - PAY_PID=${PAY_PID:-}
