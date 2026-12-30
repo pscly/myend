@@ -1,8 +1,11 @@
 import os
 import unittest
+import tempfile
 from unittest.mock import patch
 
 from app import app
+from entities.ysqlite import YSqlite1
+from zhixu.store import install
 from app01.notes_data import get_all_notes
 
 
@@ -83,6 +86,11 @@ class FrontendRedesignTest(unittest.TestCase):
         self.assertIn("未找到对应的学习笔记", resp.data.decode("utf-8"))
 
     def test_login_and_register_pages_render_cleanly_with_beian(self):
+        # Exercise a clean database without reading local account or invite data.
+        directory = self.enterContext(tempfile.TemporaryDirectory())
+        database = os.path.join(directory, "accounts.db")
+        self.enterContext(patch("zhixu.store.YSqlite1", return_value=YSqlite1(database)))
+        install()
         old_beian = os.y.data2.get("BEIAN")
         os.y.data2["BEIAN"] = "蜀ICP备20023455号-1"
         try:

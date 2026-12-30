@@ -16,7 +16,7 @@ class Files2PasswordTest(unittest.TestCase):
         self.old_up_files_path = os.y.up_files_path
         self.old_config = dict(os.y.config)
         os.y.up_files_path = os.path.join(self.temp_dir.name, "up_files")
-        os.y.config["FILES2_PWD"] = "test-only"
+        os.y.config["FILES2_PWD"] = "fixture-only"
         os.makedirs(f"{os.y.up_files_path}2", exist_ok=True)
         self.save_patch = patch("app01.apis.files.view_files2.data_saves.save_data")
         self.save_patch.start()
@@ -48,7 +48,7 @@ class Files2PasswordTest(unittest.TestCase):
         self.assertEqual(response.headers["Location"], "/files")
 
     def test_files2_index_with_default_password_lists_files(self):
-        response = self.client.get("/files2/?pwd=test-only")
+        response = self.client.get("/files2/?pwd=fixture-only")
 
         self.assertEqual(response.status_code, 200)
         self.assertIn("下载".encode(), response.data)
@@ -65,10 +65,10 @@ class Files2PasswordTest(unittest.TestCase):
         with open(f"{os.y.up_files_path}2/sample.txt", "wb") as f:
             f.write(b"sample")
 
-        response = self.client.get("/files2/?pwd=test-only")
+        response = self.client.get("/files2/?pwd=fixture-only")
 
         self.assertEqual(response.status_code, 200)
-        self.assertIn(b'href="sample.txt?pwd=test-only"', response.data)
+        self.assertIn(b'href="sample.txt?pwd=fixture-only"', response.data)
 
     def test_logged_in_user_file_links_do_not_need_password(self):
         self._login()
@@ -126,11 +126,11 @@ class Files2PasswordTest(unittest.TestCase):
         self.assertIn("上传文件".encode(), response.data)
 
     def test_files2_upload_page_with_password_shows_password_input(self):
-        response = self.client.get("/files2/up?pwd=test-only")
+        response = self.client.get("/files2/up?pwd=fixture-only")
 
         self.assertEqual(response.status_code, 200)
         self.assertIn(b'name="pwd"', response.data)
-        self.assertIn(b'value="test-only"', response.data)
+        self.assertIn(b'value="fixture-only"', response.data)
 
     def test_files2_upload_without_password_stays_on_form_and_does_not_save_file(self):
         response = self.client.post(
@@ -157,7 +157,7 @@ class Files2PasswordTest(unittest.TestCase):
     def test_files2_upload_with_password_saves_to_up_files2(self):
         response = self.client.post(
             "/files2/up",
-            data={"pwd": "test-only", "file": (io.BytesIO(b"secret"), "ok.txt")},
+            data={"pwd": "fixture-only", "file": (io.BytesIO(b"secret"), "ok.txt")},
             content_type="multipart/form-data",
         )
 
@@ -181,7 +181,7 @@ class Files2PasswordTest(unittest.TestCase):
     def test_files2_uses_configured_password(self):
         os.y.config["FILES2_PWD"] = "secret"
 
-        wrong_response = self.client.get("/files2/?pwd=test-only")
+        wrong_response = self.client.get("/files2/?pwd=fixture-only")
         right_response = self.client.get("/files2/?pwd=secret")
 
         self.assertEqual(wrong_response.status_code, 302)

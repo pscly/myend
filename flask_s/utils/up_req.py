@@ -49,9 +49,3 @@ def send_file_2(file_path):
 
 def send_file_xc(file_path):
     Thread(target=send_file, args=(file_path,)).start()
-
-
-if __name__ == "__main__":
-    # send_file_2(r'D:\cly\xm\tk2-2\msedgedriver.exe')
-    x = requests.get("http://pscly.cn:31002/md", proxies=proxies)
-    print(x.text)

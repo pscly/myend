@@ -1,3 +1,4 @@
+import hmac
 from flask import Blueprint, request, jsonify, current_app, g, send_file, render_template, redirect
 from app01 import myfuncs
 from addict import Dict
@@ -16,11 +17,13 @@ bp = Blueprint(service_name, __name__, url_prefix=f'/{service_name}')
 
 
 def get_files2_pwd():
-    return str(os.y.config.get('FILES2_PWD') or '')
+    return str(os.y.config.get("FILES2_PWD") or "")
 
 
 def check_files2_pwd():
-    return bool(get_files2_pwd()) and request.values.get('pwd') == get_files2_pwd()
+    expected = get_files2_pwd()
+    supplied = request.values.get("pwd", "")
+    return bool(expected.strip()) and hmac.compare_digest(supplied.encode(), expected.encode())
 
 
 def is_files2_allowed():

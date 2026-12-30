@@ -6,7 +6,7 @@ readme = "1readme.md"
 requires-python = ">=3.12,<3.13"
 license = { text = "MIT" }
 authors = [
-    { name = "pscly", email = "41666995+pscly@users.noreply.github.com" },
+    { name = "pscly" },
 ]
 dependencies = [
     "addict",

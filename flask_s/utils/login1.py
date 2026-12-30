@@ -17,8 +17,6 @@ def get_all_users():
                 print("创建users表完毕")
             users1 = {}
     # users1 = Dict(ysql.find({"user_type": "all_user"}) or {"user_type": "all_user", "all_users": {}})
-    # 将 user1 : [{"name": "pscly", "pwd": "123"},{"name": "bbb", "pwd": "1234"}]
-    # 转化为 users:  {"pscly": {"name": "pscly", "pwd": "123"}} ...
     # users 表结构该为 
     # {id, name, pwd, user_type, is_ban}
     users = {}

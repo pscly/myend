@@ -23,8 +23,12 @@ def load_conf(mode: str, conf_name: str = "config.yaml"):
     # with open(f"configs/{conf_name}", encoding="utf-8") as f:
     #     conf = yaml.safe_load(f)
     conf = parse_config(f"configs/{conf_name}")
-    # save_json(conf[mode.upper()], 'configs/x.json')
-    return conf[mode.upper()]
+    selected = conf[mode.upper()]
+    selected["mongodb_user"] = os.getenv("MONGODB_USER") or "root"
+    selected["mongodb_pwd"] = os.getenv("MONGODB_PWD", "")
+    selected["SQLALCHEMY_DATABASE_URI"] = os.getenv("SQLALCHEMY_DATABASE_URI", "")
+    selected["FILES2_PWD"] = os.getenv("FILES2_PWD", "")
+    return selected
 
 
 def load_json(path="configs/y_data.json"):

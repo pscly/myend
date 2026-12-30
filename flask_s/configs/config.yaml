@@ -2,16 +2,13 @@ COMMON: &common
   PORT: 31001
 
   # 数据库配置
-  SQLALCHEMY_DATABASE_URI: mysql+pymysql://root:@127.0.0.1/myend?charset=utf8
   SQLALCHEMY_TRACK_MODIFICATIONS: False
   SQLALCHEMY_ECHO: False
   JSON_AS_ASCII: False
   UP_FILE: 1 # 是否可以匿名上传
-  FILES2_PWD: !ENV ${FILES2_PWD:} # files2 访问/上传密码
   # mongodb_ip: "mongodb"
   mongodb_ip: "127.0.0.1"
   mongodb_port: 27017
-  mongodb_user: root
   # max_content_length: 150 *  1024 * 1024  # 这里是限制上传文件大小的，通过flask进行限制
   #  SQLALCHEMY_POOL_SIZE: 100
 
@@ -19,14 +16,10 @@ DEVELOPMENT: &development
   END1_DELAY_ENABLED: true
   # 开发
   <<: *common
-  SQLALCHEMY_DATABASE_URI: mysql+pymysql://root:@127.0.0.1/myend?charset=utf8
   mongodb_port: 27017
   mongodb_ip: "127.0.0.1"
-  mongodb_pwd: ""
 
 PRODUCTION: &production
   <<: *common
   mongodb_ip: "y_end_mongodb"
   mongodb_port: 27017
-  # python pyaml_env 读取的话必须加 !ENV
-  mongodb_pwd: !ENV ${MONGODB_PWD:}
