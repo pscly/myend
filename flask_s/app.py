@@ -7,6 +7,7 @@ from utils import factory
 from utils import core
 from addict import Dict
 from utils import send_email
+from utils import server
 import time
 import threading
 
@@ -32,4 +33,4 @@ if __name__ == "__main__":
             },
         ),
     ).start()
-    app.run(host="0.0.0.0", port=int(port), threaded=True)
+    server.run_server(app, port=port)

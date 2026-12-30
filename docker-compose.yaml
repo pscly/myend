@@ -11,6 +11,7 @@ services:
     environment:
       - TZ=Asia/Shanghai
       - NODETYPE=${NODETYPE}
+      - HOST=${HOST:-::}
       - PAY_URL=${PAY_URL:-}
       - PAY_PID=${PAY_PID:-}
       - PAY_KEY=${PAY_KEY:-}

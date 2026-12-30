@@ -28,6 +28,10 @@ uv run python app.py
 ./flask_s/run.sh
 ```
 
+### 监听地址（IPv4 / IPv6）
+
+默认绑定 `::`（IPv6 通配地址），在支持双栈的系统上同时接受 IPv4 与 IPv6 连接；若运行环境不支持 IPv6，会自动回退到 `0.0.0.0`。可通过环境变量 `HOST` 覆盖，例如 `HOST=0.0.0.0` 仅监听 IPv4。Docker Compose 会透传 `HOST`；若需要从宿主机通过 IPv6 访问，请同时在 `docker-compose.yaml` 的 `ports` 中发布 IPv6 端口（如 `"[::]:31002:31001"`）。
+
 
 ## TODO
 
