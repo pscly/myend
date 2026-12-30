@@ -1971,3 +1971,92 @@ body:is([data-t="1"],[data-t="3"],[data-t="4"]) #hero .ribbon button{background:
  #bar .tabs button{padding-inline:2px}
  #bar .homeBtn{width:22px}
 }
+#zx-panel,#zx-strip {
+  color-scheme:light;
+  --leaf:#126650; --jade:#e1f1e8; --text:#183e36; --faint:#577168;
+  --sheet:#fffefa; --rule:#dfe9e2; --fog:#f3f7f2; --rust:#a34a28;
+  font:14px/1.55 "PingFang SC","Hiragino Sans GB","Microsoft Yahei",sans-serif;
+  font-variant-numeric:tabular-nums;
+  color:var(--text)
+}
+.evening :is(#zx-panel,#zx-strip) {
+  color-scheme:dark;--leaf:#97dfc2;--jade:#23564a;--text:#eef7ea;--faint:#b0c8ba;
+  --sheet:#193730;--rule:#33564b;--fog:#102c27;--rust:#ffb78b
+}
+#zx-strip[hidden],#zx-panel [hidden],#zx-strip:empty,.arrangingHero #zx-strip {display:none!important}
+#zx-strip {display:grid;gap:16px;min-width:0}
+.zx-summary,.zx-custom {display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr))}
+#zx-strip .zx-summary button,#zx-strip .zx-custom>div {
+  display:flex; align-items:center; justify-content:space-between; padding:16px 22px; gap:14px;
+  background:var(--sheet);box-shadow:0 4px 14px #123d3409;border-radius:20px;min-width:0;
+  border:1px solid var(--rule);color:var(--text);text-align:left
+}
+#zx-strip .zx-custom>div {display:block}
+#zx-strip .zx-custom button{justify-content:space-between;width:100%;margin-bottom:10px}
+#zx-strip .zx-summary button:hover {border-color:var(--leaf);transform:translateY(-2px)}
+#zx-strip b {font:600 20px/1.25 "Avenir Next",sans-serif; margin-left:auto;overflow-wrap:anywhere}
+#zx-strip small{font-size:12px;color:var(--faint)}
+#zx-strip svg,#zx-panel strong svg {color:var(--leaf);flex:none}
+#zx-strip strong,#zx-panel strong,#zx-panel .zx-base span {display:flex;align-items:center;gap:9px;overflow-wrap:anywhere}
+#hero>#zx-strip {position:absolute;bottom:82px;left:5%;width:90%;max-height:34svh;overflow:auto;z-index:5;overscroll-behavior:contain}
+#zx-panel {width:min(960px,94vw);max-width:none;max-height:90dvh;padding:clamp(18px,3.3vw,38px);
+  background:var(--fog);border-radius:28px;overscroll-behavior:contain;scrollbar-width:thin}
+#zx-panel:has(form) {width:min(660px,94vw)}
+#zx-panel::backdrop {background:#07282277;backdrop-filter:blur(10px)}
+#zx-panel[open] {animation:zx-rise .25s ease-out}
+@keyframes zx-rise {from{opacity:0;transform:translateY(12px)}}
+#zx-panel[aria-busy=true] button:not([data-cmd=close]){opacity:.6;pointer-events:none}
+#zx-panel h2 {margin:0;font:700 clamp(24px,3vw,32px)/1.4 "Songti SC",serif;letter-spacing:.06em}
+#zx-panel .zx-line,#zx-panel .zx-tools {display:flex;align-items:center;justify-content:space-between;gap:10px}
+#zx-panel .zx-tools {gap:5px}
+#zx-panel button {font:inherit;color:var(--leaf);border-radius:20px;min-height:35px;padding:6px 13px;gap:5px;white-space:nowrap}
+#zx-panel button:hover,#zx-panel summary:hover {background:var(--jade)}
+#zx-panel button.solo {width:34px;padding:0}
+#zx-panel button.selected {background:var(--leaf);color:var(--sheet)}
+#zx-panel .zx-meta {margin:24px 0 16px;flex-wrap:wrap;color:var(--faint);font-size:13px}
+#zx-panel .zx-meta .zx-tools {padding:3px;background:var(--sheet);border-radius:28px;border:1px solid var(--rule)}
+#zx-panel .zx-meta button {padding:4px 14px;min-height:30px}
+#zx-panel .zx-grid {display:grid;gap:18px;grid-template-columns:repeat(auto-fit,minmax(min(354px,100%),1fr));align-items:start}
+#zx-panel article,#zx-panel .zx-empty {background:var(--sheet);border:1px solid var(--rule);border-radius:20px;padding:clamp(15px,2.5vw,25px);min-width:0}
+#zx-panel .zx-money {font:600 clamp(27px,3.6vw,39px)/1.4 "Avenir Next",sans-serif;letter-spacing:-.03em;margin:18px 0 3px;overflow-wrap:anywhere}
+#zx-panel .zx-money small {font:500 13px "Avenir Next",sans-serif;color:var(--faint);letter-spacing:.06em}
+#zx-panel .zx-hint,#zx-panel .zx-base {color:var(--faint);font-size:12px}
+#zx-panel .zx-base {margin-top:20px;flex-wrap:wrap}
+#zx-panel .zx-plot {display:block;width:100%;height:auto;max-height:130px;margin-top:18px;color:var(--leaf);fill:currentColor}
+#zx-panel .zx-cost {margin-top:18px;border-top:1px solid var(--rule);padding-top:16px;font-size:13px;color:var(--rust)}
+#zx-panel .zx-cost svg {color:var(--rust);margin-top:6px}
+#zx-panel details {margin-top:16px;font-size:13px}
+#zx-panel summary {color:var(--leaf);cursor:pointer;padding:8px 0}
+#zx-panel table {border-collapse:collapse;width:100%;text-align:right;font-size:12px}
+#zx-panel :is(th,td) {padding:6px 2px;border-top:1px solid var(--rule);overflow-wrap:anywhere}
+#zx-panel tr>:first-child {text-align:left}
+#zx-panel form {margin-top:20px}
+#zx-panel label {display:grid;gap:7px}
+#zx-panel :is(input,textarea,select) {border:1px solid var(--rule);border-radius:12px;background:var(--sheet);width:100%;min-width:0;padding:10px 12px;outline-color:var(--leaf)}
+#zx-panel textarea {min-height:220px;resize:vertical;font:13px/1.6 Menlo,monospace}
+#zx-panel .zx-check {display:flex;align-items:center}
+#zx-panel input[type=checkbox] {width:18px;height:18px;accent-color:var(--leaf)}
+#zx-panel #zx-preview,#zx-panel .zx-widget {background:white;margin-top:14px;border-radius:12px;padding:12px}
+#zx-panel .zx-widget:has(button){background:var(--fog)}
+#zx-panel .zx-quota {display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+#zx-panel .zx-quota strong {margin-right:auto}
+#zx-panel .zx-quota input {width:92px}
+#zx-strip iframe,#zx-panel iframe {display:block;width:100%;border:0;background:white;border-radius:8px}
+#zx-panel .zx-warning,#zx-panel .danger {color:var(--rust)}
+#zx-panel .zx-warning:empty {display:none}
+@media(max-width:650px){
+ #zx-strip .zx-summary button{padding:13px 14px;gap:8px;font-size:13px}
+ #zx-strip small{display:none}
+ #zx-strip b{font-size:16px}
+ #zx-panel{border-radius:20px;padding:15px}
+ #zx-panel article{padding:14px}
+ #zx-panel .zx-meta{margin:16px 0}
+ #zx-panel .zx-line{gap:5px}
+ #zx-panel button{padding:6px 9px}
+ #zx-panel .zx-tools{gap:1px}
+ #zx-panel article strong{font-size:13px}
+ #zx-panel article button.solo{width:30px}
+ #zx-panel table{table-layout:fixed;font-size:11px}
+ #zx-panel :is(input,textarea,select){font-size:16px}
+}
+@media(prefers-reduced-motion:reduce){#zx-panel[open]{animation:none}}

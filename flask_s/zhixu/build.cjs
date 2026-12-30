@@ -4,7 +4,7 @@ let sprites=[...new Set(names)].filter(n=>icons[n]).map(n=>'<symbol id="ic'+n+'"
 const asset=path=>{if(!fs.existsSync(path))throw Error(path);return path}
 const houArt=Array.from({length:72},(_,i)=>asset('hou/'+i+'.webp'))
 if(new Set(houArt.map(path=>fs.readFileSync(path).toString('base64'))).size!==72)throw Error('缺少独立候景')
-const css=read('main.css')+read('design/office.txt').split('</style>')[0].replace('<style>','')+read('office.css')+read('solar.css')+read('notes.css')+read('v4.css')+read('board.css')+read('grid.css')+read('icons.css')+read('sync.css')+read('brand.css')+read('canvas.css')+read('todos.css')+read('desk/bridge.css')
+const css=read('main.css')+read('design/office.txt').split('</style>')[0].replace('<style>','')+read('office.css')+read('solar.css')+read('notes.css')+read('v4.css')+read('board.css')+read('grid.css')+read('icons.css')+read('sync.css')+read('brand.css')+read('canvas.css')+read('todos.css')+read('desk/bridge.css')+read('modules.css')
 const themes=[0,1,2,3].map(n=>{
  let src=read(n===2?'design/seasons.txt':'design/neon'+n+'.txt')
  if(!src.includes('</style>'))return '<div>预览中</div>'
@@ -33,12 +33,12 @@ const study=require('./study-build.cjs')
 const app=[
  'solar.js','main.js','office.js','location.js','phenology.js','seasons.js','v4.js',
  'board.js','move.js','grid.js','spaces.js','icons.js','journal.js','preferences.js',
- 'canvas.js','task-core.js','desk/account.js','desk/bridge.js','sync.js'
+ 'canvas.js','task-core.js','desk/account.js','desk/bridge.js','sync.js','modules.js'
 ].map(name=>read(name).replace('/*DIRECT*/',()=>read('desk/cover.js'))).join('\n;\n')
  .replace('/*IMAGES*/',()=>inject(images.map(image)))
  .replace('/*HOUART*/',()=>inject(houArt.map(image)))
  .replace('/*SITES*/','{}')
-const start='\n;if(!HomeCanvas.startFrame()){if(account){syncHome.start();startMember()}else boot();Study.mount();startMix()}\n'
+const start='\n;if(!HomeCanvas.startFrame()){if(account){syncHome.start();startMember()}else boot();Study.mount();startMix();if(account)Modules.start()}\n'
 const plain='const Study={mount(){},draw(){},longCover:()=>false,busy:()=>false}'
 const enriched=read('hills.js')+'\n'+read('study.js').replace('/*STUDY*/',()=>inject(study.logos))
 const shell='<div id="study" hidden>'+study.html+'</div><button id="backStudy" hidden>返回浮翠</button>'

@@ -3,6 +3,7 @@ import argparse
 import json
 import sys
 from .store import install, seed
+from . import module_store
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
@@ -15,3 +16,4 @@ if __name__ == "__main__":
         install((int(args.owner[0]), args.owner[1]), data["links"], data["sites"])
     else:
         install()
+    module_store.install()

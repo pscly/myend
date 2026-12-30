@@ -37,3 +37,5 @@ v1.0.3 升级到 v1.0.4 只需更新代码并重新加载服务，表结构不�
 ## 维护
 
 在本目录安装 package.json 中的开发依赖后运行 `npm run build`，同时提交生成的 bundles 及 guest.html、sync.html、owner.html。模板由 Flask 按身份选择，禁止将目录整体映射成静态资源。运行时无需 Node。回到 `flask_s` 运行 `python -m unittest discover -s tests`。
+
+[首页看板、HTML 模块与配额管理](MODULES.md)

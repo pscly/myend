@@ -4,3 +4,4 @@
 !.dockerignore
 !pyproject.toml
 !uv.lock
+.zx-modules/

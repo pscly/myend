@@ -9,7 +9,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 from flask import Response, Blueprint, request, jsonify, session, abort, send_from_directory
 from flask_login import current_user, login_required, logout_user
-from . import journal, attachments, todo_api
+from . import journal, attachments, todo_api, modules
 from .mix_check import check_mix
 from .todos import validate_todos, validate_board, prepare_home
 from .store import connect, registration, seed, save_home
@@ -17,6 +17,8 @@ from .store import connect, registration, seed, save_home
 ROOT = Path(__file__).resolve().parent
 VERSION = json.loads((ROOT / "package.json").read_text())["version"]
 bp = Blueprint("zhixu", __name__, template_folder="templates")
+bp.register_blueprint(modules.api)
+bp.add_url_rule("/_zx/module-frame", "module_frame", modules.frame)
 bp.register_blueprint(journal.bp)
 bp.register_blueprint(attachments.bp)
 bp.register_blueprint(todo_api.api)
@@ -54,7 +56,7 @@ def headers(r):
     r.headers["Referrer-Policy"] = "no-referrer"
     preview = request.path == "/home" and request.args.get("layoutPreview") == "phone"
     panel = request.endpoint == "zhixu.bundle" and r.mimetype == "text/html"
-    r.headers["X-Frame-Options"] = "SAMEORIGIN" if preview or panel else "DENY"
+    r.headers["X-Frame-Options"] = "SAMEORIGIN" if preview or panel or request.endpoint == "zhixu.module_frame" else "DENY"
     r.headers["X-Content-Type-Options"] = "nosniff"
     return r
 

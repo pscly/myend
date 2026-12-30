@@ -1,0 +1,8 @@
+[Unit]
+Description=Refresh Zhixu balance snapshots
+After=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/docker exec -w /app flask_myend_ python -m zhixu.module_cli collect
+TimeoutStartSec=15min
