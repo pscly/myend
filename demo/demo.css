@@ -1,0 +1,15 @@
+#study .headPic {
+  width: auto; min-width: 56px; padding: 0 13px; height: 36px;
+  background: var(--tile); color:var(--ink); border: 1px solid var(--stroke);
+  border-radius: 40px; font-size: 13px; letter-spacing: .08em;
+}
+.demoInfo {line-height:1.85;font-size:15px}
+.demoInfo p{margin:0 0 16px}
+.demoInfo div{display:flex;align-items:center;justify-content:space-between;gap:16px}
+.demoInfo a{color:inherit;text-decoration:underline;text-underline-offset:5px}
+#resetDemo{border:1px solid currentColor;padding:8px 16px;border-radius:20px}
+@media(max-width:390px){#study .studyTools{gap:8px}#study .headPic{min-width:48px;padding:0 9px}}
+body.floatStudy[data-t="2"] #work {background: var(--paper)}
+body.floatStudy:not(.evening) #work .board .tile .nm {color:var(--ink)}
+#study .headPic:hover,#study .headPic:focus-visible {color:var(--accent);box-shadow:0 0 0 2px var(--accent)}
+@media(max-width:345px){#study .wordMark{gap:5px}#study .studyTools{gap:5px}#study .wordMark svg{width:32px}}

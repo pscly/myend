@@ -181,3 +181,6 @@ flask_s/static/up_files2/
 **/configs/x.json
 **/configs/y_data.json
 **/data/*.txt
+
+# Generated static demo
+/_site/
