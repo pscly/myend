@@ -13,3 +13,7 @@ body.floatStudy[data-t="2"] #work {background: var(--paper)}
 body.floatStudy:not(.evening) #work .board .tile .nm {color:var(--ink)}
 #study .headPic:hover,#study .headPic:focus-visible {color:var(--accent);box-shadow:0 0 0 2px var(--accent)}
 @media(max-width:345px){#study .wordMark{gap:5px}#study .studyTools{gap:5px}#study .wordMark svg{width:32px}}
+@media(max-width:450px){#bar #boardStatus:not([data-sync])::after{content:"演示"}}
+
+/* Align the return button with the bottom navigation, below the calendar. */
+@media(max-width:740px){#backStudy{bottom:18px}}
