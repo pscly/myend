@@ -1,0 +1,22 @@
+{
+  "name": "zhixu-markdown-editor",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "build": "node build.cjs",
+    "test": "node smoke.cjs"
+  },
+  "devDependencies": {
+    "@codemirror/autocomplete": "6.20.4",
+    "@codemirror/commands": "6.11.2",
+    "@codemirror/lang-markdown": "6.5.3",
+    "@codemirror/language": "6.13.1",
+    "@codemirror/search": "6.7.3",
+    "@codemirror/state": "6.7.6",
+    "@codemirror/view": "6.44.5",
+    "@lezer/highlight": "1.2.5",
+    "@lezer/markdown": "1.8.3",
+    "esbuild": "0.28.2",
+    "markdown-it": "15.3.0"
+  }
+}

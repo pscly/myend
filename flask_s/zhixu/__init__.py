@@ -9,7 +9,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 from flask import Response, Blueprint, request, jsonify, session, abort, send_from_directory
 from flask_login import current_user, login_required, logout_user
-from . import journal, attachments, todo_api, modules
+from . import journal, attachments, todo_api, modules, notebook, note_transfer
 from .mix_check import check_mix
 from .todos import validate_todos, validate_board, prepare_home
 from .store import connect, registration, seed, save_home
@@ -18,6 +18,8 @@ ROOT = Path(__file__).resolve().parent
 VERSION = json.loads((ROOT / "package.json").read_text())["version"]
 bp = Blueprint("zhixu", __name__, template_folder="templates")
 bp.register_blueprint(modules.api)
+bp.register_blueprint(notebook.bp)
+bp.register_blueprint(note_transfer.bp)
 bp.add_url_rule("/_zx/module-frame", "module_frame", modules.frame)
 bp.register_blueprint(journal.bp)
 bp.register_blueprint(attachments.bp)
@@ -29,7 +31,8 @@ bp.register_blueprint(todo_api.web)
 def scope():
     if not request.path.startswith("/api/"):
         return
-    request.max_content_length = 8 * 1024 * 1024
+    limit = {"/api/notes/import": 64, "/api/notes/files": 17}.get(request.path, 8)
+    request.max_content_length = limit * 1024 * 1024
     if request.endpoint in {"zhixu.todo_api.specification", "zhixu.todo_api.guide"}:
         return  # Allow links to public documentation from other sites.
     if request.headers.get("Sec-Fetch-Site") == "cross-site":
@@ -94,7 +97,7 @@ def packed(filename):
 
 @bp.get("/_zx/<filename>")
 def bundle(filename):
-    if not re.fullmatch(r"(?:home|calendar|tasks|desk)-[a-f0-9]{16}\.(?:js|css|html)", filename):
+    if not re.fullmatch(r"(?:home|calendar|tasks|desk|book)-[a-f0-9]{16}\.(?:js|css|html)", filename):
         abort(404)
     try:
         raw, compressed = packed(filename)

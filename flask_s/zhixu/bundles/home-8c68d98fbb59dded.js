@@ -117,7 +117,10 @@ function panel(){
  $('#content').innerHTML=custom?'':tasks?Todos.screen():'<div class="heading"><div><div class="eyebrow">'+esc(who)+'<b> / </b>'+pad(db.pages.indexOf(p)+1)+'</div><h1>'+esc(p.name)+btn('pageOptions','管理页面','Settings2','iconOnly')+'</h1></div><div class="tools"><label class="search">'+ico('Search')+'<input id="find" type="search" autocomplete="off" placeholder="搜页面、笔记和待办" value="'+esc(q)+'"><kbd>/</kbd></label>'+boardTools(p)+btn('add','添加','Plus','solid')+'</div></div><div id="results"></div>'
  const desk=mixPanel()
  centerTab()
- if(account)Modules.present()
+ if(account){
+  Modules.present()
+  if(NoteEntry.present()){ $('#content').hidden=true;syncHome.paint();return }
+ }
  if(custom){$('#content').hidden=true;syncHome.paint();return}
  if(desk)return; if(!tasks)results()
  else if(account)syncHome.paint()
@@ -257,8 +260,8 @@ function setupCoverScroll() {
 }
 setupCoverScroll()
 
-function seek(str=''){if(account&&Modules.virtual(pageId)){showDesk('search',str);return}if(pageId==='home'||(Todos.active()&&db.pages[0].id==='home')){showDesk('search',str);return}if(Todos.active())pageId=db.pages[0].id;category='';q=str;panel();down();$('#find').focus({preventScroll:true})}
-function goPage(id){if(id==='home')frameApi()?.go('desk');if(organizing!==id)organizing='';pageId=id;category=q='';panel();if(account&&(Modules.virtual(id)||id===Modules.page()))$('#work').scrollIntoView({behavior:'instant'});else down()}
+function seek(str=''){if(account&&pageId==='notes'&&NoteEntry.search(str))return;if(account&&Modules.virtual(pageId)){showDesk('search',str);return}if(pageId==='home'||(Todos.active()&&db.pages[0].id==='home')){showDesk('search',str);return}if(Todos.active())pageId=db.pages[0].id;category='';q=str;panel();down();$('#find').focus({preventScroll:true})}
+function goPage(id){if(id==='home')frameApi()?.go('desk');if(organizing!==id)organizing='';pageId=id;category=q='';panel();if(account&&(id==='notes'||Modules.virtual(id)||id===Modules.page()))$('#work').scrollIntoView({behavior:'instant'});else down()}
 function choose(t){if(!themes[+t])return;previewIndex=null;db.theme=+t;save();hero()}
 function goLink(i){if(safe(i.url))window.open(safe(i.url),'_blank','noopener,noreferrer')}
 function profile(){
@@ -3798,7 +3801,7 @@ const Modules = (() => {
     pick('.zx-insight').innerHTML=report(current)
   }
   function footer(monitor=false){
-    return '<div class="zx-line zx-base"><span>'+ico('Database',15)+' 模块空间　'+size(state.used)+' / '+state.mb+' MB</span>'+
+    return '<div class="zx-line zx-base"><span>'+ico('Database',15)+' 共享空间　'+size(state.used)+' / '+state.mb+' MB</span>'+
       '<div class="zx-tools">'+(account.admin?action('quotas','配额管理','SlidersHorizontal'):'')+
       (monitor?action('hide','隐藏插件','EyeOff'):'')+'</div></div>'
   }
@@ -4054,5 +4057,76 @@ b{font:36px Georgia;margin-right:20px}
   return {start,page,present,add,open,tabs,virtual,title}
 })()
 
+;
+// Keep the editor and private notebook out of the cover's startup path.
+const NoteEntry=(()=>{
+  const host=document.createElement('section')
+  host.id='nb'
+  host.hidden=true
+  let loading,book,legacy=false,target=''
+  function load(){
+    if(loading)return
+    host.innerHTML='<p class="nb-wait">正在打开随手记…</p>'
+    const script=document.createElement('script')
+    script.src='/_zx/book-ec05d89cc4d8c403.js'
+    script.nonce=$('#zx-app').nonce
+    loading=true
+    script.onload=()=>{
+      book=window.createNotebook(host,()=>{
+        legacy=true
+        panel()
+      })
+      if(!host.hidden)book.enter(target)
+    }
+    script.onerror=()=>{
+      loading=false
+      host.innerHTML='<button type="button" class="nb-wait">加载失败，点击重试</button>'
+      host.firstChild.onclick=load
+    }
+    document.head.append(script)
+  }
+  function present(){
+    if(window!==window.top)return false
+    if(pageId!=='notes')legacy=false
+    const active=pageId==='notes'&&!legacy
+    if(active){
+      if(!host.isConnected)$('#content').before(host)
+      if(host.hidden){
+        host.hidden=false
+        if(book)book.enter(target)
+        else load()
+      }
+    }else if(!host.hidden){
+      host.hidden=true
+      target=''
+      book?.leave()
+    }
+    $('#content').querySelectorAll('.nb-return').forEach(b=>b.remove())
+    if(legacy){
+      const b=document.createElement('button')
+      b.type='button'
+      b.className='nb-return'
+      b.textContent='← 返回 Markdown 随手记'
+      b.onclick=()=>{legacy=false;goPage('notes')}
+      $('#content').prepend(b)
+    }
+    return active
+  }
+  function start(){
+    const jump=()=>{
+      if(!db.pages.some(p=>p.id==='notes'))return
+      const m=/^#(?:notes|note-([\w-]{1,72}))$/.exec(location.hash)
+      if(!m)return
+      legacy=false
+      target=m[1]||''
+      if(!host.hidden)book?.enter(target)
+      goPage('notes')
+    }
+    addEventListener('hashchange',jump)
+    jump()
+  }
+  return {start,present,search:str=>!host.hidden&&book?.search(str)}
+})()
+
 ;const Study={mount(){},draw(){},longCover:()=>false,busy:()=>false}
-;if(!HomeCanvas.startFrame()){if(account){syncHome.start();startMember()}else boot();Study.mount();startMix();if(account)Modules.start()}
+;if(!HomeCanvas.startFrame()){if(account){syncHome.start();startMember()}else boot();Study.mount();startMix();if(account){Modules.start();NoteEntry.start()}}

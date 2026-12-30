@@ -277,7 +277,7 @@ const Modules = (() => {
     pick('.zx-insight').innerHTML=report(current)
   }
   function footer(monitor=false){
-    return '<div class="zx-line zx-base"><span>'+ico('Database',15)+' 模块空间　'+size(state.used)+' / '+state.mb+' MB</span>'+
+    return '<div class="zx-line zx-base"><span>'+ico('Database',15)+' 共享空间　'+size(state.used)+' / '+state.mb+' MB</span>'+
       '<div class="zx-tools">'+(account.admin?action('quotas','配额管理','SlidersHorizontal'):'')+
       (monitor?action('hide','隐藏插件','EyeOff'):'')+'</div></div>'
   }

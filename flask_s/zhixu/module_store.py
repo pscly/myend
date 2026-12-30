@@ -49,6 +49,33 @@ def install():
           kind TEXT NOT NULL, name TEXT NOT NULL, data BLOB NOT NULL,
           PRIMARY KEY(module,kind,name)
         );
+        CREATE TABLE IF NOT EXISTS note_folders(
+          owner INTEGER NOT NULL, path TEXT NOT NULL, PRIMARY KEY(owner,path)
+        );
+        CREATE TABLE IF NOT EXISTS notes(
+          owner INTEGER NOT NULL, id TEXT NOT NULL, rev INTEGER NOT NULL,
+          title TEXT NOT NULL, body TEXT NOT NULL, folder TEXT NOT NULL,
+          created INTEGER NOT NULL, updated INTEGER NOT NULL, deleted INTEGER NOT NULL,
+          star INTEGER NOT NULL, meta BLOB NOT NULL, attachments BLOB NOT NULL,
+          bytes INTEGER GENERATED ALWAYS AS (128+length(CAST(body AS BLOB))+
+             length(CAST(title AS BLOB))+length(CAST(folder AS BLOB))+
+             length(meta)+length(attachments)) STORED,
+          PRIMARY KEY(owner,id)
+        );
+        CREATE INDEX IF NOT EXISTS note_order ON notes(owner,created DESC,id DESC);
+        CREATE TABLE IF NOT EXISTS note_blobs(
+          owner INTEGER NOT NULL, digest TEXT NOT NULL, object_key TEXT NOT NULL,
+          size INTEGER NOT NULL, PRIMARY KEY(owner,digest)
+        );
+        CREATE TABLE IF NOT EXISTS note_files(
+          owner INTEGER NOT NULL, id TEXT NOT NULL, digest TEXT NOT NULL,
+          name TEXT NOT NULL, mime TEXT NOT NULL, PRIMARY KEY(owner,id),
+          FOREIGN KEY(owner,digest) REFERENCES note_blobs(owner,digest)
+        );
+        CREATE INDEX IF NOT EXISTS note_by_digest ON note_files(owner,digest);
+        CREATE TABLE IF NOT EXISTS note_cleanup(
+          owner INTEGER NOT NULL, object_key TEXT NOT NULL PRIMARY KEY, after_time INTEGER NOT NULL
+        );
         """)
 
 
@@ -63,7 +90,7 @@ def db(write=False, owner=None):
             old, mb = usage(c, owner)
         yield c
         if owner is not None and usage(c, owner)[0] > max(old, mb * MB):
-            raise Problem("模块空间不足，请清理数据或联系管理员扩容", 413)
+            raise Problem("共享空间不足，请清理数据或联系管理员扩容", 413)
 
 
 def usage(c, owner):
@@ -73,6 +100,12 @@ def usage(c, owner):
     size += c.execute("""SELECT coalesce(sum(48+length(data)+length(CAST(name AS BLOB))),0)
                          FROM modules JOIN records ON id=module WHERE owner=?""",
                       (owner,)).fetchone()[0]
+    size += c.execute("""SELECT
+          (SELECT coalesce(sum(bytes),0) FROM notes WHERE owner=?1) +
+          (SELECT coalesce(sum(48+length(CAST(path AS BLOB))),0) FROM note_folders WHERE owner=?1) +
+          (SELECT coalesce(sum(96+length(CAST(name AS BLOB))),0) FROM note_files WHERE owner=?1) +
+          (SELECT coalesce(sum(size),0) FROM note_blobs WHERE owner=?1)
+        """, (owner,)).fetchone()[0]
     return size, row[0] if row else DEFAULT_MB
 
 

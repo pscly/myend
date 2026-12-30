@@ -1,10 +1,10 @@
 const fs=require('fs'),icons=require('lucide'),read=s=>fs.readFileSync(s,'utf8')
-const names='MapPin History Building2 Sun Moon Landmark BookText CalendarDays SlidersHorizontal Search Plus ChevronDown ChevronUp ChevronLeft ChevronRight ArrowUpRight ArrowUp ArrowDown PanelTop UserRound CircleUserRound FolderOpen Pencil Trash2 Ellipsis Star X Check Compass CloudSun LayoutGrid List Music Mountain Trees Telescope Waves Flower2 Image Clock3 CalendarClock BookOpen PanelsTopLeft ReceiptText ChartNoAxesCombined Files Brain Table2 ClipboardList Layers ListChecks Network Orbit CodeXml Link2 NotebookPen StickyNote Settings2 Shapes Globe RotateCcw Wind CloudRain Cloud Snowflake SunMoon Calendar Range Cloudy ArrowLeft Mouse Pointer Menu Bookmark NotebookTabs Grip GripVertical Undo2 Palette FolderCog FolderPlus LayoutDashboard Coffee CodeXml Laptop Film BookMarked Headphones Camera Mail Send ImagePlus Heart Gamepad2 ShoppingBag Bot Zap Cloud FolderKanban Monitor Play Hash Database Server Radio Package AppWindow Terminal Sparkles Eye EyeOff MoveHorizontal Move Grid2X2 Download Upload KeyRound ArrowLeftRight CornerDownLeft Flag ListTodo IndentIncrease IndentDecrease ArrowDownToLine ChevronRight CalendarPlus CircleCheck CheckCheck CalendarOff SquarePen CalendarRange ListTree CalendarCheck2 ArrowUpRight'.split(' ')
+const names='MapPin History Building2 Sun Moon Landmark BookText CalendarDays SlidersHorizontal Search Plus ChevronDown ChevronUp ChevronLeft ChevronRight ArrowUpRight ArrowUp ArrowDown PanelTop UserRound CircleUserRound FolderOpen Pencil Trash2 Ellipsis Star X Check Compass CloudSun LayoutGrid List Music Mountain Trees Telescope Waves Flower2 Image Clock3 CalendarClock BookOpen PanelsTopLeft ReceiptText ChartNoAxesCombined Files Brain Table2 ClipboardList Layers ListChecks Network Orbit CodeXml Link2 NotebookPen StickyNote Settings2 Shapes Globe RotateCcw Wind CloudRain Cloud Snowflake SunMoon Calendar Range Cloudy ArrowLeft Mouse Pointer Menu Bookmark NotebookTabs Grip GripVertical Undo2 Palette FolderCog FolderPlus LayoutDashboard Coffee CodeXml Laptop Film BookMarked Headphones Camera Mail Send ImagePlus Heart Gamepad2 ShoppingBag Bot Zap Cloud FolderKanban Monitor Play Hash Database Server Radio Package AppWindow Terminal Sparkles Eye EyeOff MoveHorizontal Move Grid2X2 Download Upload KeyRound ArrowLeftRight CornerDownLeft Flag ListTodo IndentIncrease IndentDecrease ArrowDownToLine ChevronRight CalendarPlus CircleCheck CheckCheck CalendarOff SquarePen CalendarRange ListTree CalendarCheck2 ArrowUpRight FolderClosed Folders FileText FilePlus2 FileDown FolderInput CalendarRange CalendarDays Inbox Images Square SquareCheck SquarePen MessageSquareText CloudCheck CircleAlert AtSign Paperclip Maximize2 Minimize2 Heading Bold Italic CodeXml ListFilter CloudUpload Archive PanelLeft Quote Highlighter BookOpenText MoreHorizontal Columns2 Copy ChevronDown Link Unlink Tags FileArchive SunMedium ArrowLeftToLine CheckSquare2 Pin RotateCcw Tag EllipsisVertical ListRestart XCircle'.split(' ')
 let sprites=[...new Set(names)].filter(n=>icons[n]).map(n=>'<symbol id="ic'+n+'" viewBox="0 0 24 24">'+icons[n].map(([tag,props])=>'<'+tag+' '+Object.entries(props).map(([k,v])=>k+'="'+v+'"').join(' ')+'/>').join('')+'</symbol>').join('')
 const asset=path=>{if(!fs.existsSync(path))throw Error(path);return path}
 const houArt=Array.from({length:72},(_,i)=>asset('hou/'+i+'.webp'))
 if(new Set(houArt.map(path=>fs.readFileSync(path).toString('base64'))).size!==72)throw Error('缺少独立候景')
-const css=read('main.css')+read('design/office.txt').split('</style>')[0].replace('<style>','')+read('office.css')+read('solar.css')+read('notes.css')+read('v4.css')+read('board.css')+read('grid.css')+read('icons.css')+read('sync.css')+read('brand.css')+read('canvas.css')+read('todos.css')+read('desk/bridge.css')+read('modules.css')
+const css=read('main.css')+read('design/office.txt').split('</style>')[0].replace('<style>','')+read('office.css')+read('solar.css')+read('notes.css')+read('v4.css')+read('board.css')+read('grid.css')+read('icons.css')+read('sync.css')+read('brand.css')+read('canvas.css')+read('todos.css')+read('desk/bridge.css')+read('modules.css')+read('notebook.css')
 const themes=[0,1,2,3].map(n=>{
  let src=read(n===2?'design/seasons.txt':'design/neon'+n+'.txt')
  if(!src.includes('</style>'))return '<div>预览中</div>'
@@ -33,12 +33,13 @@ const study=require('./study-build.cjs')
 const app=[
  'solar.js','main.js','office.js','location.js','phenology.js','seasons.js','v4.js',
  'board.js','move.js','grid.js','spaces.js','icons.js','journal.js','preferences.js',
- 'canvas.js','task-core.js','desk/account.js','desk/bridge.js','sync.js','modules.js'
+ 'canvas.js','task-core.js','desk/account.js','desk/bridge.js','sync.js','modules.js','note-entry.js'
 ].map(name=>read(name).replace('/*DIRECT*/',()=>read('desk/cover.js'))).join('\n;\n')
  .replace('/*IMAGES*/',()=>inject(images.map(image)))
  .replace('/*HOUART*/',()=>inject(houArt.map(image)))
+ .replace('/*BOOK*/',()=>bundle('book','js',read('md-editor/editor.js')+'\n;'+read('notebook.js')))
  .replace('/*SITES*/','{}')
-const start='\n;if(!HomeCanvas.startFrame()){if(account){syncHome.start();startMember()}else boot();Study.mount();startMix();if(account)Modules.start()}\n'
+const start='\n;if(!HomeCanvas.startFrame()){if(account){syncHome.start();startMember()}else boot();Study.mount();startMix();if(account){Modules.start();NoteEntry.start()}}\n'
 const plain='const Study={mount(){},draw(){},longCover:()=>false,busy:()=>false}'
 const enriched=read('hills.js')+'\n'+read('study.js').replace('/*STUDY*/',()=>inject(study.logos))
 const shell='<div id="study" hidden>'+study.html+'</div><button id="backStudy" hidden>返回浮翠</button>'
@@ -61,7 +62,7 @@ for(const name of ['guest','sync','owner']){
  fs.writeFileSync(name+'.html',html,{mode:0o600})
 }
 for(const f of fs.readdirSync('bundles')){
- if(/^(home|calendar|tasks|desk)-[a-f0-9]{16}\.(js|css|html)$/.test(f)&&!generated.has(f))fs.unlinkSync('bundles/'+f)
+ if(/^(home|calendar|tasks|desk|book)-[a-f0-9]{16}\.(js|css|html)$/.test(f)&&!generated.has(f))fs.unlinkSync('bundles/'+f)
 }
 if(fs.existsSync('local/links.json')){
  const sources=['guest.html','sync.html','owner.html',...[...generated].map(f=>'bundles/'+f)].map(read)
