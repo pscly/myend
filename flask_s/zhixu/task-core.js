@@ -74,14 +74,24 @@ const Todos = (() => {
     if(names.length)board.homeHidden=names
     else delete board.homeHidden
   }
-  function onHome(board,day){
-    const category=categories(board),hidden=new Set(board.homeHidden)
-    return board.todos.filter(t=>t.due===day&&!hidden.has(category(t)))
+  // The empty bucket is still the API inbox. Its undated items carry over
+  // until the Beijing calendar day after completion, without changing due.
+  const categoryName=name=>name||'默认待办'
+  function inDay(task,name,day){
+    if(task.due)return task.due===day
+    return !name&&(!task.done||dayKey(task.done)===day)
+  }
+  function onHome(board,day,category=categories(board)){
+    const hidden=new Set(board.homeHidden)
+    return board.todos.filter(t=>{
+      const name=category(t)
+      return (!name||!hidden.has(name))&&inDay(t,name,day)
+    })
   }
   function search(term) {
     const category=categories(db.todo)
-    return db.todo.todos.filter(t=>[t.title,t.note,t.due,category(t)||'收集箱'].some(v=>includesText(v,term)))
-      .map(t=>({key:t.id,title:t.title,detail:(category(t)||'待办')+' · '+(t.done?'已完成':t.due?pretty(t.due):'无日期')}))
+    return db.todo.todos.filter(t=>[t.title,t.note,t.due,categoryName(category(t)),!category(t)?'收集箱':''].some(v=>includesText(v,term)))
+      .map(t=>({key:t.id,title:t.title,detail:categoryName(category(t))+' · '+(t.done?'已完成':t.due?pretty(t.due):'无日期')}))
   }
   function read(note) {
     show(note.title,'<p class="read">'+esc(note.note||'暂无内容')+'</p><div class="tdNoteActions">'+
@@ -126,6 +136,6 @@ const Todos = (() => {
     const tabs=$('#bar .tabs')
     if(tabs)tabs.innerHTML=Todos.tabs()
   },30000)
-  return {load,active,categories,setHidden,onHome,prepare,merge,destination,tabs,search,read,today,offset,pretty,short,screen,
+  return {load,active,categories,categoryName,inDay,setHidden,onHome,prepare,merge,destination,tabs,search,read,today,offset,pretty,short,screen,
     busy:()=>false,open:invoke('open'),start:invoke('start'),create:invoke('create'),fromNote:invoke('fromNote')}
 })()

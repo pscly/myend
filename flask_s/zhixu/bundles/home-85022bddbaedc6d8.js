@@ -2812,14 +2812,24 @@ const Todos = (() => {
     if(names.length)board.homeHidden=names
     else delete board.homeHidden
   }
-  function onHome(board,day){
-    const category=categories(board),hidden=new Set(board.homeHidden)
-    return board.todos.filter(t=>t.due===day&&!hidden.has(category(t)))
+  // The empty bucket is still the API inbox. Its undated items carry over
+  // until the Beijing calendar day after completion, without changing due.
+  const categoryName=name=>name||'默认待办'
+  function inDay(task,name,day){
+    if(task.due)return task.due===day
+    return !name&&(!task.done||dayKey(task.done)===day)
+  }
+  function onHome(board,day,category=categories(board)){
+    const hidden=new Set(board.homeHidden)
+    return board.todos.filter(t=>{
+      const name=category(t)
+      return (!name||!hidden.has(name))&&inDay(t,name,day)
+    })
   }
   function search(term) {
     const category=categories(db.todo)
-    return db.todo.todos.filter(t=>[t.title,t.note,t.due,category(t)||'收集箱'].some(v=>includesText(v,term)))
-      .map(t=>({key:t.id,title:t.title,detail:(category(t)||'待办')+' · '+(t.done?'已完成':t.due?pretty(t.due):'无日期')}))
+    return db.todo.todos.filter(t=>[t.title,t.note,t.due,categoryName(category(t)),!category(t)?'收集箱':''].some(v=>includesText(v,term)))
+      .map(t=>({key:t.id,title:t.title,detail:categoryName(category(t))+' · '+(t.done?'已完成':t.due?pretty(t.due):'无日期')}))
   }
   function read(note) {
     show(note.title,'<p class="read">'+esc(note.note||'暂无内容')+'</p><div class="tdNoteActions">'+
@@ -2864,8 +2874,179 @@ const Todos = (() => {
     const tabs=$('#bar .tabs')
     if(tabs)tabs.innerHTML=Todos.tabs()
   },30000)
-  return {load,active,categories,setHidden,onHome,prepare,merge,destination,tabs,search,read,today,offset,pretty,short,screen,
+  return {load,active,categories,categoryName,inDay,setHidden,onHome,prepare,merge,destination,tabs,search,read,today,offset,pretty,short,screen,
     busy:()=>false,open:invoke('open'),start:invoke('start'),create:invoke('create'),fromNote:invoke('fromNote')}
+})()
+
+;
+// A category is stored only on the root. The badge and the drop targets use
+// the same palette on the cover and in every task view.
+const TaskCategory=(()=>{
+ const palette=['#278568','#4676bd','#b56b29','#9460ae','#bb5265','#24828c','#78862b','#7365c3']
+ function color(name){
+  if(!name)return '#697888'
+  const i=db.todo.lists.indexOf(name)
+  return palette[i]||'hsl('+Math.round(i*137.508%360)+' 48% 48%)'
+ }
+ function badge(name){
+  return '<span class="categoryBadge" style="--category:'+color(name)+'"><b>'+esc(Todos.categoryName(name))+'</b></span>'
+ }
+ const tip=name=>Todos.categoryName(name)+' · 点击或拖动切换分类'
+ function button(name,t){
+  return '<button type="button" class="tdTag" data-category-task="'+esc(t.id)+'" title="'+esc(tip(name))+'" aria-label="'+esc(t.title+'，'+tip(name))+'">'+badge(name)+'</button>'
+ }
+ function paint(el,name,t){
+  el.dataset.categoryTask=t.id
+  el.title=tip(name)
+  el.setAttribute('aria-label',t.title+'，'+tip(name))
+  el.innerHTML=badge(name)
+ }
+ function selection(el){
+  const board=db.todo,byId=new Map(board.todos.map(t=>[t.id,t]))
+  const task=byId.get(el.dataset.categoryTask)
+  if(!task)return
+  let root=task
+  for(let i=0;root?.parent&&i<8;i++)root=byId.get(root.parent)
+  if(!root||root.parent)return
+  return {board,task,root,names:['',...board.lists],from:root.bucket||'',home:!!el.closest('#focusRows')}
+ }
+ function choices(s){
+  const hidden=new Set(s.board.homeHidden)
+  return s.names.map((name,i)=>'<button type="button" data-category-index="'+i+'" aria-pressed="'+(s.from===name)+'">'+
+   badge(name)+(name&&hidden.has(name)&&$('#study')?'<small>首页隐藏</small>':'')+'</button>').join('')
+ }
+ function move(s,index){
+  const name=s.names[index],{board,root,task}=s
+  if(name===undefined||name===s.from)return
+  const apply=()=>{
+   if(db.todo!==board||!board.todos.includes(root)||root.parent||(root.bucket||'')!==s.from||
+      (name&&!board.lists.includes(name)))return toast('待办已更新，请重新选择')
+   const hidden=name&&board.homeHidden?.includes(name)&&$('#study')
+   const leaving=s.home&&!Todos.inDay(task,name,Todos.today())
+   const message='已移至「'+Todos.categoryName(name)+'」'+(hidden?'，该分类在首页隐藏':leaving?'，未设日期，可在待办页查看':'')
+   if(Todos.changeCategory)Todos.changeCategory(root,name,message)
+   else{
+    if(name)root.bucket=name
+    else delete root.bucket
+    toast(save()?message:'本机保存失败，请保持页面打开')
+   }
+  }
+  if(task!==root){
+   show('切换整组分类','<p class="tdSubject">子任务跟随上级。「'+esc(root.title)+'」和全部子任务将一起移至「'+esc(Todos.categoryName(name))+'」。</p>',()=>{closeD();apply()},'移动整组')
+  }else apply()
+ }
+ function choose(el){
+  const s=selection(el)
+  if(!s)return
+  show('切换分类','<div class="categoryPicker"><strong>'+esc(s.task.title)+'</strong><div class="categoryTargets">'+choices(s)+'</div>'+
+   (s.names.length===1?'<small>在待办页点「＋ 分类」添加其他分类。</small>':'')+'</div>')
+  mod.querySelector('.categoryTargets').onclick=e=>{
+   const item=e.target.closest('[data-category-index]')
+   if(!item)return
+   closeD();move(s,item.dataset.categoryIndex)
+  }
+ }
+ let drag=null,suppressDrop=false
+ function startDrag(d){
+  const tray=document.createElement('div')
+  tray.className='categoryTray'
+  tray.innerHTML='<strong>拖到分类后松开</strong><div class="categoryTargets">'+choices(d)+'</div>'
+  document.body.append(tray)
+  const rect=d.el.getBoundingClientRect()
+  const above=rect.top>innerHeight-rect.bottom
+  const room=(above?rect.top:innerHeight-rect.bottom)-24
+  tray.style.maxHeight=Math.max(80,room)+'px'
+  tray.style.left=Math.max(8,Math.min(rect.right-tray.offsetWidth+24,innerWidth-tray.offsetWidth-8))+'px'
+  tray.style.top=(above?rect.top-tray.offsetHeight-10:rect.bottom+10)+'px'
+  const ghost=document.createElement('div')
+  ghost.className='categoryGhost'
+  ghost.textContent=d.task.title
+  document.body.append(ghost)
+  d.el.classList.add('movingCategory')
+  d.tray=tray;d.ghost=ghost
+ }
+ function target(d,e){
+  const item=document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-category-index]')
+  return item&&d.tray.contains(item)?item:null
+ }
+ function finish(e){
+  const d=drag
+  if(!d||(e.pointerId!=null&&e.pointerId!==d.id))return
+  drag=null
+  const item=d.tray&&e.type==='pointerup'&&target(d,e)
+  d.el.classList.remove('movingCategory')
+  d.tray?.remove();d.ghost?.remove()
+  if(d.el.hasPointerCapture(d.id))d.el.releasePointerCapture(d.id)
+  // Touch browsers send a click after pointerup. A tap should open the
+  // picker only on that click, and dropping must not click through the tray.
+  suppressDrop=!!d.tray||e.type!=='pointerup'
+  if(item)move(d,item.dataset.categoryIndex)
+ }
+ document.addEventListener('pointerdown',e=>{
+  suppressDrop=false
+  const el=e.target.closest('.tdTag')
+  if(!el||!e.isPrimary||e.button!==0||drag)return
+  const s=selection(el)
+  if(!s)return
+  e.preventDefault()
+  el.setPointerCapture(e.pointerId)
+  drag={...s,el,id:e.pointerId,x:e.clientX,y:e.clientY}
+ })
+ document.addEventListener('pointermove',e=>{
+  const d=drag
+  if(!d||d.id!==e.pointerId)return
+  if(!d.tray){
+   if(Math.hypot(d.x-e.clientX,d.y-e.clientY)<5)return
+   startDrag(d)
+  }
+  d.ghost.style.transform='translate('+Math.max(4,Math.min(innerWidth-d.ghost.offsetWidth-4,e.clientX+14))+'px,'+(e.clientY+14)+'px)'
+  const area=d.tray.querySelector('.categoryTargets'),rect=area.getBoundingClientRect()
+  if(e.clientX>rect.left&&e.clientX<rect.right&&e.clientY>=rect.top&&e.clientY<=rect.bottom){
+   if(e.clientY<rect.top+16)area.scrollTop-=10
+   if(e.clientY>rect.bottom-16)area.scrollTop+=10
+  }
+  const active=target(d,e)
+  if(active!==d.over){
+   d.over?.classList.remove('categoryOver')
+   active?.classList.add('categoryOver')
+   d.over=active
+  }
+ })
+ for(const type of ['pointerup','pointercancel','lostpointercapture'])document.addEventListener(type,finish)
+ window.addEventListener('blur',finish)
+ document.addEventListener('click',e=>{
+  if(suppressDrop&&e.detail>0){
+   suppressDrop=false;e.preventDefault();e.stopImmediatePropagation();return
+  }
+  const el=e.target.closest('.tdTag')
+  if(el)choose(el)
+ },true)
+ function addShortcut(form){
+  form.classList.add('tdAddForm')
+  const submit=form.querySelector('[type=submit]')
+  submit.setAttribute('aria-keyshortcuts','Control+Enter')
+  submit.insertAdjacentHTML('beforeend','<kbd>Ctrl + Enter</kbd>')
+ }
+ document.addEventListener('keydown',e=>{
+  if(drag&&e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();finish(e);return}
+  if(e.isComposing||e.keyCode===229||e.key!=='Enter'||e.altKey||e.shiftKey||e.metaKey||e.defaultPrevented)return
+  const form=e.target.closest('form.tdAddForm,form.tdQuick')
+  if(form){
+   if(e.ctrlKey){
+    e.preventDefault()
+    if(!e.repeat&&!mod.dataset.uploading)form.requestSubmit()
+   }else if(e.target.matches('input[name=title]'))e.preventDefault()
+   return
+  }
+  if(!e.ctrlKey||e.repeat||drag||document.querySelector('dialog[open]')||HomeCanvas.editing||
+     e.target.closest('textarea,input,select,[contenteditable=true],#nb'))return
+  if(document.body.classList.contains('floatStudy')&&$('#work').getBoundingClientRect().top>innerHeight*.5){
+   e.preventDefault();Study.quickAdd()
+  }else if(Todos.active()&&$('#work').getBoundingClientRect().top<=innerHeight*.5){
+   e.preventDefault();Todos.create()
+  }
+ },true)
+ return {badge,button,paint,addShortcut,busy:()=>!!drag}
 })()
 
 ;
@@ -3314,7 +3495,7 @@ const syncHome = !account ? null : (() => {
   function idle() {
     return (
       !HomeCanvas.editing && !HomeCanvas.interacting && !frameApi()?.busy() && !document.querySelector('.phoneCanvas[open]') &&
-      !gesture && !Study.busy() && !Todos.busy() &&
+      !gesture && !Study.busy() && !Todos.busy() && !TaskCategory.busy() &&
       !organizing &&
       !office.open &&
       (!mod.open || panelOpen()) &&
@@ -4222,514 +4403,5 @@ const NoteEntry=(()=>{
   return {start,present,find,search:str=>!host.hidden&&book?.search(str)}
 })()
 
-;// Original canvas landscape. Paint once per palette, then sample it through the lens.
-function landscape(canvas,night=false,scene=0){
- const W=1500,H=850,c=canvas.getContext('2d')
- canvas.width=W;canvas.height=H
- let seed=187+scene*503
- const rand=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296)
- const line=(x,y,a,b,ink,w=1)=>{c.beginPath();c.moveTo(x,y);c.lineTo(a,b);c.lineWidth=w;c.strokeStyle=ink;c.stroke()}
- const grad=(y0,y1,...colors)=>{const g=c.createLinearGradient(0,y0,0,y1);colors.forEach((v,i)=>g.addColorStop(i/(colors.length-1),v));return g}
- const disc=(x,y,r,ink)=>{c.fillStyle=ink;c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fill()}
- const glint=(x,y,r,center)=>{let g=c.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,center);g.addColorStop(1,'rgba(255,233,169,0)');disc(x,y,r,g)}
- c.fillStyle=night?grad(0,655,'#132c3a','#2d5865','#9cbab0'):grad(0,635,'#aed4cb','#e1e8cf','#fae6b6')
- c.fillRect(0,0,W,H)
- const sunX=1090+scene*26,sunY=205+scene*14
- if(!night)glint(sunX,sunY,670,'#ffe3a5')
- else for(let i=0;i<135;i++)disc(rand()*W,rand()*400,.3+rand()*1.9,'#fbf8e490')
- glint(sunX,sunY,198,night?'#f4f6f47a':'#fffabbaa')
- disc(sunX,sunY,night?61:82,night?'#fff9d8':grad(sunY-82,sunY+82,'#fffacc','#ffda8d','#ffb271'))
- for(let i=0;i<215;i++){
-  const x=rand()*W,y=rand()*340
-  line(x,y,x+rand()*310,y-.8,'#fffbe61c',rand()*2)
- }
- // Smooth, offset strata with fine irregular ridges and parallel relief lines.
- const profiles=[
- [366,341,367,388,373,350,368,353,310,318,275,311,263,300,239,200],
- [340,389,421,420,435,407,432,390,371,400,348,316,340,304,297,280],
- [394,408,446,424,454,481,451,423,453,399,423,383,350,395,382,320],
- [404,450,484,509,480,508,490,466,493,464,412,431,397,381,320,289],
- [451,469,516,479,498,531,550,537,520,492,507,461,442,463,431,379],
- [513,531,550,563,570,579,592,571,576,551,501,514,493,457,450,435],
- [486,517,542,583,595,612,647,678,685,704,723,713,720,716,710,691],
- [718,748,765,729,714,693,658,654,609,622,591,573,560,514,487,437],
- [546,570,623,657,641,671,692,713,756,781,804,818,815,827,855,860],
- [935,900,863,816,832,834,805,754,729,690,695,658,621,587,559,505]]
- const day=['#9db9a5','#87b29f','#67a296','#4e9084','#328279','#186960','#0a514e','#176257','#083f3a','#083e39']
- const dark=['#4b797f','#38686c','#345864','#295464','#1e4e56','#12404d','#10353b','#063638','#0b292e','#052427']
- function ridge(k){
-  let p=profiles[k],q=rand()*20
-  return x=>{
-   let i=Math.max(0,Math.min(14,Math.floor(x/100))),t=x/100-i
-   let a=p[i],b=p[i+1],m=(b-(p[i-1]??a))/2,n=((p[i+2]??b)-a)/2
-   return a+t*(m+t*(3*(b-a)-2*m-n+t*(2*(a-b)+m+n))) +Math.sin(x*.026+q)*5+Math.sin(x*.058+k)*2.5+Math.sin(x*.12+q)*1.3+Math.cos(x*.29)*.8+Math.sin(x*.74+k)*.6
-  }
- }
- function pine(x,y,h,color){
-  c.fillStyle=color
-  line(x,y+2,x,y-h,color,h*.024)
-  for(let j=1;j<=11;j++){
-   const at=y-h+j*h*.073,w=h*(.02+j*.012)*(.65+rand()*.52)
-   for(let side of [-1,1]){
-    c.beginPath();c.moveTo(x,at-h*.09)
-    c.lineTo(x+w*side,at+h*.06);c.lineTo(x+side*w*.73,at+h*.048)
-    c.lineTo(x+w*side*1.1,at+h*.086);c.lineTo(x,at+h*.042);c.fill()
-   }
-  }
- }
- const hills=(k)=>{
-  const top=ridge(k),ink=(night?dark:day)[k]
-  let low=k<6?664:960
-  c.beginPath();c.moveTo(0,H)
-  for(let x=0;x<=W;x++)c.lineTo(x,top(x))
-  c.lineTo(W,H);c.closePath()
-  c.fillStyle=grad(Math.min(...profiles[k]),low,ink,k<6?(night?'#819f9e':'#d3dfbf'):(night?'#05191e':'#032926'));c.fill()
-  c.save();c.clip()
-  for(let h=1;h<240;h+=4.5){
-   c.beginPath()
-   for(let x=0;x<=W;x+=4)c.lineTo(x,top(x)+h*(1+Math.sin(.007*x+k)*.18))
-   c.strokeStyle=k<6?'#edffed1a':'#c4f1b014';c.lineWidth=.94;c.stroke()
-  }
-  c.restore()
-  if(k>2){
-   for(let i=0;i<430;i++){
-    const x=rand()*W
-    if(k===6&&x>455||k===7&&x<925||k===8&&x>650||k===9&&x<935)continue
-    pine(x,top(x)+3,(rand()**2+.22)*(k>6?45:k>4?24:12),ink)
-   }
-  }
-  if(k===9){for(const [x,h] of [[1472,245],[1392,148],[1433,112],[1340,132],[1296,90],[1204,85],[1180,44]])pine(x,top(x)+10,h,ink)}
- }
- for(let i=0;i<6;i++)hills(i)
- c.fillStyle=night?grad(586,734,'#859b9b','#245766'):grad(586,730,'#ece9c5','#94c8b6','#33817b');c.fillRect(0,586,W,264)
- for(let i=0;i<1150;i++){
-  let x=rand()*W,y=586+rand()**1.8*164
-  line(x,y,x+rand()*63,y,i%3?'#34655938':'#fff7c997',rand()*2)
- }
- for(let i=6;i<10;i++)hills(i)
- // A single skiff and its reflected ripples.
- c.save();c.translate(788,634);c.fillStyle='#133f38';c.beginPath();c.moveTo(-36,-5);c.quadraticCurveTo(-4,1,37,-5);c.lineTo(25,3);c.lineTo(-20,3);c.fill()
- line(8,0,8,-52,'#143d39',1.8);c.fillStyle='#fff1c8';c.beginPath();c.moveTo(5,-52);c.quadraticCurveTo(-12,-36,-16,-9);c.lineTo(5,-12);c.fill();c.restore()
- for(let i=0;i<6;i++)line(761+rand()*20,639+i*3,813-rand()*20,639+i*3,'#133f3873')
- for(let [x,y,s] of [[818,229,1],[862,204,.82],[894,222,.52],[796,257,.55],[758,242,.52]]){
-  c.save();c.translate(x,y);c.scale(s,s);c.fillStyle='#153d39'
-  c.beginPath();c.moveTo(-20,-9);c.quadraticCurveTo(-9,-9,0,-1);c.quadraticCurveTo(7,-13,21,-15);c.quadraticCurveTo(6,-8,1,4);c.quadraticCurveTo(-5,-4,-20,-9);c.fill();c.restore()
- }
- const raster=c.getImageData(0,0,W,H),a=raster.data
- for(let i=0;i<a.length;i+=4){let v=(rand()+rand()-1)*19;for(let j=0;j<3;j++)a[i+j]+=v}
- c.putImageData(raster,0,0)
-}
-
-const Study=(()=>{
- const logos={"ChatGPT":"\u003csvg aria-hidden=\"true\" fill=\"currentColor\" role=\"img\" viewBox=\"0 0 24 24\" xmlns=\"http://www.w3.org/2000/svg\">\u003cpath d=\"M22.2819 9.8211a5.9847 5.9847 0 0 0-.5157-4.9108 6.0462 6.0462 0 0 0-6.5098-2.9A6.0651 6.0651 0 0 0 4.9807 4.1818a5.9847 5.9847 0 0 0-3.9977 2.9 6.0462 6.0462 0 0 0 .7427 7.0966 5.98 5.98 0 0 0 .511 4.9107 6.051 6.051 0 0 0 6.5146 2.9001A5.9847 5.9847 0 0 0 13.2599 24a6.0557 6.0557 0 0 0 5.7718-4.2058 5.9894 5.9894 0 0 0 3.9977-2.9001 6.0557 6.0557 0 0 0-.7475-7.0729zm-9.022 12.6081a4.4755 4.4755 0 0 1-2.8764-1.0408l.1419-.0804 4.7783-2.7582a.7948.7948 0 0 0 .3927-.6813v-6.7369l2.02 1.1686a.071.071 0 0 1 .038.052v5.5826a4.504 4.504 0 0 1-4.4945 4.4944zm-9.6607-4.1254a4.4708 4.4708 0 0 1-.5346-3.0137l.142.0852 4.783 2.7582a.7712.7712 0 0 0 .7806 0l5.8428-3.3685v2.3324a.0804.0804 0 0 1-.0332.0615L9.74 19.9502a4.4992 4.4992 0 0 1-6.1408-1.6464zM2.3408 7.8956a4.485 4.485 0 0 1 2.3655-1.9728V11.6a.7664.7664 0 0 0 .3879.6765l5.8144 3.3543-2.0201 1.1685a.0757.0757 0 0 1-.071 0l-4.8303-2.7865A4.504 4.504 0 0 1 2.3408 7.872zm16.5963 3.8558L13.1038 8.364 15.1192 7.2a.0757.0757 0 0 1 .071 0l4.8303 2.7913a4.4944 4.4944 0 0 1-.6765 8.1042v-5.6772a.79.79 0 0 0-.407-.667zm2.0107-3.0231l-.142-.0852-4.7735-2.7818a.7759.7759 0 0 0-.7854 0L9.409 9.2297V6.8974a.0662.0662 0 0 1 .0284-.0615l4.8303-2.7866a4.4992 4.4992 0 0 1 6.6802 4.66zM8.3065 12.863l-2.02-1.1638a.0804.0804 0 0 1-.038-.0567V6.0742a4.4992 4.4992 0 0 1 7.3757-3.4537l-.142.0805L8.704 5.459a.7948.7948 0 0 0-.3927.6813zm1.0976-2.3654l2.602-1.4998 2.6069 1.4998v2.9994l-2.5974 1.4997-2.6067-1.4997Z\"/>\u003c/svg>","Claude":"\u003csvg aria-hidden=\"true\" fill=\"currentColor\" role=\"img\" viewBox=\"0 0 24 24\" xmlns=\"http://www.w3.org/2000/svg\">\u003cpath d=\"m4.7144 15.9555 4.7174-2.6471.079-.2307-.079-.1275h-.2307l-.7893-.0486-2.6956-.0729-2.3375-.0971-2.2646-.1214-.5707-.1215-.5343-.7042.0546-.3522.4797-.3218.686.0608 1.5179.1032 2.2767.1578 1.6514.0972 2.4468.255h.3886l.0546-.1579-.1336-.0971-.1032-.0972L6.973 9.8356l-2.55-1.6879-1.3356-.9714-.7225-.4918-.3643-.4614-.1578-1.0078.6557-.7225.8803.0607.2246.0607.8925.686 1.9064 1.4754 2.4893 1.8336.3643.3035.1457-.1032.0182-.0728-.164-.2733-1.3539-2.4467-1.445-2.4893-.6435-1.032-.17-.6194c-.0607-.255-.1032-.4674-.1032-.7285L6.287.1335 6.6997 0l.9957.1336.419.3642.6192 1.4147 1.0018 2.2282 1.5543 3.0296.4553.8985.2429.8318.091.255h.1579v-.1457l.1275-1.706.2368-2.0947.2307-2.6957.0789-.7589.3764-.9107.7468-.4918.5828.2793.4797.686-.0668.4433-.2853 1.8517-.5586 2.9021-.3643 1.9429h.2125l.2429-.2429.9835-1.3053 1.6514-2.0643.7286-.8196.85-.9046.5464-.4311h1.0321l.759 1.1293-.34 1.1657-1.0625 1.3478-.8804 1.1414-1.2628 1.7-.7893 1.36.0729.1093.1882-.0183 2.8535-.607 1.5421-.2794 1.8396-.3157.8318.3886.091.3946-.3278.8075-1.967.4857-2.3072.4614-3.4364.8136-.0425.0304.0486.0607 1.5482.1457.6618.0364h1.621l3.0175.2247.7892.522.4736.6376-.079.4857-1.2142.6193-1.6393-.3886-3.825-.9107-1.3113-.3279h-.1822v.1093l1.0929 1.0686 2.0035 1.8092 2.5075 2.3314.1275.5768-.3218.4554-.34-.0486-2.2039-1.6575-.85-.7468-1.9246-1.621h-.1275v.17l.4432.6496 2.3436 3.5214.1214 1.0807-.17.3521-.6071.2125-.6679-.1214-1.3721-1.9246L14.38 17.959l-1.1414-1.9428-.1397.079-.674 7.2552-.3156.3703-.7286.2793-.6071-.4614-.3218-.7468.3218-1.4753.3886-1.9246.3157-1.53.2853-1.9004.17-.6314-.0121-.0425-.1397.0182-1.4328 1.9672-2.1796 2.9446-1.7243 1.8456-.4128.164-.7164-.3704.0667-.6618.4008-.5889 2.386-3.0357 1.4389-1.882.929-1.0868-.0062-.1579h-.0546l-6.3385 4.1164-1.1293.1457-.4857-.4554.0608-.7467.2307-.2429 1.9064-1.3114Z\"/>\u003c/svg>","Gemini":"\u003csvg aria-hidden=\"true\" fill=\"currentColor\" role=\"img\" viewBox=\"0 0 24 24\" xmlns=\"http://www.w3.org/2000/svg\">\u003cpath d=\"M11.04 19.32Q12 21.51 12 24q0-2.49.93-4.68.96-2.19 2.58-3.81t3.81-2.55Q21.51 12 24 12q-2.49 0-4.68-.93a12.3 12.3 0 0 1-3.81-2.58 12.3 12.3 0 0 1-2.58-3.81Q12 2.49 12 0q0 2.49-.96 4.68-.93 2.19-2.55 3.81a12.3 12.3 0 0 1-3.81 2.58Q2.49 12 0 12q2.49 0 4.68.96 2.19.93 3.81 2.55t2.55 3.81\"/>\u003c/svg>","GitHub":"\u003csvg aria-hidden=\"true\" fill=\"currentColor\" role=\"img\" viewBox=\"0 0 24 24\" xmlns=\"http://www.w3.org/2000/svg\">\u003cpath d=\"M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12\"/>\u003c/svg>","Obsidian":"\u003csvg aria-hidden=\"true\" fill=\"currentColor\" role=\"img\" viewBox=\"0 0 24 24\" xmlns=\"http://www.w3.org/2000/svg\">\u003cpath d=\"M19.355 18.538a68.967 68.959 0 0 0 1.858-2.954.81.81 0 0 0-.062-.9c-.516-.685-1.504-2.075-2.042-3.362-.553-1.321-.636-3.375-.64-4.377a1.707 1.707 0 0 0-.358-1.05l-3.198-4.064a3.744 3.744 0 0 1-.076.543c-.106.503-.307 1.004-.536 1.5-.134.29-.29.6-.446.914l-.31.626c-.516 1.068-.997 2.227-1.132 3.59-.124 1.26.046 2.73.815 4.481.128.011.257.025.386.044a6.363 6.363 0 0 1 3.326 1.505c.916.79 1.744 1.922 2.415 3.5zM8.199 22.569c.073.012.146.02.22.02.78.024 2.095.092 3.16.29.87.16 2.593.64 4.01 1.055 1.083.316 2.198-.548 2.355-1.664.114-.814.33-1.735.725-2.58l-.01.005c-.67-1.87-1.522-3.078-2.416-3.849a5.295 5.295 0 0 0-2.778-1.257c-1.54-.216-2.952.19-3.84.45.532 2.218.368 4.829-1.425 7.531zM5.533 9.938c-.023.1-.056.197-.098.29L2.82 16.059a1.602 1.602 0 0 0 .313 1.772l4.116 4.24c2.103-3.101 1.796-6.02.836-8.3-.728-1.73-1.832-3.081-2.55-3.831zM9.32 14.01c.615-.183 1.606-.465 2.745-.534-.683-1.725-.848-3.233-.716-4.577.154-1.552.7-2.847 1.235-3.95.113-.235.223-.454.328-.664.149-.297.288-.577.419-.86.217-.47.379-.885.46-1.27.08-.38.08-.72-.014-1.043-.095-.325-.297-.675-.68-1.06a1.6 1.6 0 0 0-1.475.36l-4.95 4.452a1.602 1.602 0 0 0-.513.952l-.427 2.83c.672.59 2.328 2.316 3.335 4.711.09.21.175.43.253.653z\"/>\u003c/svg>","Notion":"\u003csvg aria-hidden=\"true\" fill=\"currentColor\" role=\"img\" viewBox=\"0 0 24 24\" xmlns=\"http://www.w3.org/2000/svg\">\u003cpath d=\"M4.459 4.208c.746.606 1.026.56 2.428.466l13.215-.793c.28 0 .047-.28-.046-.326L17.86 1.968c-.42-.326-.981-.7-2.055-.607L3.01 2.295c-.466.046-.56.28-.374.466zm.793 3.08v13.904c0 .747.373 1.027 1.214.98l14.523-.84c.841-.046.935-.56.935-1.167V6.354c0-.606-.233-.933-.748-.887l-15.177.887c-.56.047-.747.327-.747.933zm14.337.745c.093.42 0 .84-.42.888l-.7.14v10.264c-.608.327-1.168.514-1.635.514-.748 0-.935-.234-1.495-.933l-4.577-7.186v6.952L12.21 19s0 .84-1.168.84l-3.222.186c-.093-.186 0-.653.327-.746l.84-.233V9.854L7.822 9.76c-.094-.42.14-1.026.793-1.073l3.456-.233 4.764 7.279v-6.44l-1.215-.139c-.093-.514.28-.887.747-.933zM1.936 1.035l13.31-.98c1.634-.14 2.055-.047 3.082.7l4.249 2.986c.7.513.934.653.934 1.213v16.378c0 1.026-.373 1.634-1.68 1.726l-15.458.934c-.98.047-1.448-.093-1.962-.747l-3.129-4.06c-.56-.747-.793-1.306-.793-1.96V2.667c0-.839.374-1.54 1.447-1.632z\"/>\u003c/svg>","Figma":"\u003csvg viewBox=\"0 0 32 42\">\u003cpath fill=\"#f45134\" d=\"M16 0H9a7 7 0 0 0 0 14h7Z\"/>\u003cpath fill=\"#ff8475\" d=\"M16 0h7a7 7 0 0 1 0 14h-7Z\"/>\u003cpath fill=\"#a65aff\" d=\"M16 14H9a7 7 0 0 0 0 14h7Z\"/>\u003ccircle fill=\"#16bdef\" cx=\"23\" cy=\"21\" r=\"7\"/>\u003cpath fill=\"#15d49b\" d=\"M16 28H9a7 7 0 1 0 7 7Z\"/>\u003c/svg>"}
- const node=$('#study'),heroBox=$('#hero'),back=$('#backStudy'),reduced=matchMedia('(prefers-reduced-motion: reduce)')
- const find=s=>node.querySelector(s)
- const str=k=>db?.study?.[k]
- function update(patch){
-  db.study={...db.study,...patch}
-  save()
- }
- const choice=(k,d)=>str(k)??d
- const lights=()=>document.body.classList.contains('evening')
- const live=()=>document.body.classList.contains('floatStudy')
- const ease='cubic-bezier(.2,.84,.24,1.08)'
- let loaded=false,season=null,art='ink',key='',taskKey='',lastDay='',favKey='',lastPercent=0,spin,dragging
- let muted=false
- const animate=(el,frames,ms=430,e=ease)=>{if(!reduced.matches&&!muted)el.animate(frames,{duration:ms,easing:e})}
- function longCover(){return live()&&heroBox.offsetHeight>innerHeight+25}
- function mode(on){
-  const update=()=>{
-   document.body.classList.toggle('floatStudy',on)
-   node.hidden=!on
-   $('#view').inert=on;$('#mast').inert=on
-   back.hidden=on
-   if(on){draw();requestAnimationFrame(()=>{lens.position();moveNav(find('.floatNav button'))})}
-   else{hero();if(season!=null&&db.theme===2){previewIndex=season;sceneLabels(currentSolar())}}
-   scrollTo({top:0,behavior:'instant'})
-  }
-  if(!muted&&!reduced.matches&&document.startViewTransition){
-   const dest=on?node:$('#view'),src=on?$('#view'):node
-   src.style.viewTransitionName='seasonal'
-   document.startViewTransition(()=>{src.style.viewTransitionName='';update();dest.style.viewTransitionName='seasonal'}).finished.finally(()=>dest.style.viewTransitionName='')
-  }else update()
- }
- function roll(el,value){
-  const txt=String(value)
-  if(el.dataset.text===txt)return
-  const old=el.dataset.text||''
-  el.dataset.text=txt
-  const fr=document.createDocumentFragment()
-  ;[...txt].forEach((n,i)=>{
-   const d=document.createElement('span')
-   d.className=n===':'?'colon':'digit'
-   d.textContent=n;fr.append(d)
-   if(n!==old[i]&&n!==':')animate(d,[{opacity:0,transform:'translateY(65%)'},{opacity:1,transform:'translateY(0)'}],old?340:620)
-  })
-  el.replaceChildren(fr)
- }
- const lens=(()=>{
-  let pos={x:.748,y:.54},capture=null,paint,drawId,suppress=false
-  function position(){
-   const btn=find('.bubble'),surface=find('.range')
-   if(!btn||btn.hidden||!surface.clientWidth)return
-   const w=surface.clientWidth,h=surface.clientHeight,r=btn.offsetWidth/2
-   const x=Math.max(r+3,Math.min(w-r-3,pos.x*w)),y=Math.max(r+3,Math.min(h-r-3,pos.y*h))
-   btn.style.left=x+'px';btn.style.top=y+'px'
-   const c=btn.firstChild.getContext('2d'),size=c.canvas.width
-   c.clearRect(0,0,size,size)
-   const zoom=Math.max(w/surface.width,h/surface.height),X=(x-w/2)/zoom+surface.width/2,Y=(y-h/2)/zoom+surface.height/2
-   for(let j=0;j<=18;j++){
-    const f=1-.019*j,scale=1.28-.48*Math.pow(1-j/18,4),a=r*f/zoom/scale
-    c.save();c.beginPath();c.arc(size/2,size/2,size*f/2,0,2*Math.PI);c.clip()
-    c.drawImage(surface,X-a,Y-a,a*2,a*2,size*(1-f)/2,size*(1-f)/2,size*f,size*f);c.restore()
-   }
-  }
-  function make(){
-   const el=find('.bubble'),area=find('.vista')
-   el.onpointerdown=e=>{
-    if(e.button!==0)return
-    capture={id:e.pointerId,x:e.clientX,y:e.clientY,rect:area.getBoundingClientRect(),old:pos};suppress=false
-    el.setPointerCapture(e.pointerId)
-   }
-   el.onpointermove=e=>{
-    const u=capture;if(!u||u.id!==e.pointerId)return
-    const dx=e.clientX-u.x,dy=e.clientY-u.y
-    if(Math.hypot(dx,dy)>4)suppress=true
-    if(!suppress)return
-    pos={x:Math.min(.98,Math.max(.02,u.old.x+dx/u.rect.width)),y:Math.min(.98,Math.max(.02,u.old.y+dy/u.rect.height))}
-    cancelAnimationFrame(drawId);drawId=requestAnimationFrame(position)
-   }
-   el.onlostpointercapture=()=>{
-    if(!capture)return
-    capture=null
-    if(!suppress)return
-    position()
-    const a=el.getBoundingClientRect()
-    if([...area.querySelectorAll('.vistaTime,.currentSeason,.viewStepper,.expandView')].some(b=>{
-     const r=b.getBoundingClientRect()
-     return r.left<a.right&&a.left<r.right&&r.top<a.bottom&&a.top<r.bottom
-    })){
-     pos={x:.748,y:.54};position()
-     const dest=el.getBoundingClientRect()
-     animate(el,[{transform:'translate('+(a.x-dest.x)+'px,'+(a.y-dest.y)+'px)'},{transform:'none'}],350)
-    }
-   }
-   el.onclick=e=>{if(suppress&&e.detail){e.stopPropagation();suppress=false}}
-   el.onkeydown=e=>{
-    if(e.key==='Home'){pos={x:.748,y:.54};position();e.preventDefault()}
-   }
-   new ResizeObserver(position).observe(area)
-  }
-  function paintLand(s){
-   const canvas=find('.range'),stamp=[art,s.n,s.image,lights()].join('/')
-   if(stamp===key)return
-   key=stamp
-   const draw=()=>{
-    position();animate(canvas,[{opacity:.55,filter:'blur(6px)',scale:1.035},{opacity:1,filter:'blur(0)',scale:1}],560)
-   }
-   if(art==='ink'){
-    landscape(canvas,lights(),s.n%3-1);draw()
-   }else{
-    const img=paint=new Image()
-    paint.onload=()=>{
-     if(stamp!==key||img!==paint)return
-     canvas.width=paint.naturalWidth;canvas.height=paint.naturalHeight
-     canvas.getContext('2d').drawImage(paint,0,0);draw()
-    }
-    paint.onerror=()=>{
-     if(stamp!==key||img!==paint)return
-     art='ink';paintLand(s);toast('当候图片暂时不可用，已显示山水')
-    }
-    paint.src=sceneSrc(s.image)
-   }
-   find('.vista').classList.toggle('realPic',art==='photo')
-   find('.bubble').title=art==='ink'?'拖动透镜 · 轻点看实景':'拖动透镜 · 轻点回到青绿山水'
-  }
-  return {position,make,paintLand}
- })()
- function time(){
-  if(!loaded||!live()||document.hidden)return
-  const x=currentSolar(),v=values(x),s=sceneInfo(season??x.scene)
-  roll(find('#hours'),v.time);roll(find('#secs'),v.ss)
-  const txt=(sel,val)=>{let el=find(sel);if(el.textContent!==val)el.textContent=val}
-  txt('#mday',v.date+'  星期'+'日一二三四五六'[new Date(x.civilDay).getUTCDay()])
-  txt('#lday',v.lunar);txt('#homeCity',x.city)
-  txt('#sName',s.term);txt('#sPhase',s.phen);txt('#sStep',s.stage)
-  find('[data-do=live]').hidden=season==null
-  txt('.hourChip',x.hour)
-  find('#hourPeek').innerHTML='<strong>'+esc(x.city)+' · '+x.hour+'</strong><p>真太阳时　'+x.solarTime+'</p><small>经度修正 '+SunClock.signed(x.lng)+'　均时差 '+SunClock.signed(x.eot)+'</small>'
-  const pairs=x.pillars.join('')
-  const el=find('.elements')
-  if(el.dataset.pairs!==pairs){
-   el.dataset.pairs=pairs
-   el.innerHTML=x.pillars.map((p,i)=>'<button data-do="pillars" title="'+p[0]+'属'+wx(p[0])+'，'+p[1]+'属'+wx(p[1])+'"><span>'+'年月日时'[i]+'柱</span><div>'+colored(p[0])+colored(p[1])+'</div></button>').join('')
-  }
-  if(find('#seasonPeek').dataset.n!==String(s.n)){
-   find('#seasonPeek').dataset.n=s.n
-   find('#seasonPeek').innerHTML='<strong>'+s.term+' · '+s.hou+'</strong><p>'+s.termNote+'</p><p>'+s.houNote+'</p>'
-   animate(find('.currentSeason'),[{opacity:0,transform:'translateY(12px)'},{opacity:1,transform:'none'}])
-  }
-  lens.paintLand(s)
-  if(lastDay!==x.civilDay){lastDay=x.civilDay;tasks()}
- }
- function ring(n){
-  const arc=find('.sweep'),pin=find('.pinDot'),num=find('#pct')
-  cancelAnimationFrame(spin)
-  const start=performance.now(),from=lastPercent
-  function step(now){
-   const u=muted||reduced.matches?1:Math.min(1,(now-start)/690),f=1-(1-u)**4
-   const v=lastPercent=from+(n-from)*f
-   arc.style.strokeDasharray=v+' 100'
-   pin.setAttribute('transform','rotate('+v*3.6+' 66 66)')
-   num.textContent=Math.round(v)
-   if(u<1)spin=requestAnimationFrame(step)
-  }
-  step(start)
- }
- function focus(){return Todos.onHome(db.todo,Todos.today())}
- function pickCategories(){
-  const board=db.todo,day=Todos.today(),category=Todos.categories(board)
-  const names=['',...board.lists],hidden=new Set(board.homeHidden),counts=new Map()
-  for(const t of board.todos)if(t.due===day){
-   const name=category(t)
-   counts.set(name,(counts.get(name)||0)+1)
-  }
-  show('首页显示分类','<div class="focusPicker"><p>勾选要在「今日待办」显示的分类。其余任务仍保留在待办页。</p>'+
-   '<div class="focusChoices">'+names.map((name,i)=>'<label><input type="checkbox" name="pick'+i+'" '+(hidden.has(name)?'':'checked')+'><span>'+esc(name||'收集箱')+'</span><small>今天 '+(counts.get(name)||0)+' 项</small></label>').join('')+'</div>'+
-   '<button type="button" id="editCategories">'+ico('Layers',15)+'前往待办管理分类</button></div>',x=>{
-    if(board!==db.todo)return toast('待办已同步，请重新选择')
-    Todos.setHidden(board,names.filter((_,i)=>!x['pick'+i]))
-    Todos.invalidateUndo?.()
-    if(!save())return toast('保存失败，请稍后重试')
-    closeD();tasks()
-   })
-  $('#editCategories').onclick=()=>{
-   if(mod.querySelector('input:checked:not([checked]),input[checked]:not(:checked)'))return toast('请先保存分类选择')
-   closeD();goPage('@todo')
-  }
- }
- function tasks(){
-  if(dragging)return
-  const hidden=new Set(db.todo.homeHidden)
-  const filter=find('.focusFilter')
-  filter.classList.toggle('filtered',hidden.size>0)
-  filter.title=hidden.size?'首页已隐藏 '+hidden.size+' 个分类':'首页显示分类'
-  const list=focus(),done=list.filter(t=>t.done).length,sig=JSON.stringify([hidden.size,db.todo.lists.length,list.map(t=>[t.id,t.title,t.important,t.done])])
-  if(taskKey===sig)return
-  taskKey=sig
-  find('#numDone').textContent=done;find('#numAll').textContent=list.length
-  ring(list.length?Math.round(done*100/list.length):0)
-  const box=find('#focusRows'),old=new Map([...box.children].map(n=>[n.dataset.id,n]))
-  for(const t of list){
-   let row=old.get(t.id)
-   if(!row){
-    row=document.createElement('div');row.className='checkRow';row.dataset.id=t.id
-    row.innerHTML='<button data-do="check" class="doCheck">'+ico('Check',15)+'</button><button class="doTitle" data-do="edit"></button><button class="gripTask" title="拖动排序" aria-label="拖动排序或按上下键">'+ico('GripVertical',16)+'</button>'
-   }
-   row.classList.toggle('finished',!!t.done)
-   row.firstChild.setAttribute('aria-pressed',!!t.done);row.firstChild.setAttribute('aria-label',(t.done?'重新打开':'完成')+t.title)
-   const label=row.children[1]
-   label.title=t.title
-   label.innerHTML='<span>'+esc(t.title)+'</span>'+(t.important?'<i></i>':'')
-   box.append(row)
-   if(!old.has(t.id)&&box.childElementCount<=6)animate(row,[{opacity:.3,transform:'translateY(8px)'},{opacity:1,transform:'none'}],300)
-   old.delete(t.id)
-  }
-  for(const n of old.values())n.remove()
-  if(!list.length&&hidden.size===db.todo.lists.length+1)box.innerHTML='<button data-do="categories" class="emptyDay">'+ico('Layers')+'选择首页显示的分类</button>'
-  else if(!list.length)box.innerHTML='<button data-do="add" class="emptyDay">'+ico('Plus')+'添加今天的第一件事</button>'
- }
- function reorder(){
-  const box=find('#focusRows')
-  const swap=(row,to)=>{
-   const others=[...box.children],old=others.map(n=>n.getBoundingClientRect().top)
-   const at=others.indexOf(row)
-   if(at===to||!others[to])return
-   box.insertBefore(row,to>at?others[to].nextSibling:others[to])
-   others.forEach((n,i)=>{if(n!==row)animate(n,[{transform:'translateY('+(old[i]-n.getBoundingClientRect().top)+'px)'},{transform:'none'}],260)})
-  }
-  const commit=()=>{
-   const pool=focus(),order=[...box.children].map(n=>pool.find(t=>t.id===n.dataset.id))
-   if(order.length!==pool.length||order.some(i=>!i))return
-   db.todo.todos=db.todo.todos.map(t=>pool.includes(t)?order.shift():t)
-   Todos.invalidateUndo?.();save();panel()
-  }
-  box.onkeydown=e=>{
-   if(!e.target.closest('.gripTask')||!['ArrowUp','ArrowDown'].includes(e.key))return
-   e.preventDefault();const n=e.target.closest('.checkRow');swap(n,[...box.children].indexOf(n)+(e.key==='ArrowUp'?-1:1));commit();n.lastChild.focus()
-  }
-  box.onpointerdown=e=>{
-   const grip=e.target.closest('.gripTask')
-   if(!grip||e.button!==0)return
-   const row=grip.parentNode,boxRect=row.getBoundingClientRect()
-   dragging={row,offset:e.clientY-boxRect.top,id:e.pointerId}
-   row.classList.add('lift');box.setPointerCapture(e.pointerId);e.preventDefault()
-  }
-  box.onpointermove=e=>{
-   if(!dragging||dragging.id!==e.pointerId)return
-   const {row,offset}=dragging,rect=box.getBoundingClientRect()
-   const nodes=[...box.children]
-   const y=Math.min(rect.bottom-5,Math.max(rect.top+3,e.clientY))-rect.top+box.scrollTop
-   if(box.scrollHeight>box.clientHeight){
-    if(e.clientY>rect.bottom-10)box.scrollTop+=8
-    if(e.clientY<rect.top+10)box.scrollTop-=8
-   }
-   const idx=Math.min(nodes.length-1,Math.floor(y/(row.offsetHeight+parseFloat(getComputedStyle(box).rowGap))))
-   swap(row,idx);row.style.transform='translateY('+(e.clientY-offset-rect.top-row.offsetTop+box.scrollTop)+'px) scale(1.01)'
-  }
-  box.onlostpointercapture=box.onpointerup=box.onpointercancel=e=>{
-   if(!dragging)return
-   const {row}=dragging;dragging=null
-   row.classList.remove('lift');const transform=row.style.transform;row.style.transform=''
-   animate(row,[{transform},{transform:'none'}],310)
-   if(e.type==='pointerup')commit();else{taskKey='';tasks()}
-  }
- }
- function favs(){
-  const links=db.mix.items, byId=new Map(links.map(n=>[n.id,n]))
-  const defaults=[...new Set([...db.mix.pins,...links.filter(n=>n.parent==='desk').map(n=>n.id)])]
-  return (str('picks')??defaults).map(id=>byId.get(id)).filter(Boolean).slice(0,8)
- }
- function symbolFor(n){
-  if(/^data:image\/(png|webp);base64,/.test(n.iconData))
-   return iconImage(n.iconData,n.pictureFit,n.pictureZoom,false,n.pictureX,n.pictureY)
-  if(n.symbol)return esc(n.symbol)
-  const brand=Object.hasOwn(logos,n.name)?logos[n.name]:''
-  if(brand&&n.kind==='link'&&n.iconMode!=='preset')return brand
-  const fallback={folder:'FolderOpen',note:'NotebookPen',link:'Globe',widget:'LayoutGrid'}
-  return ico(document.getElementById('ic'+n.icon)?n.icon:fallback[n.kind],23)
- }
- function dock(){
-  const fav=favs(),sig=JSON.stringify(fav)
-  if(sig===favKey)return
-  favKey=sig
-  find('.docks').innerHTML=fav.map(n=>{
-   const symbol=symbolFor(n)
-   const site=n.kind==='link'&&!n.iconData&&!n.symbol&&sourceOf(n)==='site'&&
-    !Object.hasOwn(logos,n.name)?lookupSite(n.url):null
-   const probe=site?' data-need-icon="'+esc(site)+'"':''
-   return '<button data-do="pin" data-v="'+esc(n.id)+'" title="'+esc(n.name)+'"><i'+probe+' data-logo="'+esc(n.name)+'">'+symbol+'</i><span>'+esc(n.name)+'</span></button>'
-  }).join('')||'<button data-do="pick">选择常用入口</button>'
- }
- function draw(){
-  if(!loaded||!live())return
-  muted=!choice('effects',true)
-  node.classList.toggle('still',muted)
-  document.body.classList.toggle('zxStill',muted)
-  document.body.classList.toggle('evening',choice('night',false))
-  find('.sunSwitch').setAttribute('aria-checked',lights())
-  const lensButton=find('.bubble'),wasHidden=lensButton.hidden
-  lensButton.hidden=!choice('glass',true)
-  if(season===null)art=str('art')||'ink'
-  time();tasks();dock()
-  if(wasHidden&&!lensButton.hidden)lens.position()
- }
- function quickAdd(){
-  const names=['',...db.todo.lists],hidden=new Set(db.todo.homeHidden)
-  const choices=names.map(n=>[n,(n||'收集箱')+(hidden.has(n)?' · 首页隐藏':'')])
-  show('新增今日待办',field('title','任务名称','','required maxlength="150" autofocus placeholder="今天想做什么？"')+
-   options('bucket','所属分类',choices,names.find(n=>!hidden.has(n))||''),x=>{
-   if(!x.title.trim())return toast('请填写任务名称')
-   if(db.todo.todos.length>=20000)return toast('清单已满，请先整理任务')
-   Todos.invalidateUndo?.()
-   db.todo.todos.unshift({...(x.bucket?{bucket:x.bucket}:{}),id:uid(),title:x.title.trim(),note:'',parent:'',folded:false,important:false,due:dayKey(Date.now()),done:0})
-   const saved=save();panel();closeD();find('#focusRows').scrollTop=0
-   if(saved&&hidden.has(x.bucket))toast('已添加至「'+(x.bucket||'收集箱')+'」，该分类在首页隐藏')
-  },'添加')
- }
- function pick(){
-  const current=favs().map(n=>n.id)
-  show('常用入口','<p>选择最多八项，按勾选顺序排列。</p><div class="pickStudy">'+db.mix.items.map(n=>'<label><input type="checkbox" value="'+esc(n.id)+'" '+(current.includes(n.id)?'checked':'')+'>'+esc(n.name)+'</label>').join('')+'</div>',()=>{
-   update({picks:current});closeD();dock()
-  })
-  mod.querySelector('.pickStudy').onchange=e=>{
-   const el=e.target
-   if(el.checked){
-    if(current.length>=8){el.checked=false;toast('最多保留八个入口');return}
-    current.push(el.value)
-   }else current.splice(current.indexOf(el.value),1)
-  }
- }
- function prefs(){
-  show('浮翠 · 外观','<div class="studyOptions"><label><input type="checkbox" name="enabled" '+(choice('enabled',true)?'checked':'')+'>下次打开时默认显示浮翠</label><label><input type="checkbox" name="effects" '+(!muted?'checked':'')+'>动效与数字滚动</label><label><input type="checkbox" name="glass" '+(!find('.bubble').hidden?'checked':'')+'>山水放大镜</label><label><input type="checkbox" name="photo" '+(art==='photo'?'checked':'')+'>使用七十二候实景</label><button type="button" class="solid" id="editOld">进入原版首页，调整组件</button></div>',x=>{
-   season=null
-   update({enabled:!!x.enabled,effects:!!x.effects,glass:!!x.glass,art:x.photo?'photo':'ink'})
-   closeD()
-  })
-  $('#editOld').onclick=()=>{closeD();mode(false)}
- }
- function moveNav(button){
-  const plate=find('.floatNav i')
-  plate.style.width=button.offsetWidth+'px';plate.style.transform='translateX('+button.offsetLeft+'px)'
-  find('.floatNav').querySelectorAll('button').forEach(el=>el.classList.toggle('hoverNav',button===el))
- }
- async function action(e){
-  const el=e.target.closest('[data-do]');if(!el)return
-  const act=el.dataset.do,id=el.closest('[data-id]')?.dataset.id,x=currentSolar()
-  if(el.closest('.floatNav'))moveNav(el)
-  if(act==='night'){
-   const night=document.body.classList.toggle('evening');update({night});el.setAttribute('aria-checked',night);time()
-  }else if(act==='prefs')prefs()
-  else if(act==='me')profile()
-  else if(act==='expand')mode(false)
-  else if(act==='reveal'){art=art==='ink'?'photo':'ink';update({art});time()}
-  else if(act==='home')up()
-  else if(act==='desk')goPage('home')
-  else if(act==='todo')goPage('@todo')
-  else if(act==='notes'||act==='sky'){
-   const page=db.pages.find(p=>p.id===act)||db.pages.find(p=>p.items.some(i=>i.kind===(act==='sky'?'almanac':'note')))
-   if(page)goPage(page.id)
-   else if(act==='sky'){show('时令历书','<div class="calBox"></div>');calendar()}
-   else toast('请先在面板添加随手记页面')
-  }
-  else if(act==='find')finder()
-  else if(act==='pin')launchPin(el.dataset.v)
-  else if(act==='pick')pick()
-  else if(act==='categories')pickCategories()
-  else if(act==='add')quickAdd()
-  else if(act==='check'){await Todos.load();Todos.studyToggle?.(id);tasks()}
-  else if(act==='edit')Todos.open(id)
-  else if(act==='prev'||act==='next'||act==='live'){
-   const n=((season??x.scene)+(act==='prev'?71:1))%72
-   season=act==='live'||n===x.scene?null:n
-   art=season===null?(str('art')||'ink'):'photo';time()
-  }else if(act==='season'){
-   const s=sceneInfo(season??x.scene)
-   show(s.term+' · '+s.hou,'<p>'+s.termNote+'</p><p>'+s.houNote+'</p><button type="button" class="solid" id="openGallery">七十二候风景</button>')
-   $('#openGallery').onclick=()=>{closeD();mode(false);setTimeout(()=>{chooserIndex=season??x.scene;chooser()},400)}
-  }else if(act==='hour'){
-   find('#hourPeek').classList.toggle('showHint')
-  }else if(act==='pillars'){
-   show('四柱五行','<div class="studyPairs">'+x.pillars.map((v,i)=>'<div>'+'年月日时'[i]+'柱　'+colored(v[0],true)+'　'+colored(v[1],true)+'</div>').join('')+'</div><button type="button" class="solid" data-act="records">时辰记录</button>')
-  }else if(act==='copy'){
-   try{
-    await navigator.clipboard.writeText(x.pillars.join(' '))
-    el.innerHTML=ico('Check',18);el.classList.add('copied');toast('四柱已复制')
-    setTimeout(()=>{el.innerHTML=ico('Copy',18);el.classList.remove('copied')},1650)
-   }catch{show('复制四柱','<input readonly value="'+x.pillars.join(' ')+'">');mod.querySelector('input').select()}
-  }
- }
- function mount(){
-  if(loaded||!account?.presets||window.frameElement?.phoneLayout)return
-  loaded=true
-  const enabled=choice('enabled',true)
-  node.hidden=!enabled;back.hidden=enabled
-  document.body.classList.toggle('floatStudy',enabled)
-  $('#view').inert=enabled;$('#mast').inert=enabled
-  find('#marks').innerHTML=Array.from({length:80},(_,i)=>'<path d="M66 3v'+(i%5?'5':'8')+'" transform="rotate('+i*4.5+' 66 66)"/>').join('')
-  node.addEventListener('click',action)
-  const nav=find('.floatNav'),reset=()=>moveNav(nav.querySelector('button'))
-  nav.onpointerover=nav.onfocusin=e=>{const b=e.target.closest('button');if(b)moveNav(b)}
-  nav.onpointerleave=nav.onfocusout=reset
-  window.addEventListener('resize',reset);window.addEventListener('scroll',()=>{if(scrollY<20)reset()},{passive:true})
-  back.onclick=()=>mode(true)
-  document.addEventListener('pointerdown',e=>{if(!e.target.closest('.hourChip'))find('#hourPeek').classList.remove('showHint')})
-  document.addEventListener('keydown',e=>{if(e.key==='Escape')find('#hourPeek').classList.remove('showHint')})
-  document.addEventListener('visibilitychange',()=>{if(!document.hidden)draw()})
-  reorder();lens.make();draw();reset()
-  setInterval(time,1000)
- }
- return {mount,draw,longCover,busy:()=>!!dragging}
-})()
-
+;const Study={mount(){},draw(){},longCover:()=>false,busy:()=>false}
 ;if(!HomeCanvas.startFrame()){if(account){syncHome.start();startMember()}else boot();Study.mount();startMix();if(account){Modules.start();NoteEntry.start()}}

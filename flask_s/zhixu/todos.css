@@ -237,3 +237,48 @@ body[data-t="2"] #todoDesk{--late:#f39c82}
 #tdScope{min-width:0}
 @media(max-width:640px){#todoDesk .tdScope [data-todo=newList]{padding-inline:5px}}
 @media(max-width:405px){#todoDesk .tdHead .tdTotal{display:none}}
+
+/* Category badges keep their shape and contrast in the cover and task list. */
+.categoryBadge{
+ display:inline-flex;align-items:center;gap:5px;padding:4px 9px;
+ background:color-mix(in srgb,var(--category) 12%,var(--hi));
+ color:color-mix(in srgb,var(--category) 56%,var(--ink));
+ border-radius:14px;font:550 12px/1.3 "PingFang SC","Microsoft YaHei",sans-serif;max-width:100%;min-width:0
+}
+.categoryBadge:before{content:"";width:6px;height:6px;flex:none;background:var(--category);border-radius:50%}
+#study .tdTag,#todoDesk .tdRow .tdTag{touch-action:none;user-select:none;-webkit-touch-callout:none;cursor:grab;min-width:0;max-width:min(32%,126px);background:none;flex:none;padding:0}
+.tdTag .categoryBadge{white-space:nowrap}
+.tdTag .categoryBadge b{font-weight:inherit;overflow:hidden;text-overflow:ellipsis}
+.tdTag:hover .categoryBadge{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--category) 42%,transparent)}
+.tdTag.movingCategory{opacity:.42;cursor:grabbing}
+.categoryTray,.categoryGhost{position:fixed;z-index:2000;color:var(--ink);background:var(--hi);box-shadow:0 14px 48px #152c3329,0 3px 10px #152c3310;border:1px solid var(--line)}
+.categoryTray{padding:14px;width:min(352px,calc(100vw - 16px));border-radius:18px;display:flex;flex-direction:column;gap:10px;max-height:42svh;cursor:grabbing}
+.categoryGhost{pointer-events:none;top:0;left:0;padding:7px 11px;max-width:min(160px,40vw);overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:12px;border-radius:10px}
+.categoryTray strong,.categoryPicker strong{font-size:13px;font-weight:500;color:var(--muted);overflow-wrap:anywhere}
+.categoryPicker{display:grid;gap:14px;min-width:0}
+.categoryTargets{display:flex;gap:6px;flex-wrap:wrap;overflow:auto;overscroll-behavior:contain;max-height:48svh;min-height:0;padding:3px}
+.categoryTargets button{display:flex;flex-direction:column;gap:3px;border:1px solid transparent;border-radius:13px;padding:6px;max-width:100%}
+.categoryTargets button[aria-pressed=true]{border-color:var(--line);background:var(--soft)}
+.categoryTargets button:is(.categoryOver,:hover){border-color:var(--accent);background:var(--soft)}
+.categoryTargets button.categoryOver{box-shadow:0 0 0 2px var(--soft)}
+.categoryTargets small{font-size:10px}
+.categoryTargets .categoryBadge{overflow-wrap:anywhere;text-align:left;font-size:13px}
+.categoryBadge b{font-weight:inherit}
+.dailyCarry{font-size:14px}
+.dailyCarry small{display:block;margin:6px 0 0 23px;line-height:1.6}
+.tdSubmit kbd,.tdAddForm kbd{font:500 11px/1.4 system-ui;opacity:.85}
+.tdAddForm kbd{padding:2px 5px;border:1px solid currentColor;border-radius:5px}
+@media(max-width:640px){
+ #todoDesk .tdRow .tdTag{grid-column:4;grid-row:2;justify-self:end;max-width:54%;min-height:29px}
+ #todoDesk .tdRow [data-todo=due]{max-width:45%;text-align:left}
+ .tdTag .categoryBadge{font-size:11px;padding:4px 7px}
+ .tdSubmit kbd,.tdAddForm kbd{display:none}
+}
+@media(prefers-reduced-motion:no-preference){
+ body:not(.zxStill) .categoryTray,body:not(.zxStill) .categoryPicker{animation:resultArrive .18s ease-out}
+}
+body.evening .categoryBadge,body[data-t="2"]:not(.floatStudy) .categoryBadge{
+ color:color-mix(in srgb,var(--category) 38%,var(--ink));
+ background:color-mix(in srgb,var(--category) 17%,var(--hi))
+}
+body.evening .categoryBadge:before,body[data-t="2"]:not(.floatStudy) .categoryBadge:before{background:color-mix(in srgb,var(--category) 70%,white)}

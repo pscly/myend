@@ -18,7 +18,7 @@
   }
   function listHeader(p,s) {
     return '<div class="tdScope"><label>'+ico('Layers',16)+'<select aria-label="切换分类" id="tdScope">'+
-      [['*','全部分类'],['','收集箱'],...p.lists.map(n=>[n,n])].map(([key,n])=>
+      [['*','全部分类'],['','默认待办'],...p.lists.map(n=>[n,n])].map(([key,n])=>
         '<option value="'+esc(key)+'"'+(s.scope===key?' selected':'')+'>'+esc(n)+'</option>').join('')+'</select></label>'+
       button('newList','新建分类','Plus','分类')+(s.scope && s.scope!=='*'?button('manage','管理分类','Settings2'):'')+'</div>'
   }
@@ -29,7 +29,7 @@
       ($('#study')?'<label class="tdHomeChoice"><input type="checkbox" name="home" '+(!rename||!p.homeHidden?.includes(old)?'checked':'')+'><span>在首页「今日待办」显示<small>仅显示今天到期的任务，子任务跟随所属分类。</small></span></label>':'')+
       (rename?'<button type="button" class="danger" id="tdRemoveList">移除分类，保留任务</button>':''), x=>{
         const name=x.listName.trim()
-        if(!name || ['*','收集箱','全部清单','全部分类'].includes(name) || (name!==old&&p.lists.includes(name)))return toast('请换一个分类名称')
+        if(!name || ['*','收集箱','默认待办','全部清单','全部分类'].includes(name) || (name!==old&&p.lists.includes(name)))return toast('请换一个分类名称')
         closeD()
         commit(p, tasks=>{
           if(rename){
@@ -46,7 +46,7 @@
         })
       })
     if(rename)$('#tdRemoveList').onclick=()=>{
-      show('移除分类','<p>移除「'+esc(old)+'」后，其中的任务及子任务都会回到收集箱。</p>',()=>{
+      show('移除分类','<p>移除「'+esc(old)+'」后，其中的任务及子任务都会回到默认待办。</p>',()=>{
         closeD()
         commit(p,tasks=>{
           for(const t of tasks) if(t.bucket===old)delete t.bucket
@@ -54,7 +54,7 @@
           Todos.setHidden(p,(p.homeHidden||[]).filter(n=>n!==old))
           s.scope=''
         })
-      },'移入收集箱')
+      },'移入默认待办')
     }
   }
   function resetQuery(s){
@@ -180,10 +180,10 @@
   const views = [
     ['all','全部'], ['today','今天'], ['week','近 7 天'], ['important','重要'], ['late','逾期'], ['done','已完成']
   ]
-  function matches(t,filter,day) {
+  function matches(t,filter,day,category=t.bucket) {
     if(filter==='done') return !!t.done
     if(t.done) return false
-    if(filter==='today') return t.due===today()
+    if(filter==='today') return Todos.inDay(t,category,today())
     if(filter==='date') return t.due===day
     if(filter==='week') return t.due>=today() && t.due<=offset(today(),6)
     if(filter==='important') return t.important
@@ -219,7 +219,7 @@
   }
   function taskView(row,flat) {
     const t=row.task, n=row.below.length, done=row.below.filter(k=>k.done).length
-    const path=[(flat||!row.depth)&&ui.scope==='*'?bucketOf(row):'',flat?pathText(row):''].filter(Boolean).join(' › '), depth=flat?0:row.depth
+    const path=flat?pathText(row):'', depth=flat?0:row.depth
     const late=!t.done && t.due && t.due<today()
     const due=t.due?(late?'逾期 · '+short(t.due):pretty(t.due)):''
     return '<div class="tdRow'+(t.done?' finished':'')+'" data-task="'+esc(t.id)+'" style="--depth:'+depth+'">'+
@@ -231,6 +231,7 @@
       '<span>'+esc(t.title)+(n?'<small class="tdRatio">'+done+' / '+n+'</small>':'')+'</span>'+
       (t.note?'<small>'+esc(t.note)+'</small>':'')+
       (t.done?'<small>完成于 '+stamp(t.done)+'</small>':'')+'</button>'+
+      TaskCategory.button(bucketOf(row),t)+
       (t.images?.length?button('photos','查看 '+t.images.length+' 张图片','Image',String(t.images.length)):'')+
       button('due',t.due?'截止 '+t.due:'设置日期',due?'':'CalendarPlus',esc(due),'class="'+(late?'tdLate':t.due===today()?'tdActive':!due?'tdSubtle':'')+'"')+
       button('star',t.important?'取消重要':'标为重要','Star','','aria-pressed="'+t.important+'"')+
@@ -240,9 +241,9 @@
     const s=state(p), term=s.query.trim()
     const rows=tree(p.todos).rows.filter(r=>s.scope==='*'||bucketOf(r)===s.scope)
     const tasks=rows.map(r=>r.task)
-    const count=f=>tasks.filter(t=>matches(t,f,s.day)).length
+    const count=f=>rows.filter(r=>matches(r.task,f,s.day,bucketOf(r))).length
     const done=count('done'), flat=s.filter!=='all'||!!term
-    const visible=rows.filter(r=> term ? [r.task.title,r.task.note,r.task.due,pathText(r),bucketOf(r)||'收集箱'].some(x=>includesText(x,term)) : flat ? matches(r.task,s.filter,s.day) :
+    const visible=rows.filter(r=> term ? [r.task.title,r.task.note,r.task.due,pathText(r),Todos.categoryName(bucketOf(r)),!bucketOf(r)?'收集箱':''].some(x=>includesText(x,term)) : flat ? matches(r.task,s.filter,s.day,bucketOf(r)) :
       (!r.task.done || s.completed) && !r.path.some(t=>t.folded))
     if (flat) visible.sort((a,b)=>s.filter==='done' ? b.task.done-a.task.done :
       (a.task.due||'~').localeCompare(b.task.due||'~') || +b.task.important - +a.task.important)
@@ -260,7 +261,7 @@
       '<form class="tdQuick">'+ico('Plus',18)+'<input name="title" maxlength="180" autocomplete="off" aria-label="快速添加待办" placeholder="试试「明天 买花」" title="例如：明天 买花、下周一 交报告、2027-01-08 出行" value="'+esc(s.text)+'">'+
       button('quickDue','选择截止日','CalendarDays',draftDue?esc(pretty(draftDue)):'')+
       button('quickStar','标为重要','Star','','aria-pressed="'+!!s.important+'"')+
-      '<button class="tdSubmit" aria-label="添加待办" title="添加待办">'+ico('CornerDownLeft',17)+'</button></form>'+
+      '<button class="tdSubmit" aria-label="添加待办" aria-keyshortcuts="Control+Enter" title="添加待办 (Ctrl + Enter)"><kbd>Ctrl</kbd>'+ico('CornerDownLeft',17)+'</button></form>'+
       '<div class="tdList">'+(visible.map(r=>taskView(r,flat)).join('')||
         '<div class="tdEmpty">'+ico('CircleCheck',23)+'<span>'+
         (term?'没有找到相关任务':!tasks.length?'从一件小事开始':s.filter==='all'?'所有待办都完成了':s.filter==='done'?'还没有已完成的任务':'这里没有待办')+'</span></div>')+'</div>'+
@@ -301,7 +302,7 @@
       if(s.scope!=='*')s.scope=t.bucket||''
     }
     resetQuery(s)
-    if (!matches(t,s.filter,s.day)) choose(s,'all')
+    if (!matches(t,s.filter,s.day,parent?bucketOf(parent):t.bucket)) choose(s,'all')
     commit(p, list=>{
       if(parent) reveal([...parent.path,parent.task],true)
       list.push(t)
@@ -332,7 +333,7 @@
     show(t?'编辑待办':note?'从笔记创建待办':parent?'添加子任务':'新建待办',
       (note?'<small>保留原笔记，新的待办可以独立修改。</small>':'' )+
       field('title','任务名称',t?.title||note?.title||'','required maxlength="180" autofocus')+
-      '<div class="tdParentFields">'+options('bucket','所属分类',[['','收集箱'],...p.lists.map(n=>[n,n])],listName)+
+      '<div class="tdParentFields">'+options('bucket','所属分类',[['','默认待办'],...p.lists.map(n=>[n,n])],listName)+
       options('parent','上级任务',choices,root)+'</div>'+
       field('due','截止日期 · 北京时间',t?.due??(s.day||(['week','today'].includes(s.filter)?today():'')),'type="date" min="1900-01-01" max="9999-12-31"')+
       '<label class="field">备注<textarea name="note" rows="3" maxlength="5000" placeholder="写下细节或下一步…">'+esc(t?.note??note?.note)+'</textarea></label>'+
@@ -340,7 +341,7 @@
       '<label><input name="important" type="checkbox" '+((t?.important??(s.filter==='important'))?'checked':'')+'>标为重要</label>'+tools, async x=>{
         const fields={title:x.title.trim(),note:x.note.trim(),due:x.due,important:!!x.important,parent:x.parent}
         if(!fields.title) return toast('请填写任务名称')
-        if(!fields.parent && x.bucket)fields.bucket=x.bucket
+        if(!fields.parent)fields.bucket=x.bucket||''
         if(!t && p.todos.length>=20000)return toast('清单已满，请先整理任务')
         const images=await photos.upload()
         if(!images || !mod.open || !form.isConnected)return
@@ -362,6 +363,7 @@
         })
       }, t?'保存':'添加')
     const form=mod.querySelector('form')
+    if(!t)TaskCategory.addShortcut(form)
     const photos=TaskPhotos.editor(form,t?.images,initial)
     const parentInput=form.elements.parent, listInput=form.elements.bucket
     const inherit=()=>{
@@ -562,5 +564,7 @@
     choose(s,s.filter,s.day)
     refresh(db.todo)
   },30000)
-  Object.assign(Todos,{invalidateUndo(){ui.undo=null},studyToggle(id){const row=tree(db.todo.todos).index.get(id);if(row)toggle(db.todo,row)},screen,open,start,create,busy,fromNote})
+  Object.assign(Todos,{changeCategory(task,name,message){
+    commit(db.todo,()=>setList(task,name),message)
+  },invalidateUndo(){ui.undo=null},studyToggle(id){const row=tree(db.todo.todos).index.get(id);if(row)toggle(db.todo,row)},screen,open,start,create,busy,fromNote})
 })()

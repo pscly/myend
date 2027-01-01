@@ -20,8 +20,8 @@ const blank=read('design/blank.html')
 const crypto=require('node:crypto')
 const digest=data=>crypto.createHash('sha256').update(data).digest('hex').slice(0,16)
 const image=path=>('/_zx/'+path.replace('.webp','-'+digest(fs.readFileSync(path))+'.webp'))
-// Keep lazy resources used by open v1.0.5 and v1.3.1 tabs.
-const generated=new Set(['tasks-5074a6761ea035d0.js','tasks-1ac29566237f1c30.js','desk-e4954c0daac472af.html','book-2d800220b16ad34a.js'])
+// Keep lazy resources used by open v1.0.5, v1.3.1 and v1.4.0 tabs.
+const generated=new Set(['tasks-199e0559d448581c.js','tasks-5074a6761ea035d0.js','tasks-1ac29566237f1c30.js','desk-e4954c0daac472af.html','book-2d800220b16ad34a.js'])
 fs.mkdirSync('bundles',{recursive:true})
 function bundle(name,ext,content){
  const file=name+'-'+digest(content)+'.'+ext
@@ -33,7 +33,7 @@ const study=require('./study-build.cjs')
 const app=require('./search-build.cjs')(read)+'\n;'+[
  'solar.js','main.js','office.js','location.js','phenology.js','seasons.js','v4.js',
  'board.js','move.js','grid.js','spaces.js','icons.js','journal.js','preferences.js',
- 'canvas.js','task-core.js','desk/account.js','desk/bridge.js','sync.js','modules.js','note-entry.js'
+ 'canvas.js','task-core.js','task-category.js','desk/account.js','desk/bridge.js','sync.js','modules.js','note-entry.js'
 ].map(name=>read(name).replace('/*DIRECT*/',()=>read('desk/cover.js'))).join('\n;\n')
  .replace('/*IMAGES*/',()=>inject(images.map(image)))
  .replace('/*HOUART*/',()=>inject(houArt.map(image)))

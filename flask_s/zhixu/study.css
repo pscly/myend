@@ -249,3 +249,15 @@
 }
 #modal form:has(select[name=bucket]){grid-template-columns:minmax(0,1fr)}
 #modal select[name=bucket]{min-width:0;max-width:100%}
+#study .checkRow{gap:8px;padding-inline:12px 5px}
+#study .checkRow .tdTag{min-height:30px}
+#study .gripTask{flex:none;width:22px}
+#study .doTitle{gap:5px}
+#study .doTitle i{flex:none}
+.focusChoices .categoryBadge{min-width:0;overflow-wrap:anywhere}
+@container(max-width:310px){
+ #study .checkRow{gap:5px;padding-left:9px}
+ #study .tdTag{max-width:35%}
+}
+/* The legacy night landscape also uses theme 2. Keep its shadow off the light list. */
+body.floatStudy[data-t="2"] #work:has(#content.isTasks:not([hidden])){background:var(--paper)}

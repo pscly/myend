@@ -148,7 +148,8 @@ const Study=(()=>{
    animate(find('.currentSeason'),[{opacity:0,transform:'translateY(12px)'},{opacity:1,transform:'none'}])
   }
   lens.paintLand(s)
-  if(lastDay!==x.civilDay){lastDay=x.civilDay;tasks()}
+  const day=Todos.today()
+  if(lastDay!==day&&!dragging&&!TaskCategory.busy()){lastDay=day;tasks()}
  }
  function ring(n){
   const arc=find('.sweep'),pin=find('.pinDot'),num=find('#pct')
@@ -168,15 +169,15 @@ const Study=(()=>{
  function pickCategories(){
   const board=db.todo,day=Todos.today(),category=Todos.categories(board)
   const names=['',...board.lists],hidden=new Set(board.homeHidden),counts=new Map()
-  for(const t of board.todos)if(t.due===day){
+  for(const t of board.todos)if(Todos.inDay(t,category(t),day)){
    const name=category(t)
    counts.set(name,(counts.get(name)||0)+1)
   }
-  show('首页显示分类','<div class="focusPicker"><p>勾选要在「今日待办」显示的分类。其余任务仍保留在待办页。</p>'+
-   '<div class="focusChoices">'+names.map((name,i)=>'<label><input type="checkbox" name="pick'+i+'" '+(hidden.has(name)?'':'checked')+'><span>'+esc(name||'收集箱')+'</span><small>今天 '+(counts.get(name)||0)+' 项</small></label>').join('')+'</div>'+
+  show('首页显示分类','<div class="focusPicker"><p>默认待办始终显示。没设日期的默认任务会保留到完成当天结束。</p>'+
+   '<div class="focusChoices">'+names.map((name,i)=>'<label><input type="checkbox" name="pick'+i+'" '+(!name?'checked disabled':hidden.has(name)?'':'checked')+'>'+TaskCategory.badge(name)+'<small>今天 '+(counts.get(name)||0)+' 项</small></label>').join('')+'</div>'+
    '<button type="button" id="editCategories">'+ico('Layers',15)+'前往待办管理分类</button></div>',x=>{
     if(board!==db.todo)return toast('待办已同步，请重新选择')
-    Todos.setHidden(board,names.filter((_,i)=>!x['pick'+i]))
+    Todos.setHidden(board,names.filter((name,i)=>name&&!x['pick'+i]))
     Todos.invalidateUndo?.()
     if(!save())return toast('保存失败，请稍后重试')
     closeD();tasks()
@@ -189,10 +190,13 @@ const Study=(()=>{
  function tasks(){
   if(dragging)return
   const hidden=new Set(db.todo.homeHidden)
+  hidden.delete('')
   const filter=find('.focusFilter')
   filter.classList.toggle('filtered',hidden.size>0)
   filter.title=hidden.size?'首页已隐藏 '+hidden.size+' 个分类':'首页显示分类'
-  const list=focus(),done=list.filter(t=>t.done).length,sig=JSON.stringify([hidden.size,db.todo.lists.length,list.map(t=>[t.id,t.title,t.important,t.done])])
+  const category=Todos.categories(db.todo),list=Todos.onHome(db.todo,Todos.today(),category)
+  const done=list.filter(t=>t.done).length
+  const sig=JSON.stringify([db.todo.lists,list.map(t=>[t.id,t.title,t.important,t.done,category(t)])])
   if(taskKey===sig)return
   taskKey=sig
   find('#numDone').textContent=done;find('#numAll').textContent=list.length
@@ -202,20 +206,20 @@ const Study=(()=>{
    let row=old.get(t.id)
    if(!row){
     row=document.createElement('div');row.className='checkRow';row.dataset.id=t.id
-    row.innerHTML='<button data-do="check" class="doCheck">'+ico('Check',15)+'</button><button class="doTitle" data-do="edit"></button><button class="gripTask" title="拖动排序" aria-label="拖动排序或按上下键">'+ico('GripVertical',16)+'</button>'
+    row.innerHTML='<button data-do="check" class="doCheck">'+ico('Check',15)+'</button><button class="doTitle" data-do="edit"></button><button type="button" class="tdTag"></button><button class="gripTask" title="拖动排序" aria-label="拖动排序或按上下键">'+ico('GripVertical',16)+'</button>'
    }
    row.classList.toggle('finished',!!t.done)
    row.firstChild.setAttribute('aria-pressed',!!t.done);row.firstChild.setAttribute('aria-label',(t.done?'重新打开':'完成')+t.title)
    const label=row.children[1]
    label.title=t.title
    label.innerHTML='<span>'+esc(t.title)+'</span>'+(t.important?'<i></i>':'')
+   TaskCategory.paint(row.querySelector('.tdTag'),category(t),t)
    box.append(row)
    if(!old.has(t.id)&&box.childElementCount<=6)animate(row,[{opacity:.3,transform:'translateY(8px)'},{opacity:1,transform:'none'}],300)
    old.delete(t.id)
   }
   for(const n of old.values())n.remove()
-  if(!list.length&&hidden.size===db.todo.lists.length+1)box.innerHTML='<button data-do="categories" class="emptyDay">'+ico('Layers')+'选择首页显示的分类</button>'
-  else if(!list.length)box.innerHTML='<button data-do="add" class="emptyDay">'+ico('Plus')+'添加今天的第一件事</button>'
+  if(!list.length)box.innerHTML='<button data-do="add" class="emptyDay">'+ico('Plus')+'添加今天的第一件事</button>'
  }
  function reorder(){
   const box=find('#focusRows')
@@ -304,16 +308,21 @@ const Study=(()=>{
  }
  function quickAdd(){
   const names=['',...db.todo.lists],hidden=new Set(db.todo.homeHidden)
-  const choices=names.map(n=>[n,(n||'收集箱')+(hidden.has(n)?' · 首页隐藏':'')])
+  hidden.delete('')
+  const choices=names.map(n=>[n,Todos.categoryName(n)+(hidden.has(n)?' · 首页隐藏':'')])
   show('新增今日待办',field('title','任务名称','','required maxlength="150" autofocus placeholder="今天想做什么？"')+
-   options('bucket','所属分类',choices,names.find(n=>!hidden.has(n))||''),x=>{
+   options('bucket','所属分类',choices,'')+
+   '<label class="dailyCarry"><input type="checkbox" name="carry" checked>未完成时每天显示<small>默认待办不设截止日期，完成后次日移出首页。</small></label>',x=>{
    if(!x.title.trim())return toast('请填写任务名称')
    if(db.todo.todos.length>=20000)return toast('清单已满，请先整理任务')
    Todos.invalidateUndo?.()
-   db.todo.todos.unshift({...(x.bucket?{bucket:x.bucket}:{}),id:uid(),title:x.title.trim(),note:'',parent:'',folded:false,important:false,due:dayKey(Date.now()),done:0})
+   db.todo.todos.unshift({...(x.bucket?{bucket:x.bucket}:{}),id:uid(),title:x.title.trim(),note:'',parent:'',folded:false,important:false,due:!x.bucket&&x.carry?'':Todos.today(),done:0})
    const saved=save();panel();closeD();find('#focusRows').scrollTop=0
-   if(saved&&hidden.has(x.bucket))toast('已添加至「'+(x.bucket||'收集箱')+'」，该分类在首页隐藏')
+   if(saved&&hidden.has(x.bucket))toast('已添加至「'+Todos.categoryName(x.bucket)+'」，该分类在首页隐藏')
   },'添加')
+  const form=mod.querySelector('form')
+  form.elements.bucket.onchange=()=>{form.querySelector('.dailyCarry').hidden=!!form.elements.bucket.value}
+  TaskCategory.addShortcut(form)
  }
  function pick(){
   const current=favs().map(n=>n.id)
@@ -407,5 +416,5 @@ const Study=(()=>{
   reorder();lens.make();draw();reset()
   setInterval(time,1000)
  }
- return {mount,draw,longCover,busy:()=>!!dragging}
+ return {mount,draw,longCover,quickAdd,busy:()=>!!dragging}
 })()

@@ -16,7 +16,7 @@ test('initials and literal text can be used in parallel',()=>{
  assert.ok(rank('SSJ','ssj')<rank('随手记','ssj'))
  assert.ok(rank('随手记','ssj')<rank('我的随手记','ssj'))
 })
-const Todos=new Function('setInterval','dayKey',source+';'+read('task-core.js')+';return Todos')(()=>{},()=>'today')
+const Todos=new Function('setInterval','dayKey',source+';'+read('task-core.js')+';return Todos')(()=>{},ms=>new Date(ms+8*3600000).toISOString().slice(0,10))
 function fixture(){
  return {lists:['工作','生活'],todos:[
   {id:'c',parent:'p',due:'today'},
@@ -30,9 +30,28 @@ test('home filters by root category only, independent of task order, due dates a
  const ids=()=>Todos.onHome(b,'today').map(t=>t.id)
  assert.deepEqual(ids(),['c','s','i'])
  Todos.setHidden(b,['工作',''])
- assert.deepEqual(ids(),['s'])
+ assert.deepEqual(ids(),['s','i'])
  Todos.setHidden(b,['工作','生活',''])
- assert.deepEqual(ids(),[])
+ assert.deepEqual(ids(),['i'])
  Todos.setHidden(b,[])
  assert.deepEqual(b,before)
+})
+
+test('undated default items roll over until midnight after completion in Beijing',()=>{
+ const done=Date.parse('2027-01-01T15:59:59Z')
+ const board={lists:['工作'],homeHidden:[''],todos:[
+  {id:'carry',due:'',done:0},{id:'finished',due:'',done},
+  {id:'child',due:'',parent:'finished',done},
+  {id:'tomorrow',due:'2027-01-02',done:0},
+  {id:'other',bucket:'工作',due:'',done:0},
+  {id:'nested',parent:'other',due:'',done:0}
+ ]}
+ const before=structuredClone(board)
+ const ids=day=>Todos.onHome(board,day).map(t=>t.id)
+ assert.deepEqual(ids('2027-01-01'),['carry','finished','child'])
+ assert.deepEqual(ids('2027-01-02'),['carry','tomorrow'])
+ assert.deepEqual(ids('2027-01-03'),['carry'])
+ assert.deepEqual(board,before)
+ board.todos[1].done=0
+ assert.deepEqual(ids('2027-01-03'),['carry','finished'])
 })

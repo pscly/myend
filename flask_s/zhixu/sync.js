@@ -191,7 +191,7 @@ const syncHome = !account ? null : (() => {
   function idle() {
     return (
       !HomeCanvas.editing && !HomeCanvas.interacting && !frameApi()?.busy() && !document.querySelector('.phoneCanvas[open]') &&
-      !gesture && !Study.busy() && !Todos.busy() &&
+      !gesture && !Study.busy() && !Todos.busy() && !TaskCategory.busy() &&
       !organizing &&
       !office.open &&
       (!mod.open || panelOpen()) &&
