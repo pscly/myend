@@ -21,7 +21,7 @@ const crypto=require('node:crypto')
 const digest=data=>crypto.createHash('sha256').update(data).digest('hex').slice(0,16)
 const image=path=>('/_zx/'+path.replace('.webp','-'+digest(fs.readFileSync(path))+'.webp'))
 // Keep lazy resources used by open v1.0.5, v1.3.1 and v1.4.0 tabs.
-const generated=new Set(['tasks-199e0559d448581c.js','tasks-5074a6761ea035d0.js','tasks-1ac29566237f1c30.js','desk-e4954c0daac472af.html','book-2d800220b16ad34a.js'])
+const generated=new Set(['tasks-8652eec89950040d.js','tasks-199e0559d448581c.js','tasks-5074a6761ea035d0.js','tasks-1ac29566237f1c30.js','desk-e4954c0daac472af.html','book-2d800220b16ad34a.js'])
 fs.mkdirSync('bundles',{recursive:true})
 function bundle(name,ext,content){
  const file=name+'-'+digest(content)+'.'+ext

@@ -149,12 +149,12 @@ const TaskCategory=(()=>{
  document.addEventListener('keydown',e=>{
   if(drag&&e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();finish(e);return}
   if(e.isComposing||e.keyCode===229||e.key!=='Enter'||e.altKey||e.shiftKey||e.metaKey||e.defaultPrevented)return
-  const form=e.target.closest('form.tdAddForm,form.tdQuick')
+  const form=e.target.closest('form.tdAddForm,form.tdQuick,form.tdEditor')
   if(form){
    if(e.ctrlKey){
     e.preventDefault()
     if(!e.repeat&&!mod.dataset.uploading)form.requestSubmit()
-   }else if(e.target.matches('input[name=title]'))e.preventDefault()
+   }else if(e.target.matches('[name=title]'))e.preventDefault()
    return
   }
   if(!e.ctrlKey||e.repeat||drag||document.querySelector('dialog[open]')||HomeCanvas.editing||

@@ -310,17 +310,20 @@ const Study=(()=>{
   const names=['',...db.todo.lists],hidden=new Set(db.todo.homeHidden)
   hidden.delete('')
   const choices=names.map(n=>[n,Todos.categoryName(n)+(hidden.has(n)?' · 首页隐藏':'')])
-  show('新增今日待办',field('title','任务名称','','required maxlength="150" autofocus placeholder="今天想做什么？"')+
+  show('新增今日待办',Todos.titleField('','今天想做什么？')+
    options('bucket','所属分类',choices,'')+
    '<label class="dailyCarry"><input type="checkbox" name="carry" checked>未完成时每天显示<small>默认待办不设截止日期，完成后次日移出首页。</small></label>',x=>{
-   if(!x.title.trim())return toast('请填写任务名称')
+   const text=Todos.taskText(x.title)
+   if(!text)return toast(Todos.tooLong)
+   if(!text.title)return toast('请填写任务名称')
    if(db.todo.todos.length>=20000)return toast('清单已满，请先整理任务')
    Todos.invalidateUndo?.()
-   db.todo.todos.unshift({...(x.bucket?{bucket:x.bucket}:{}),id:uid(),title:x.title.trim(),note:'',parent:'',folded:false,important:false,due:!x.bucket&&x.carry?'':Todos.today(),done:0})
+   db.todo.todos.unshift({...(x.bucket?{bucket:x.bucket}:{}),id:uid(),...text,parent:'',folded:false,important:false,due:!x.bucket&&x.carry?'':Todos.today(),done:0})
    const saved=save();panel();closeD();find('#focusRows').scrollTop=0
    if(saved&&hidden.has(x.bucket))toast('已添加至「'+Todos.categoryName(x.bucket)+'」，该分类在首页隐藏')
   },'添加')
   const form=mod.querySelector('form')
+  form.elements.title.oninput=()=>Todos.textHint(form)
   form.elements.bucket.onchange=()=>{form.querySelector('.dailyCarry').hidden=!!form.elements.bucket.value}
   TaskCategory.addShortcut(form)
  }

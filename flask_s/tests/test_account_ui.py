@@ -210,7 +210,7 @@ class AccountUITest(unittest.TestCase):
         self.assert_signed_in(self.submit("/reg?next=/home"), "/home")
         page = self.client.get("/home")
         self.assertIn(b'"presets": false', page.data)
-        self.assertEqual(page.headers["X-Zhixu-Version"], "1.4.1")
+        self.assertEqual(page.headers["X-Zhixu-Version"], "1.4.2")
         self.assertEqual(self.client.get("/files2/").status_code, 302)
         self.assertEqual(self.client.get("/api/home").status_code, 401)
         with self.client.session_transaction() as session:

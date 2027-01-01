@@ -28,7 +28,7 @@ body[data-t="2"] #todoDesk{--late:#f39c82}
 .tdQuick{gap:6px;min-width:0;margin-bottom:10px;padding:4px 7px 4px 14px;border-radius:10px;background:var(--hi);border:1px solid var(--line)}
 .tdQuick:focus-within{border-color:var(--accent)}
 .tdQuick>svg{color:var(--accent)}
-#todoDesk .tdQuick input{flex:1 1 0;min-width:0;padding:8px 4px;border:0;background:none;outline:none;font-size:14px}
+#todoDesk .tdQuick textarea{flex:1 1 0;min-width:0;padding:8px 4px;border:0;background:none;outline:none;font-size:14px}
 .tdQuick button{padding:0 7px;font-size:12px;white-space:nowrap}
 #todoDesk .tdSubmit{background:var(--accent);color:var(--hi);min-width:34px}
 #todoDesk :is([data-todo=star],[data-todo=quickStar])[aria-pressed=true]{color:var(--accent)}
@@ -41,7 +41,7 @@ body[data-t="2"] #todoDesk{--late:#f39c82}
 .tdRow:not([style="--depth:0"])::before{content:'';position:absolute;background:var(--line);width:1px;inset-block:0;left:-12px}
 .tdRatio{margin-left:12px;white-space:nowrap}
 #todoDesk .tdRow .tdName{min-width:0;flex:1;display:flex;flex-direction:column;align-items:stretch;gap:2px;text-align:left;padding:4px 10px;color:inherit;background:none}
-.tdName span{overflow-wrap:anywhere;line-height:1.5;font-size:15px}
+.tdName>span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere;line-height:1.5;font-size:15px}
 .tdName>small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.5}
 .tdRow.finished .tdName span{text-decoration:line-through;opacity:.58}
 #todoDesk [data-todo=toggle]{position:relative;flex:none;color:var(--hi);width:25px;height:36px}
@@ -106,7 +106,7 @@ body[data-t="2"] #todoDesk{--late:#f39c82}
   .tdHead{gap:7px}
   .tdHead h2{font-size:16px;gap:6px}
   .tdQuick{gap:1px;padding-left:7px}
-  #todoDesk .tdQuick input{font-size:16px}
+  #todoDesk .tdQuick textarea{font-size:16px}
   .tdQuick button{padding:0 5px}
   .tdViews{gap:17px}
 }
@@ -124,7 +124,7 @@ body[data-t="2"] #todoDesk{--late:#f39c82}
   #todoDesk .tdViews{gap:3px;justify-content:space-between}
   #todoDesk .tdViews button{font-size:12px;gap:2px}
   #todoDesk .tdViews span{font-size:10px}
-  #todoDesk .tdQuick input::placeholder{font-size:13px}
+  #todoDesk .tdQuick textarea::placeholder{font-size:13px}
 }
 
 /* Independent task tab. Keep the ordinary navigation and widget controls intact. */
@@ -207,7 +207,25 @@ body[data-t="2"] #todoDesk{--late:#f39c82}
 /* Keep the save action visible even with a full set of attachments. */
 #modal:has([name=parent]){width:min(530px,94vw);padding-bottom:0}
 #modal form:has([name=parent]) footer{position:sticky;bottom:0;background:var(--paper);padding:12px 0 max(14px,env(safe-area-inset-bottom));z-index:1}
-#modal form:has([name=parent]) textarea{min-height:60px;height:74px}
+#modal .tdNote textarea{line-height:1.7;min-height:80px;max-height:32svh;field-sizing:content}
+#modal .tdNote>div{display:flex;align-items:center;gap:10px}
+.tdCount{margin-right:auto;font-variant-numeric:tabular-nums}
+.tdExpand{color:var(--accent);padding:5px 9px;border-radius:7px;background:var(--soft);font-size:12px}
+#modal:has(.tdReading){width:min(760px,94vw)}
+#modal .tdReading>:not(.tdNote,footer){display:none}
+#modal .tdReading .tdNote textarea{height:56svh;max-height:none;line-height:1.85;padding:16px}
+#modal .tdEditor,.tdQuick{min-width:0}
+#modal .tdEditor{grid-template-columns:minmax(0,1fr)}
+.tdText{resize:none;field-sizing:content;line-height:1.5;max-height:8em}
+.tdQuick{flex-wrap:wrap}
+.tdQuick .tdHint{flex-basis:100%;padding:0 4px 6px}
+.tdHint{color:var(--accent);font-size:12px}
+.tdHint.tdError{color:var(--late,#b45335)}
+.tdHint:empty{display:none}
+@media(prefers-reduced-motion:no-preference){
+ body:not(.zxStill) #modal:has(.tdEditor){transition:width .2s ease}
+ body:not(.zxStill) .tdReading .tdNote{animation:resultArrive .18s ease-out}
+}
 #modal form:has([name=parent]) .field{gap:4px}
 #modal form:has([name=parent]) .field:has(select){flex:1;min-width:0}
 #modal .tdParentFields{display:flex;gap:12px;min-width:0}

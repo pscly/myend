@@ -55,3 +55,24 @@ test('undated default items roll over until midnight after completion in Beijing
  board.todos[1].done=0
  assert.deepEqual(ids('2027-01-03'),['carry','finished'])
 })
+
+test('task text keeps paragraphs, existing notes and Unicode at the API limits',()=>{
+ const raw='整理计划\n\n'+ '读书📖'.repeat(100)
+ assert.deepEqual(Todos.taskText(raw),{title:'整理计划',note:raw})
+ assert.deepEqual(Todos.taskText('读书','旧备注'),{title:'读书',note:'旧备注'})
+ const short='🌱'.repeat(180)
+ assert.deepEqual(Todos.taskText(short),{title:short,note:''})
+ const long='🌱'.repeat(181)
+ assert.deepEqual(Todos.taskText(long,'旧备注'),{title:'🌱'.repeat(36)+'…',note:long+'\n\n旧备注'})
+ assert.equal(Todos.taskText('🌱'.repeat(5000)).note.length,10000)
+ assert.equal(Todos.taskText('🌱'.repeat(5001)),null)
+ assert.equal(Todos.taskText('标题','字'.repeat(5001)),null)
+ assert.equal(Todos.taskText(raw,raw).note,raw)
+})
+test('a pasted title repeated in a note is previewed only once',()=>{
+ const title='一段很长的待办内容'.repeat(20)
+ const note=title.slice(0,20)+'\n'+title.slice(20)+'\n第二段'
+ assert.ok(!Todos.notePreview({title,note}).includes('一段很长'))
+ assert.equal(Todos.notePreview({title,note:'新的一段'}),'新的一段')
+ assert.equal(Todos.notePreview({title,note:''}),'')
+})

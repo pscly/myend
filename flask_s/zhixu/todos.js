@@ -116,6 +116,8 @@
     const el = $('#todoDesk')
     if (el) {
       el.outerHTML=view(p)
+      const s=state(p)
+      if(s.text)Todos.textHint($('.tdQuick'),(!s.explicit&&parsePrefix(s.text)?.title)||s.text)
       if(animate)$('#todoDesk .tdList')?.classList.add('changing')
     }
     else panel()
@@ -229,7 +231,7 @@
       button('toggle',(t.done?'重新打开':'完成')+' · '+t.title,t.done?'Check':'','','role="checkbox" aria-checked="'+!!t.done+'"')+
       '<button type="button" class="tdName" data-todo="edit">'+(path?'<small>'+esc(path)+'</small>':'')+
       '<span>'+esc(t.title)+(n?'<small class="tdRatio">'+done+' / '+n+'</small>':'')+'</span>'+
-      (t.note?'<small>'+esc(t.note)+'</small>':'')+
+      (t.note?'<small class="tdExcerpt">'+esc(Todos.notePreview(t))+'</small>':'')+
       (t.done?'<small>完成于 '+stamp(t.done)+'</small>':'')+'</button>'+
       TaskCategory.button(bucketOf(row),t)+
       (t.images?.length?button('photos','查看 '+t.images.length+' 张图片','Image',String(t.images.length)):'')+
@@ -258,10 +260,10 @@
       button('month','查看日历','CalendarDays','','aria-expanded="'+!!s.calendar+'"')+'</div>'+
       (term?'<div class="tdMatches">找到 '+visible.length+' 条相关任务'+button('clearQuery','退出搜索','X','退出搜索')+'</div>':'<nav class="tdViews" aria-label="待办筛选">'+tabs+'</nav>')+
       (s.day&&!term?button('clear','清除日期筛选','X',short(s.day)+' · '+visible.length+' 项','class="tdSelected"'):'')+
-      '<form class="tdQuick">'+ico('Plus',18)+'<input name="title" maxlength="180" autocomplete="off" aria-label="快速添加待办" placeholder="试试「明天 买花」" title="例如：明天 买花、下周一 交报告、2027-01-08 出行" value="'+esc(s.text)+'">'+
+      '<form class="tdQuick">'+ico('Plus',18)+'<textarea name="title" rows="1" class="tdText" autocomplete="off" aria-label="快速添加待办" placeholder="试试「明天 买花」" title="例如：明天 买花、下周一 交报告、2027-01-08 出行">'+esc(s.text)+'</textarea>'+
       button('quickDue','选择截止日','CalendarDays',draftDue?esc(pretty(draftDue)):'')+
       button('quickStar','标为重要','Star','','aria-pressed="'+!!s.important+'"')+
-      '<button class="tdSubmit" aria-label="添加待办" aria-keyshortcuts="Control+Enter" title="添加待办 (Ctrl + Enter)"><kbd>Ctrl</kbd>'+ico('CornerDownLeft',17)+'</button></form>'+
+      '<button class="tdSubmit" aria-label="添加待办" aria-keyshortcuts="Control+Enter" title="添加待办 (Ctrl + Enter)"><kbd>Ctrl</kbd>'+ico('CornerDownLeft',17)+'</button><small class="tdHint" role="status"></small></form>'+
       '<div class="tdList">'+(visible.map(r=>taskView(r,flat)).join('')||
         '<div class="tdEmpty">'+ico('CircleCheck',23)+'<span>'+
         (term?'没有找到相关任务':!tasks.length?'从一件小事开始':s.filter==='all'?'所有待办都完成了':s.filter==='done'?'还没有已完成的任务':'这里没有待办')+'</span></div>')+'</div>'+
@@ -271,7 +273,7 @@
   function start(){
     closeD()
     goPage('@todo')
-    $('.tdQuick input').focus({preventScroll:true})
+    $('.tdQuick textarea').focus({preventScroll:true})
   }
   function create(){edit(db.todo)}
   function open(key){
@@ -284,7 +286,7 @@
     function apply(due) {
       closeD()
       if(t) commit(p,()=>{t.due=due})
-      else {s.due=due; s.explicit=true; refresh(p); $('.tdQuick input').focus({preventScroll:true})}
+      else {s.due=due; s.explicit=true; refresh(p); $('.tdQuick textarea').focus({preventScroll:true})}
     }
     show('截止日期', (t?'<strong class="tdSubject">'+esc(t.title)+'</strong>':'')+
       field('due','日期 · 北京时间',key,'type="date" min="1900-01-01" max="9999-12-31"')+
@@ -332,14 +334,18 @@
       button('remove','删除任务','Trash2','删除')+'</div>':''
     show(t?'编辑待办':note?'从笔记创建待办':parent?'添加子任务':'新建待办',
       (note?'<small>保留原笔记，新的待办可以独立修改。</small>':'' )+
-      field('title','任务名称',t?.title||note?.title||'','required maxlength="180" autofocus')+
+      Todos.titleField(t?.title||note?.title)+
       '<div class="tdParentFields">'+options('bucket','所属分类',[['','默认待办'],...p.lists.map(n=>[n,n])],listName)+
       options('parent','上级任务',choices,root)+'</div>'+
       field('due','截止日期 · 北京时间',t?.due??(s.day||(['week','today'].includes(s.filter)?today():'')),'type="date" min="1900-01-01" max="9999-12-31"')+
-      '<label class="field">备注<textarea name="note" rows="3" maxlength="5000" placeholder="写下细节或下一步…">'+esc(t?.note??note?.note)+'</textarea></label>'+
+      '<div class="field tdNote"><div><label for="tdBody">备注</label><small class="tdCount"></small>'+
+      '<button type="button" class="tdExpand" aria-expanded="false" aria-controls="tdBody">展开备注</button></div>'+
+      '<textarea id="tdBody" name="note" rows="3" placeholder="写下细节或下一步…">'+esc(t?.note??note?.note)+'</textarea></div>'+
       TaskPhotos.field()+
       '<label><input name="important" type="checkbox" '+((t?.important??(s.filter==='important'))?'checked':'')+'>标为重要</label>'+tools, async x=>{
-        const fields={title:x.title.trim(),note:x.note.trim(),due:x.due,important:!!x.important,parent:x.parent}
+        const text=Todos.taskText(x.title,x.note)
+        if(!text)return toast(Todos.tooLong)
+        const fields={...text,due:x.due,important:!!x.important,parent:x.parent}
         if(!fields.title) return toast('请填写任务名称')
         if(!fields.parent)fields.bucket=x.bucket||''
         if(!t && p.todos.length>=20000)return toast('清单已满，请先整理任务')
@@ -363,6 +369,19 @@
         })
       }, t?'保存':'添加')
     const form=mod.querySelector('form')
+    form.classList.add('tdEditor')
+    const expand=form.querySelector('.tdExpand')
+    expand.onclick=()=>{
+      const full=form.classList.toggle('tdReading')
+      expand.textContent=full?'收起备注':'展开备注'
+      expand.setAttribute('aria-expanded',String(full))
+      mod.scrollTop=0
+    }
+    form.elements.title.oninvalid=()=>{
+      if(form.classList.contains('tdReading'))expand.click()
+    }
+    form.elements.title.oninput=form.elements.note.oninput=()=>Todos.textHint(form)
+    Todos.textHint(form)
     if(!t)TaskCategory.addShortcut(form)
     const photos=TaskPhotos.editor(form,t?.images,initial)
     const parentInput=form.elements.parent, listInput=form.elements.bucket
@@ -390,7 +409,7 @@
   }
   // Require a space after the date so titles like “明天的天气” stay literal.
   function parsePrefix(text) {
-    const parts=/^(今天|明天|后天|下周[一二三四五六日]|[0-9]{4}-[0-9]{2}-[0-9]{2})\s+(.+)$/u.exec(text.trim())
+    const parts=/^(今天|明天|后天|下周[一二三四五六日]|[0-9]{4}-[0-9]{2}-[0-9]{2})[ \t　]+(.+)$/su.exec(text.trim())
     if(!parts) return null
     const [,prefix,title]=parts
     let due=prefix
@@ -409,11 +428,13 @@
     if(!title) return toast('请先填写待办内容')
     if(p.todos?.length>=20000) return toast('本页已满，请新建页面')
     const parsed=s.explicit?null:parsePrefix(title)
-    const data={title:parsed?.title||title,note:'',due:parsed?.due||s.due,important:!!s.important,parent:''}
+    const text=Todos.taskText(parsed?.title||title)
+    if(!text)return toast(Todos.tooLong)
+    const data={...text,due:parsed?.due||s.due,important:!!s.important,parent:''}
     s.text=''
     choose(s,s.filter,s.day)
     add(p,data)
-    $('.tdQuick input').focus({preventScroll:true})
+    $('.tdQuick textarea').focus({preventScroll:true})
   }
   document.addEventListener('submit',submit)
   function withPhotos(files){
@@ -423,11 +444,12 @@
     edit(db.todo,'','',null,Array.from(files))
     const fields=mod.querySelector('form').elements
     fields.title.value=parsed?.title||s.text
+    Todos.textHint(fields.title.form)
     fields.due.value=parsed?.due||s.due
     fields.important.checked=!!s.important
   }
   document.addEventListener('paste',e=>{
-    if(e.target.matches('.tdQuick input') && e.clipboardData.files.length){
+    if(e.target.matches('.tdQuick textarea') && e.clipboardData.files.length){
       e.preventDefault()
       withPhotos(e.clipboardData.files)
     }
@@ -455,11 +477,13 @@
       refresh(db.todo,true)
       return
     }
-    if(!e.target.matches('.tdQuick input')) return
+    if(!e.target.matches('.tdQuick textarea')) return
     const s=state(db.todo)
     s.text=e.target.value
+    const parsed=s.explicit?null:parsePrefix(s.text)
+    Todos.textHint(e.target.form,parsed?.title||s.text)
     if(!s.explicit) {
-      const due=parsePrefix(s.text)?.due||s.due
+      const due=parsed?.due||s.due
       const label=due?pretty(due):''
       $('#todoDesk [data-todo=quickDue]').innerHTML=ico('CalendarDays',16)+esc(label)
     }
@@ -503,13 +527,16 @@
       case 'star': return commit(p,()=>{t.important=!t.important})
       case 'toggle': return toggle(p,row)
       case 'photos': return TaskPhotos.view(t.images)
-      case 'edit': return edit(p,id)
+      case 'edit':
+        edit(p,id)
+        if(e.target.closest('.tdExcerpt'))mod.querySelector('.tdExpand').click()
+        return
       case 'child': return edit(p,'',id)
       case 'fold': return commit(p,()=>{t.folded=!t.folded})
       default: return
     }
     refresh(p,['filter','date','clear','clearQuery','completed'].includes(action))
-    if(action==='quickStar') $('.tdQuick input').focus({preventScroll:true})
+    if(action==='quickStar') $('.tdQuick textarea').focus({preventScroll:true})
   })
   // Pointer capture keeps mouse and touch reordering independent of the icon grid.
   document.addEventListener('pointerdown',e=>{

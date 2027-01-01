@@ -9,6 +9,36 @@ const Todos = (() => {
     if (account && Modules.virtual(id)) return id
     return db.pages.find(p=>p.id===id)?.id || db.pages[0].id
   }
+  // Count Unicode code points like the Python validator. Never truncate the saved text.
+  function taskText(text,existing='') {
+    let title=text.trim(),note=existing.trim()
+    if(title.includes('\n') || [...title].length>180){
+      if(title!==note)note=title+(note?'\n\n'+note:'')
+      const first=[...title.split('\n',1)[0].trim()]
+      title=first.length>36?first.slice(0,36).join('')+'…':first.join('')
+    }
+    return [...note].length>5000?null:{title,note}
+  }
+  function notePreview({title,note}) {
+    if(!note)return ''
+    const prefix=title.replace(/\s/g,'').replace(/…$/,'')
+    if(prefix && note.slice(0,512).replace(/\s/g,'').startsWith(prefix))
+      return '查看全文 · '+[...note].length+' 字'
+    return [...note.slice(0,320)].slice(0,160).join('')
+  }
+  function titleField(value='',placeholder='') {
+    return '<label class="field">任务名称<textarea class="tdText" rows="1" name="title" required autofocus placeholder="'+esc(placeholder)+'">'+esc(value)+'</textarea>'+
+      '<small class="tdHint" role="status"></small></label>'
+  }
+  const tooLong='备注最多 5000 字，请缩短或分成多条待办'
+  function textHint(form,text=form.elements.title.value) {
+    const fields=taskText(text,form.elements.note?.value)
+    const hint=form.querySelector('.tdHint')
+    hint.classList.toggle('tdError',!fields)
+    hint.textContent=!fields?tooLong:fields.title!==text.trim()?'将用首行生成标题，全文存入备注':''
+    const counter=form.querySelector('.tdCount')
+    if(counter)counter.textContent=[...form.elements.note.value].length+' / 5000'
+  }
   function merge(board,incoming) {
     for (const name of incoming.lists) if (!board.lists.includes(name)) {
       board.lists.push(name)
@@ -136,6 +166,6 @@ const Todos = (() => {
     const tabs=$('#bar .tabs')
     if(tabs)tabs.innerHTML=Todos.tabs()
   },30000)
-  return {load,active,categories,categoryName,inDay,setHidden,onHome,prepare,merge,destination,tabs,search,read,today,offset,pretty,short,screen,
+  return {taskText,notePreview,titleField,textHint,tooLong,load,active,categories,categoryName,inDay,setHidden,onHome,prepare,merge,destination,tabs,search,read,today,offset,pretty,short,screen,
     busy:()=>false,open:invoke('open'),start:invoke('start'),create:invoke('create'),fromNote:invoke('fromNote')}
 })()
