@@ -169,6 +169,8 @@ def parse(raw, fmt, now):
         if "bucket" in task and task["bucket"] not in names:
             names.append(task["bucket"])
     board = dict(lists=names,todos=tasks)
+    if fmt == "json" and isinstance(payload, dict) and "homeHidden" in payload:
+        board["homeHidden"] = payload["homeHidden"]
     validate_board(board)
     return board
 
@@ -180,6 +182,13 @@ def append(board, incoming):
     if any(t["parent"] in ids for t in added):
         raise ValueError("Parent ID collision")
     lists=[n for n in incoming["lists"] if n not in board["lists"]]
+    # Existing categories retain the destination account's display preference.
+    new = set(lists)
+    if not board["todos"] and not board["lists"] and "homeHidden" not in board:
+        new.add("")
+    hidden = [n for n in incoming.get("homeHidden", []) if n in new]
+    if hidden:
+        board.setdefault("homeHidden", []).extend(hidden)
     board["lists"].extend(lists)
     board["todos"].extend(added)
     return dict(added=len(added), skipped=len(incoming["todos"])-len(added), lists=len(lists))

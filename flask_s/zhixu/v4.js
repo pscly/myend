@@ -4,7 +4,6 @@ const DAY=86400000,CST=8*3600000
 let followNow=true,highlight=null
 const stamp=ms=>new Date(ms+CST).toISOString().slice(5,16).replace('-','月').replace('T','日 ')
 const dayKey=ms=>new Date(ms+CST).toISOString().slice(0,10)
-const includesText=(value,term)=>String(value??'').toLowerCase().includes(term.toLowerCase())
 const matchItem=(i,term)=>[i.title,i.note,i.group,i.url].some(v=>includesText(v,term))
 function phase(x){
  const start=x.begin+x.scene%3*5*DAY
@@ -81,12 +80,13 @@ document.addEventListener('keydown',e=>{
 },true)
 function extraActions(v){
  return {finder,openPin:()=>{closeD();launchPin(v)},look:()=>{if(!account?.presets){closeD();show('物候风景','<img class="previewHou" alt="物候风景" src="'+esc(houArt[+v])+'">');return}previewIndex=+v;closeD();if(db.theme!==2){db.theme=2;save()}hero();up()},
+  searchBook:()=>{closeD();NoteEntry.find(v)},
   findPage:()=>{closeD();goPage(v)}, findOffice:()=>{closeD();openOffice(v)},
   findNote:()=>{const [p,i]=locate(v);closeD();if(isFolder(p)){enterSpace(p.id,i.title);return}goPage(p.id);if(i.kind==='note')Todos.read(i)}}
 }
 function finder(){
  collapseThemes()
- show('快捷搜索','<label class="fastBox">'+ico('Search')+'<input type="search" id="fast" placeholder="搜页面、待办、链接、笔记或节候" autocomplete="off" aria-label="快捷搜索" autofocus></label><div id="hits"></div><small>↑ ↓ 选择　回车打开　Esc 收起</small>')
+ show('快捷搜索','<label class="fastBox">'+ico('Search')+'<input type="search" id="fast" placeholder="搜内容或拼音首字母，如 ssj" autocomplete="off" aria-label="快捷搜索" autofocus></label><div id="hits"></div><small>↑ ↓ 选择　回车打开　Esc 收起</small>')
  mod.classList.add('finder')
  const input=$('#fast'), hits=$('#hits')
  let cursor=0
@@ -94,27 +94,34 @@ function finder(){
   const term=input.value.trim(),items=[]
   function add(action,id,title,detail,icon,url){
    const tag=url?'a':'button', attrs=url?'href="'+esc(safe(url))+'" rel="noreferrer noopener" target="_blank"':'type="button" data-act="'+action+'" data-v="'+esc(id)+'"'
-   items.push('<'+tag+' '+attrs+'>'+(typeof icon==='object'?compactIcon(icon):ico(icon,18))+'<strong>'+esc(title)+'</strong><small>'+esc(detail)+'</small></'+tag+'>')
+   items.push({rank:TextSearch.rank(title,term),html:'<'+tag+' '+attrs+'>'+(typeof icon==='object'?compactIcon(icon):ico(icon,18))+'<strong>'+esc(title)+'</strong><small>'+esc(detail)+'</small></'+tag+'>'})
   }
   for(const s of spaces().filter(s=>!isMixed(s))){
    const count=s.items.filter(i=>matchItem(i,term)).length
    if(includesText(s.name,term)||count)add('findSpace',s.id,s.name,term&&count?count+' 项匹配':'打开小窗',s)
   }
   for(const n of db.mix.items){
-   if(term?includesText([n.name,n.url,n.text,n.tag].join(' '),term):db.mix.pins.includes(n.id))
+   const fields=[n.name,n.url,n.text,n.tag,n.group,...(n.tasks||[]).map(t=>t.name)]
+   if(term?(fields.some(v=>includesText(v,term))||(/\s/.test(term)&&includesText(fields.join(' '),term))):db.mix.pins.includes(n.id))
     add('openPin',n.id,n.name,'快捷访问',n.kind==='folder'?'FolderOpen':'Link2')
   }
   const list=db.pages.filter(p=>p.id!=='home').flatMap(p=>p.items.map(i=>({p,i}))).filter(({i})=>i.kind!=='almanac'&&(term?matchItem(i,term):i.star))
   list.sort((a,b)=>Number(!!b.i.star)-Number(!!a.i.star))
   for(const {i,p} of list)add('findNote',i.id,i.title,p.name,i,i.kind==='link'?i.url:null)
-  if(includesText('待办 清单 todo',term))add('tasks','','待办','独立清单','ListChecks')
+  if(includesText('待办 今日待办 清单 分类 todo',term))add('tasks','','待办','全部分类','ListChecks')
   if(term)for(const h of Todos.search(term))add('findTodo',h.key,h.title,h.detail,'ListChecks')
   for(const p of db.pages)if(includesText(p.name,term))add('findPage',p.id,p.name,'页面','PanelsTopLeft')
   if(term)for(let n=0;n<72;n++){
    const s=sceneInfo(n)
    if(includesText(s.term+s.stage+s.phen,term))add('look',n,s.phen,s.term+' · '+s.stage,'Image')
   }
-  hits.innerHTML=items.join('')||'<small>没有匹配内容，换一个词试试。</small>'
+  if(term)items.sort((a,b)=>a.rank-b.rank)
+  // Opening the finder alone must not fetch the private notebook.
+  if(term&&account&&db.pages.some(p=>p.id==='notes')){
+   add('searchBook',term,'在随手记中搜索',term,'NotebookPen')
+  }
+  hits.innerHTML=items.map(i=>i.html).join('')||'<small>没有匹配内容，换一个词试试。</small>'
+  hits.style.setProperty('--rows',Math.max(2,Math.min(items.length,9))*48+'px')
   cursor=0;paint();hits.scrollTop=0
  }
  function paint(){
@@ -127,6 +134,7 @@ function finder(){
  input.oninput=draw
  input.onkeydown=e=>{
   if(e.isComposing)return
+  if(e.key==='Escape'){e.preventDefault();closeD();return}
   if(e.key==='Enter'){e.preventDefault();hits.querySelector('.current')?.click()}
   if(['ArrowDown','ArrowUp'].includes(e.key)){e.preventDefault();cursor+=e.key==='ArrowDown'?1:-1;paint()}
  }

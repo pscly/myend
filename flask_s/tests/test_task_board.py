@@ -30,6 +30,22 @@ class BoardTests(unittest.TestCase):
             home["pages"].pop()
             check(home, owner)
 
+    def test_home_category_preferences(self):
+        from zhixu import transfer
+        import json
+        b = dict(lists=["工作", "生活"], todos=[task(bucket="工作")], homeHidden=["工作", ""])
+        check(seed([]) | {"todo": b}, True)
+        for bad in [None, "工作", ["工作", "工作"], ["失效分类"], [{}]]:
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                check(seed([]) | {"todo": dict(b, homeHidden=bad)}, True)
+        incoming = transfer.parse(json.dumps(b).encode(), "json", 0)
+        empty = dict(lists=[], todos=[])
+        transfer.append(empty, incoming)
+        self.assertEqual(empty, b)
+        existing = dict(lists=["工作"], todos=[])
+        transfer.append(existing, incoming)
+        self.assertNotIn("homeHidden", existing)
+
     def test_invalid_boards(self):
         for data in [
             dict(todos=[task(bucket="gone")], lists=[]),

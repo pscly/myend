@@ -1,0 +1,35 @@
+/* Keep the action target in place while the search surface settles. */
+@media(prefers-reduced-motion:no-preference){
+ body:not(.zxStill) :is(#modal.finder,#modal:has(.focusPicker,.tdHomeChoice),#pop:has(.lookup)){
+  opacity:0;transform:translateY(9px) scale(.984);
+  transition:opacity .15s ease,transform .2s ease,overlay .2s allow-discrete,display .2s allow-discrete
+ }
+ body:not(.zxStill) :is(#modal.finder,#modal:has(.focusPicker,.tdHomeChoice),#pop:has(.lookup))[open]{
+  opacity:1;transform:none;transition-timing-function:cubic-bezier(.18,.82,.24,1);transition-duration:.25s
+ }
+ body:not(.zxStill) :is(#modal.finder,#modal:has(.focusPicker,.tdHomeChoice),#pop:has(.lookup))::backdrop{
+  opacity:0;transition:opacity .18s,overlay .18s allow-discrete,display .18s allow-discrete
+ }
+ body:not(.zxStill) :is(#modal.finder,#modal:has(.focusPicker,.tdHomeChoice),#pop:has(.lookup))[open]::backdrop{opacity:1}
+ @starting-style{
+  body:not(.zxStill) :is(#modal.finder,#modal:has(.focusPicker,.tdHomeChoice),#pop:has(.lookup))[open]{opacity:0;transform:translateY(16px) scale(.976)}
+  body:not(.zxStill) :is(#modal.finder,#modal:has(.focusPicker,.tdHomeChoice),#pop:has(.lookup))[open]::backdrop{opacity:0}
+ }
+ body:not(.zxStill) :is(.fastBox,.lookup .query,.search,.nb-search,.focusChoices label,.tdHomeChoice){
+  transition:border-color .22s,box-shadow .22s,background-color .22s
+ }
+ body:not(.zxStill) :is(.fastBox,.lookup .query,.nb-search,.search)>svg{transition:transform .3s cubic-bezier(.2,.9,.3,1.4),color .2s}
+ body:not(.zxStill) :is(.fastBox,.lookup .query,.nb-search,.search):focus-within>svg{transform:rotate(-12deg) scale(1.1);color:var(--accent,#986c34)}
+ body:not(.zxStill) #hits :is(a,button,.hit){transition:background-color .16s,border-color .16s,color .16s}
+ body:not(.zxStill) #modal.finder #hits{transition:height .24s cubic-bezier(.19,1,.35,1)}
+ body:not(.zxStill) #hits strong{transition:translate .2s cubic-bezier(.19,1,.35,1)}
+ body:not(.zxStill) #hits :is(.current,.active) strong{translate:3px}
+ body:not(.zxStill) :is(#hits,.focusChoices) > :nth-child(-n+8),
+ body:not(.zxStill) :is(.tdList,.nb-list).changing > :nth-child(-n+6){
+  animation:resultArrive .21s cubic-bezier(.19,1,.35,1) backwards
+ }
+ body:not(.zxStill) :is(#hits,.focusChoices)>:nth-child(2){animation-delay:18ms}
+ body:not(.zxStill) :is(#hits,.focusChoices)>:nth-child(3){animation-delay:34ms}
+ body:not(.zxStill) :is(#hits,.focusChoices)>:nth-child(n+4){animation-delay:48ms}
+}
+@keyframes resultArrive{from{opacity:.52;translate:0 5px}to{opacity:1;translate:0 0}}

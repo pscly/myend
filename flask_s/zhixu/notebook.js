@@ -89,7 +89,7 @@ window.createNotebook = (root, legacy) => {
         for(const f of data.files)options.push({label:f.name,detail:'附件',insert:'['+label(f.name)+']('+fileURL(f.id)+') '})
       }
     }
-    return options.filter(o=>o.label.toLowerCase().includes(query.toLowerCase())).slice(0,40)
+    return options.filter(o=>includesText(o.label,query)).slice(0,40)
   }
   function describe(){
     $n('.nb-location').textContent=(draft.folder||'收件箱')+' / '+(draft.rev||draft.title?name(draft)+'.md':'新便签')
@@ -308,7 +308,7 @@ window.createNotebook = (root, legacy) => {
   function results(){
     return data.notes.filter(n=>{
       if(!!n.deleted!==(filter==='trash'))return false
-      if(term&&![n.title,n.body,n.folder,stamp(n.created),...n.attachments.map(id=>file(id)?.name||'')].some(t=>t.toLowerCase().includes(term.toLowerCase())))return false
+      if(term&&![n.title,n.body,n.folder,stamp(n.created),...n.attachments.map(id=>file(id)?.name||'')].some(t=>includesText(t,term)))return false
       if(filter==='folder')return matchFolder(n,key)
       if(filter==='tag')return tags(n).some(t=>t===key||t.startsWith(key+'/'))
       if(filter==='day')return stamp(n.created).startsWith(key)
@@ -349,6 +349,7 @@ window.createNotebook = (root, legacy) => {
   }
   function paintList(){
     if(!$n('.nb-list'))return
+    $n('.nb-list').classList.remove('changing')
     paintSide()
     const items=results()
     const drafts=findDrafts().filter(d=>d.id!==draft?.id)
@@ -365,11 +366,11 @@ window.createNotebook = (root, legacy) => {
       icon('transfer','导入与导出','ArrowLeftRight')+(filter==='trash'||filter==='files'?'':icon('bulk','批量操作','ListChecks'))+'</div>'
     $n('.nb-bulk').innerHTML=bulk?action('selectAll','全选 '+items.length)+action('move','移动')+action('export','导出')+action('delete','删除')+action('bulk','取消'):''
     if(filter==='files'){
-      $n('.nb-list').innerHTML=data.files.filter(f=>f.name.includes(term)).map(f=>'<div class="nb-line nb-asset"><a href="'+fileURL(f.id)+'" target="_blank" rel="noopener">'+ico('Paperclip')+esc(f.name)+'</a><small>'+size(f.size)+'</small><div class="nb-end">'+icon('attachExisting','插入笔记','Plus',f.id)+icon('removeFile','删除未引用附件','Trash2',f.id)+'</div></div>').join('')||'<p class="nb-empty">还没有附件，可直接粘贴图片。</p>'
+      $n('.nb-list').innerHTML=data.files.filter(f=>includesText(f.name,term)).map(f=>'<div class="nb-line nb-asset"><a href="'+fileURL(f.id)+'" target="_blank" rel="noopener">'+ico('Paperclip')+esc(f.name)+'</a><small>'+size(f.size)+'</small><div class="nb-end">'+icon('attachExisting','插入笔记','Plus',f.id)+icon('removeFile','删除未引用附件','Trash2',f.id)+'</div></div>').join('')||'<p class="nb-empty">还没有附件，可直接粘贴图片。</p>'
       return
     }
     $n('.nb-list').innerHTML=items.slice(0,limit).map(card).join('')+(items.length>limit?action('next','加载更多'):'')||
-      '<div class="nb-empty">'+ico('NotebookPen',30)+'<p>'+(notesEmpty()?'写下第一条随手记，标题可以留空。':'这里还没有记录')+'</p></div>'
+      '<div class="nb-empty">'+ico('NotebookPen',30)+'<p>'+(term?'没有匹配的笔记':notesEmpty()?'写下第一条随手记，标题可以留空。':'这里还没有记录')+'</p></div>'
     $n('.nb-list').querySelectorAll('.nb-card').forEach(el=>{
       if(filter!=='trash'){
         el.draggable=!matchMedia('(pointer: coarse)').matches
@@ -384,6 +385,11 @@ window.createNotebook = (root, legacy) => {
     if(!dirty&&!draft.rev)draft.folder=filter==='folder'?key:''
     describe()
     setMode('feed')
+  }
+  function find(query){
+    if(!$n('.nb-search'))return
+    setFilter('all')
+    search(query)
   }
   function search(str){
     if(!$n('.nb-search'))return false
@@ -622,7 +628,7 @@ window.createNotebook = (root, legacy) => {
   function layout(){
     root.innerHTML='<div class="nb-mobile nb-line"><h1>随手记</h1><div class="nb-end">'+icon('search','搜索','Search')+icon('tree','文件夹和设置','PanelLeft')+'</div></div>'+
       '<div class="nb-side"></div><div class="nb-main">'+
-      '<div class="nb-search nb-line" hidden>'+ico('Search')+'<input type="search" aria-label="搜索笔记" placeholder="搜索正文、日期、标签和附件">'+icon('clearSearch','关闭搜索','X')+'</div>'+
+      '<div class="nb-search nb-line" hidden>'+ico('Search')+'<input type="search" aria-label="搜索笔记" placeholder="搜笔记、附件或首字母">'+icon('clearSearch','关闭搜索','X')+'</div>'+
       '<div class="nb-recover"></div><div class="nb-reader" hidden></div>'+
       '<div class="nb-compose"><div class="nb-tabs nb-line"></div>'+
       '<div class="nb-line nb-bar"><button type="button" data-n="location">'+ico('Folder',15)+'<span class="nb-location"></span>'+ico('ChevronDown',14)+'</button>'+
@@ -640,7 +646,7 @@ window.createNotebook = (root, legacy) => {
       '<div class="nb-timeline"><div class="nb-line nb-filters"></div><div class="nb-line nb-bulk"></div><div class="nb-list"></div></div></div>'
     root.onclick=handle
     $n('.nb-pick').onchange=e=>{attach([...e.target.files]);e.target.value=''}
-    $n('.nb-search input').oninput=e=>{term=e.target.value;limit=24;paintList()}
+    $n('.nb-search input').oninput=e=>{term=e.target.value;limit=24;paintList();$n('.nb-list').classList.add('changing')}
     $n('.nb-compose').onfocusin=()=>root.classList.add('writing')
     $n('.nb-compose').onkeydown=e=>e.stopPropagation()
     $n('.nb-list').ondragstart=e=>{
@@ -685,7 +691,8 @@ window.createNotebook = (root, legacy) => {
         if(root.hidden||token!==viewToken)return
         if(!dirty&&!uploads){switchDraft(blank());setMode('feed')}
       }
-      if(id&&token===viewToken)await openNote(note(id),'feed')
+      if(id?.query)find(id.query)
+      else if(id&&token===viewToken)await openNote(note(id),'feed')
     }catch(e){
       if(!editor){
         root.innerHTML='<div class="nb-wait">'+esc(e.message)+' <button type="button">重试</button></div>'

@@ -10,7 +10,10 @@ const Todos = (() => {
     return db.pages.find(p=>p.id===id)?.id || db.pages[0].id
   }
   function merge(board,incoming) {
-    for (const name of incoming.lists) if (!board.lists.includes(name)) board.lists.push(name)
+    for (const name of incoming.lists) if (!board.lists.includes(name)) {
+      board.lists.push(name)
+      if(incoming.homeHidden?.includes(name))(board.homeHidden??=[]).push(name)
+    }
     const taken=new Set(board.todos.map(t=>t.id)), ids=new Map()
     for(const t of incoming.todos) {
       const id=taken.has(t.id)?uid():t.id
@@ -59,9 +62,26 @@ const Todos = (() => {
     return (today().startsWith(y) ? '' : y + '年') + Number(m) + '月' + Number(d) + '日'
   }
   const pretty = key => key === today() ? '今天' : key === offset(today(),1) ? '明天' : short(key)
+  // A child follows its root even when its parent has no due date.
+  function categories(board){
+    const byId=new Map(board.todos.map(t=>[t.id,t]))
+    return task=>{
+      for(let i=0;task?.parent && i<8;i++)task=byId.get(task.parent)
+      return task?.bucket||''
+    }
+  }
+  function setHidden(board,names){
+    if(names.length)board.homeHidden=names
+    else delete board.homeHidden
+  }
+  function onHome(board,day){
+    const category=categories(board),hidden=new Set(board.homeHidden)
+    return board.todos.filter(t=>t.due===day&&!hidden.has(category(t)))
+  }
   function search(term) {
-    return db.todo.todos.filter(t=>[t.title,t.note,t.due].some(v=>includesText(v,term)))
-      .map(t=>({key:t.id,title:t.title,detail:'待办 · '+(t.done?'已完成':t.due?pretty(t.due):'无日期')}))
+    const category=categories(db.todo)
+    return db.todo.todos.filter(t=>[t.title,t.note,t.due,category(t)||'收集箱'].some(v=>includesText(v,term)))
+      .map(t=>({key:t.id,title:t.title,detail:(category(t)||'待办')+' · '+(t.done?'已完成':t.due?pretty(t.due):'无日期')}))
   }
   function read(note) {
     show(note.title,'<p class="read">'+esc(note.note||'暂无内容')+'</p><div class="tdNoteActions">'+
@@ -106,6 +126,6 @@ const Todos = (() => {
     const tabs=$('#bar .tabs')
     if(tabs)tabs.innerHTML=Todos.tabs()
   },30000)
-  return {load,active,prepare,merge,destination,tabs,search,read,today,offset,pretty,short,screen,
+  return {load,active,categories,setHidden,onHome,prepare,merge,destination,tabs,search,read,today,offset,pretty,short,screen,
     busy:()=>false,open:invoke('open'),start:invoke('start'),create:invoke('create'),fromNote:invoke('fromNote')}
 })()

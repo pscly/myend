@@ -4,7 +4,7 @@ import re
 
 
 def validate_board(board):
-    if not isinstance(board, dict) or set(board) != {"todos","lists"}:
+    if not isinstance(board, dict) or set(board) - {"homeHidden"} != {"todos","lists"}:
         raise ValueError("Invalid board")
     names = board["lists"]
     if not isinstance(names, list) or not all(
@@ -12,6 +12,13 @@ def validate_board(board):
         and n.isprintable() and n not in {"*", "收集箱", "全部清单"} for n in names
     ) or len(set(names)) != len(names):
         raise ValueError("Invalid list name")
+    # Empty name is the inbox. Older boards show all categories by default.
+    hidden = board.get("homeHidden", [])
+    available = {"", *names}
+    if (not isinstance(hidden, list)
+            or not all(isinstance(n, str) and n in available for n in hidden)
+            or len(hidden) != len(set(hidden))):
+        raise ValueError("Invalid home categories")
     validate_todos(board["todos"], set(names))
 
 

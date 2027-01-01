@@ -232,3 +232,8 @@ body[data-t="2"] #todoDesk{--late:#f39c82}
 .tdKeys span,.tdFormats span{gap:3px}
 @media(max-width:980px){.tdTitle .tdTool span{display:none}.tdTitle .tools{gap:6px}.tdTitle .search input{width:125px}}
 @media(max-width:640px){.tdTitle .tdTool{width:30px;padding:0;flex:none}.tdTitle .search input{width:100%}.tdTitle .search{padding-inline:8px;gap:5px}}
+#todoDesk .tdScope [data-todo=newList]{width:auto;padding:0 9px;gap:3px;border-radius:10px;background:var(--soft);color:var(--accent);white-space:nowrap}
+#todoDesk .tdScope [data-todo=manage]{color:var(--accent)}
+#tdScope{min-width:0}
+@media(max-width:640px){#todoDesk .tdScope [data-todo=newList]{padding-inline:5px}}
+@media(max-width:405px){#todoDesk .tdHead .tdTotal{display:none}}

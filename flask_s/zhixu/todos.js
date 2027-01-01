@@ -6,7 +6,7 @@
     return '<div class="heading tdTitle"><div><div class="eyebrow">'+esc(who)+'<b> / </b>'+
       '<button id="tdSync" data-act="profile">'+(account?'同步中':'仅在本机')+'</button></div>'+
       '<h1>待办</h1></div><div class="tools"><label class="search">'+ico('Search')+
-      '<input id="tdSearch" type="search" aria-label="搜索待办" placeholder="搜索待办和备注" value="'+esc(s.query)+'"><kbd>/</kbd></label>'+
+      '<input id="tdSearch" type="search" aria-label="搜索待办" placeholder="搜待办、分类或首字母" value="'+esc(s.query)+'"><kbd>/</kbd></label>'+
       btn('transfer','导入导出','ArrowLeftRight','tdTool')+
       btn('apiKeys','API 管理','KeyRound','tdTool')+
       btn('newTodo','新建待办','Plus','solid')+'</div></div><div id="results">'+view(db.todo)+'</div>'
@@ -17,35 +17,41 @@
     else delete t.bucket
   }
   function listHeader(p,s) {
-    return '<div class="tdScope"><label>'+ico('Layers',16)+'<select aria-label="切换清单" id="tdScope">'+
-      [['*','全部清单'],['','收集箱'],...p.lists.map(n=>[n,n])].map(([key,n])=>
+    return '<div class="tdScope"><label>'+ico('Layers',16)+'<select aria-label="切换分类" id="tdScope">'+
+      [['*','全部分类'],['','收集箱'],...p.lists.map(n=>[n,n])].map(([key,n])=>
         '<option value="'+esc(key)+'"'+(s.scope===key?' selected':'')+'>'+esc(n)+'</option>').join('')+'</select></label>'+
-      button('newList','新建清单','Plus')+(s.scope && s.scope!=='*'?button('manage','管理清单','Settings2'):'')+'</div>'
+      button('newList','新建分类','Plus','分类')+(s.scope && s.scope!=='*'?button('manage','管理分类','Settings2'):'')+'</div>'
   }
   function listDialog(p,rename=false){
     const s=state(p), old=rename?s.scope:''
-    show(rename?'管理清单':'新建清单',
-      field('listName','清单名称',old,'required maxlength="48" autofocus placeholder="例如：工作、学习、生活"')+
-      (rename?'<button type="button" class="danger" id="tdRemoveList">移除清单，保留任务</button>':''), x=>{
+    show(rename?'管理分类':'新建分类',
+      field('listName','分类名称',old,'required maxlength="48" autofocus placeholder="例如：工作、学习、生活"')+
+      ($('#study')?'<label class="tdHomeChoice"><input type="checkbox" name="home" '+(!rename||!p.homeHidden?.includes(old)?'checked':'')+'><span>在首页「今日待办」显示<small>仅显示今天到期的任务，子任务跟随所属分类。</small></span></label>':'')+
+      (rename?'<button type="button" class="danger" id="tdRemoveList">移除分类，保留任务</button>':''), x=>{
         const name=x.listName.trim()
-        if(!name || ['*','收集箱','全部清单'].includes(name) || (name!==old&&p.lists.includes(name)))return toast('请换一个清单名称')
+        if(!name || ['*','收集箱','全部清单','全部分类'].includes(name) || (name!==old&&p.lists.includes(name)))return toast('请换一个分类名称')
         closeD()
         commit(p, tasks=>{
           if(rename){
             p.lists[p.lists.indexOf(old)]=name
             for(const t of tasks) if(t.bucket===old)t.bucket=name
           }else p.lists.push(name)
+          const hidden=(p.homeHidden||[]).filter(n=>!rename||n!==old)
+          const hideOnHome=$('#study') ? !x.home : rename&&p.homeHidden?.includes(old)
+          if(hideOnHome)hidden.push(name)
+          Todos.setHidden(p,hidden)
           s.scope=name
           resetQuery(s)
           choose(s,'all')
         })
       })
     if(rename)$('#tdRemoveList').onclick=()=>{
-      show('移除清单','<p>移除「'+esc(old)+'」后，其中的任务及子任务都会回到收集箱。</p>',()=>{
+      show('移除分类','<p>移除「'+esc(old)+'」后，其中的任务及子任务都会回到收集箱。</p>',()=>{
         closeD()
         commit(p,tasks=>{
           for(const t of tasks) if(t.bucket===old)delete t.bucket
           p.lists=p.lists.filter(n=>n!==old)
+          Todos.setHidden(p,(p.homeHidden||[]).filter(n=>n!==old))
           s.scope=''
         })
       },'移入收集箱')
@@ -104,16 +110,19 @@
   function busy() {
     return !!dragging || !!(db && state(db.todo).text)
   }
-  function refresh(p) {
+  function refresh(p,animate=false) {
     if (p !== db.todo || !active()) return
     updateCount()
     const el = $('#todoDesk')
-    if (el) el.outerHTML = view(p)
+    if (el) {
+      el.outerHTML=view(p)
+      if(animate)$('#todoDesk .tdList')?.classList.add('changing')
+    }
     else panel()
   }
   function commit(p, change, message) {
     const s=state(p)
-    const previous=structuredClone({todos:p.todos,lists:p.lists,scope:s.scope})
+    const previous=structuredClone({todos:p.todos,lists:p.lists,homeHidden:p.homeHidden,scope:s.scope})
     change(p.todos)
     s.undo = previous
     if (!save()) toast('无法写入本机，请保持页面打开')
@@ -233,7 +242,7 @@
     const tasks=rows.map(r=>r.task)
     const count=f=>tasks.filter(t=>matches(t,f,s.day)).length
     const done=count('done'), flat=s.filter!=='all'||!!term
-    const visible=rows.filter(r=> term ? [r.task.title,r.task.note,r.task.due,pathText(r),bucketOf(r)].some(x=>includesText(x,term)) : flat ? matches(r.task,s.filter,s.day) :
+    const visible=rows.filter(r=> term ? [r.task.title,r.task.note,r.task.due,pathText(r),bucketOf(r)||'收集箱'].some(x=>includesText(x,term)) : flat ? matches(r.task,s.filter,s.day) :
       (!r.task.done || s.completed) && !r.path.some(t=>t.folded))
     if (flat) visible.sort((a,b)=>s.filter==='done' ? b.task.done-a.task.done :
       (a.task.due||'~').localeCompare(b.task.due||'~') || +b.task.important - +a.task.important)
@@ -323,7 +332,7 @@
     show(t?'编辑待办':note?'从笔记创建待办':parent?'添加子任务':'新建待办',
       (note?'<small>保留原笔记，新的待办可以独立修改。</small>':'' )+
       field('title','任务名称',t?.title||note?.title||'','required maxlength="180" autofocus')+
-      '<div class="tdParentFields">'+options('bucket','所属清单',[['','收集箱'],...p.lists.map(n=>[n,n])],listName)+
+      '<div class="tdParentFields">'+options('bucket','所属分类',[['','收集箱'],...p.lists.map(n=>[n,n])],listName)+
       options('parent','上级任务',choices,root)+'</div>'+
       field('due','截止日期 · 北京时间',t?.due??(s.day||(['week','today'].includes(s.filter)?today():'')),'type="date" min="1900-01-01" max="9999-12-31"')+
       '<label class="field">备注<textarea name="note" rows="3" maxlength="5000" placeholder="写下细节或下一步…">'+esc(t?.note??note?.note)+'</textarea></label>'+
@@ -436,12 +445,12 @@
     s.scope=e.target.value
     resetQuery(s)
     choose(s,'all')
-    refresh(db.todo)
+    refresh(db.todo,true)
   })
   document.addEventListener('input',e=>{
     if(e.target.id==='tdSearch'){
       state(db.todo).query=e.target.value
-      refresh(db.todo)
+      refresh(db.todo,true)
       return
     }
     if(!e.target.matches('.tdQuick input')) return
@@ -467,6 +476,7 @@
         if(!s.undo)return
         p.todos=s.undo.todos
         p.lists=s.undo.lists
+        Todos.setHidden(p,s.undo.homeHidden||[])
         s.scope=s.undo.scope
         s.undo=null
         if(!save())toast('未能写入本机')
@@ -496,7 +506,7 @@
       case 'fold': return commit(p,()=>{t.folded=!t.folded})
       default: return
     }
-    refresh(p)
+    refresh(p,['filter','date','clear','clearQuery','completed'].includes(action))
     if(action==='quickStar') $('.tdQuick input').focus({preventScroll:true})
   })
   // Pointer capture keeps mouse and touch reordering independent of the icon grid.
@@ -552,5 +562,5 @@
     choose(s,s.filter,s.day)
     refresh(db.todo)
   },30000)
-  Object.assign(Todos,{studyToggle(id){const row=tree(db.todo.todos).index.get(id);if(row)toggle(db.todo,row)},screen,open,start,create,busy,fromNote})
+  Object.assign(Todos,{invalidateUndo(){ui.undo=null},studyToggle(id){const row=tree(db.todo.todos).index.get(id);if(row)toggle(db.todo,row)},screen,open,start,create,busy,fromNote})
 })()

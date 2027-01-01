@@ -10,7 +10,7 @@ module.exports = read => {
  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
  <meta name="referrer" content="no-referrer">
  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data: blob: https:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
- <title>知序 · 快捷访问</title><style>${css+get('window-resize.css')+get('direct.css')+get('polish.css')}</style></head>
+ <title>知序 · 快捷访问</title><style>${css+get('window-resize.css')+get('direct.css')+get('polish.css')+read('motion.css')}</style></head>
  <body><main id="page"></main><dialog id="pop"></dialog><div role="status" id="toast"></div>
  <script>if(self===parent)location.replace('/')</script>
  <script>${get('icons.js')}\n;\n${js}</script></body></html>`

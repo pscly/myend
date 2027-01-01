@@ -217,3 +217,35 @@
 #study .docks img.insetIcon{width:76%;height:76%}
 #study .emptyDay{display:flex;align-items:center;gap:8px;color:var(--hue);background:var(--soft);border-radius:14px}
 .pickStudy label{overflow-wrap:anywhere}
+.focusTools{display:flex;align-items:center;gap:5px;margin-left:auto}
+#study .focusFilter{border-radius:50%;color:var(--sub);width:36px;height:36px;position:relative}
+#study .focusFilter:is(:hover,.filtered){color:var(--hue);background:var(--soft)}
+.focusFilter.filtered:after{content:"";position:absolute;top:4px;right:4px;width:6px;height:6px;background:var(--hue);border-radius:50%}
+.focusPicker{display:grid;gap:14px;min-width:0}
+.focusPicker p{color:var(--muted);font-size:13px;line-height:1.7;margin:0}
+.focusChoices{display:grid;gap:6px;max-height:45svh;overflow:auto}
+.focusChoices label,.tdHomeChoice{display:flex;align-items:center;gap:12px;border:1px solid var(--line);border-radius:13px;padding:13px;cursor:pointer;min-width:0}
+.focusChoices label:has(:checked),.tdHomeChoice:has(:checked){background:var(--soft);color:var(--accent)}
+.focusChoices span{overflow-wrap:anywhere;font-weight:550}
+.focusChoices small{margin-left:auto;white-space:nowrap}
+.focusChoices input,.tdHomeChoice input{accent-color:var(--accent);width:17px;height:17px;flex:none;margin:0}
+.tdHomeChoice small{display:block;margin-top:5px;line-height:1.6}
+#editCategories{font-size:13px;color:var(--accent);justify-self:start}
+#study .tallyText{white-space:nowrap}
+.todayList{container-type:inline-size}
+@container(max-width:375px){
+ #study .tally{width:clamp(90px,31cqi,112px)}
+ .tallyText strong{font-size:18px}
+ .ringHead{gap:11px}
+ .focusTools{gap:1px}
+ #study .focusFilter,#study .addTask{width:32px;height:32px}
+}
+@container(max-width:295px){
+ #study .tally{width:82px}
+ .ringHead{gap:7px}
+ .tallyText strong{font-size:16px}
+ .tallyText p{font-size:12px}
+ #study .tallyText button{gap:2px}
+}
+#modal form:has(select[name=bucket]){grid-template-columns:minmax(0,1fr)}
+#modal select[name=bucket]{min-width:0;max-width:100%}

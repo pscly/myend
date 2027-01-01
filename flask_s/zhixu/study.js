@@ -164,10 +164,35 @@ const Study=(()=>{
   }
   step(start)
  }
- function focus(){const day=Todos.today();return db.todo.todos.filter(t=>t.due===day)}
+ function focus(){return Todos.onHome(db.todo,Todos.today())}
+ function pickCategories(){
+  const board=db.todo,day=Todos.today(),category=Todos.categories(board)
+  const names=['',...board.lists],hidden=new Set(board.homeHidden),counts=new Map()
+  for(const t of board.todos)if(t.due===day){
+   const name=category(t)
+   counts.set(name,(counts.get(name)||0)+1)
+  }
+  show('首页显示分类','<div class="focusPicker"><p>勾选要在「今日待办」显示的分类。其余任务仍保留在待办页。</p>'+
+   '<div class="focusChoices">'+names.map((name,i)=>'<label><input type="checkbox" name="pick'+i+'" '+(hidden.has(name)?'':'checked')+'><span>'+esc(name||'收集箱')+'</span><small>今天 '+(counts.get(name)||0)+' 项</small></label>').join('')+'</div>'+
+   '<button type="button" id="editCategories">'+ico('Layers',15)+'前往待办管理分类</button></div>',x=>{
+    if(board!==db.todo)return toast('待办已同步，请重新选择')
+    Todos.setHidden(board,names.filter((_,i)=>!x['pick'+i]))
+    Todos.invalidateUndo?.()
+    if(!save())return toast('保存失败，请稍后重试')
+    closeD();tasks()
+   })
+  $('#editCategories').onclick=()=>{
+   if(mod.querySelector('input:checked:not([checked]),input[checked]:not(:checked)'))return toast('请先保存分类选择')
+   closeD();goPage('@todo')
+  }
+ }
  function tasks(){
   if(dragging)return
-  const list=focus(),done=list.filter(t=>t.done).length,sig=JSON.stringify(list.map(t=>[t.id,t.title,t.important,t.done]))
+  const hidden=new Set(db.todo.homeHidden)
+  const filter=find('.focusFilter')
+  filter.classList.toggle('filtered',hidden.size>0)
+  filter.title=hidden.size?'首页已隐藏 '+hidden.size+' 个分类':'首页显示分类'
+  const list=focus(),done=list.filter(t=>t.done).length,sig=JSON.stringify([hidden.size,db.todo.lists.length,list.map(t=>[t.id,t.title,t.important,t.done])])
   if(taskKey===sig)return
   taskKey=sig
   find('#numDone').textContent=done;find('#numAll').textContent=list.length
@@ -184,10 +209,13 @@ const Study=(()=>{
    const label=row.children[1]
    label.title=t.title
    label.innerHTML='<span>'+esc(t.title)+'</span>'+(t.important?'<i></i>':'')
-   box.append(row);old.delete(t.id)
+   box.append(row)
+   if(!old.has(t.id)&&box.childElementCount<=6)animate(row,[{opacity:.3,transform:'translateY(8px)'},{opacity:1,transform:'none'}],300)
+   old.delete(t.id)
   }
   for(const n of old.values())n.remove()
-  if(!list.length)box.innerHTML='<button data-do="add" class="emptyDay">'+ico('Plus')+'添加今天的第一件事</button>'
+  if(!list.length&&hidden.size===db.todo.lists.length+1)box.innerHTML='<button data-do="categories" class="emptyDay">'+ico('Layers')+'选择首页显示的分类</button>'
+  else if(!list.length)box.innerHTML='<button data-do="add" class="emptyDay">'+ico('Plus')+'添加今天的第一件事</button>'
  }
  function reorder(){
   const box=find('#focusRows')
@@ -202,7 +230,7 @@ const Study=(()=>{
    const pool=focus(),order=[...box.children].map(n=>pool.find(t=>t.id===n.dataset.id))
    if(order.length!==pool.length||order.some(i=>!i))return
    db.todo.todos=db.todo.todos.map(t=>pool.includes(t)?order.shift():t)
-   save();panel()
+   Todos.invalidateUndo?.();save();panel()
   }
   box.onkeydown=e=>{
    if(!e.target.closest('.gripTask')||!['ArrowUp','ArrowDown'].includes(e.key))return
@@ -265,6 +293,7 @@ const Study=(()=>{
   if(!loaded||!live())return
   muted=!choice('effects',true)
   node.classList.toggle('still',muted)
+  document.body.classList.toggle('zxStill',muted)
   document.body.classList.toggle('evening',choice('night',false))
   find('.sunSwitch').setAttribute('aria-checked',lights())
   const lensButton=find('.bubble'),wasHidden=lensButton.hidden
@@ -274,10 +303,16 @@ const Study=(()=>{
   if(wasHidden&&!lensButton.hidden)lens.position()
  }
  function quickAdd(){
-  show('新增今日待办',field('title','任务名称','','required maxlength="150" autofocus placeholder="今天想做什么？"'),x=>{
+  const names=['',...db.todo.lists],hidden=new Set(db.todo.homeHidden)
+  const choices=names.map(n=>[n,(n||'收集箱')+(hidden.has(n)?' · 首页隐藏':'')])
+  show('新增今日待办',field('title','任务名称','','required maxlength="150" autofocus placeholder="今天想做什么？"')+
+   options('bucket','所属分类',choices,names.find(n=>!hidden.has(n))||''),x=>{
    if(!x.title.trim())return toast('请填写任务名称')
-   db.todo.todos.unshift({id:uid(),title:x.title.trim(),note:'',parent:'',folded:false,important:false,due:dayKey(Date.now()),done:0})
-   save();panel();closeD();find('#focusRows').scrollTop=0
+   if(db.todo.todos.length>=20000)return toast('清单已满，请先整理任务')
+   Todos.invalidateUndo?.()
+   db.todo.todos.unshift({...(x.bucket?{bucket:x.bucket}:{}),id:uid(),title:x.title.trim(),note:'',parent:'',folded:false,important:false,due:dayKey(Date.now()),done:0})
+   const saved=save();panel();closeD();find('#focusRows').scrollTop=0
+   if(saved&&hidden.has(x.bucket))toast('已添加至「'+(x.bucket||'收集箱')+'」，该分类在首页隐藏')
   },'添加')
  }
  function pick(){
@@ -328,6 +363,7 @@ const Study=(()=>{
   else if(act==='find')finder()
   else if(act==='pin')launchPin(el.dataset.v)
   else if(act==='pick')pick()
+  else if(act==='categories')pickCategories()
   else if(act==='add')quickAdd()
   else if(act==='check'){await Todos.load();Todos.studyToggle?.(id);tasks()}
   else if(act==='edit')Todos.open(id)

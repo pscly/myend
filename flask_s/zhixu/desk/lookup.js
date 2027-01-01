@@ -3,7 +3,8 @@
 let peek=null
 function search(initial=''){
  if(moving||held)return
- const normalize=s=>s.normalize('NFKC').toLowerCase().trim()
+ document.body.classList.toggle('zxStill',parent.document.body.classList.contains('zxStill'))
+ const {normalize,rank,has}=parent.deskBridge.searchText
  const byId=new Map(state.items.map(n=>[n.id,n])),paths=new Map([['desk','']])
  function folderPath(id){
   if(paths.has(id))return paths.get(id)
@@ -23,10 +24,10 @@ function search(initial=''){
   const container=paths.get(n.parent)
   const path=[container,group].filter(Boolean).join(' / ')
   const short=container.split(' / ').slice(-2).join(' / ')||group
-  return {n,path,short,title:normalize(n.name),body:normalize([n.url,n.text,n.tag,path,...(n.tasks||[]).map(task=>task.name)].join(' '))}
+  return {n,path,short,title:normalize(n.name),body:normalize([n.url,n.text,n.tag,path,...(n.tasks||[]).map(task=>task.name)].join('\n'))}
  })
  show('搜索快捷访问','<div class="lookup"><label class="query">'+ico('Search',19)+
-  '<input name="q" type="search" autocomplete="off" placeholder="搜索名称、网址、文件夹或备注" aria-label="搜索快捷访问" aria-controls="hits"></label>'+
+  '<input name="q" type="search" autocomplete="off" placeholder="搜名称、网址或拼音首字母" aria-label="搜索快捷访问" aria-controls="hits"></label>'+
   '<div class="matchSummary" role="status"></div><div id="hits"></div>'+
   '<div class="keyGuide"><span>↑ ↓ 选择</span><span>回车 打开</span><span>⇧ 回车 定位</span><span>Esc 关闭</span></div></div>')
  const q=pop.querySelector('[name=q]'),hits=pop.querySelector('#hits'),summary=pop.querySelector('.matchSummary')
@@ -44,9 +45,12 @@ function search(initial=''){
   }
  }
  function update(){
-  const text=normalize(q.value),terms=text.split(/\s+/)
-  const rank=r=>r.title===text?0:r.title.startsWith(text)?1:r.title.includes(text)?2:3
-  const found=text?index.filter(r=>terms.every(t=>r.title.includes(t)||r.body.includes(t))).sort((a,b)=>rank(a)-rank(b)):index
+  const text=normalize(q.value).trim(),terms=text.split(/\s+/)
+  const found=text?index.filter(r=>terms.every(t=>has(r.title,t)||has(r.body,t))):index
+  if(text){
+   for(const r of found)r.score=rank(r.title,text)
+   found.sort((a,b)=>a.score-b.score)
+  }
   const items=found.slice(0,80)
   summary.textContent=(text?'找到 '+found.length+' 项':'全部快捷访问 · '+index.length)+(found.length>80?'，仅显示前 80 项':'')
   hits.innerHTML=items.map(({n,path,short})=>'<div class="hit"><button type="button" class="result" data-a="visitHit" data-v="'+n.id+'">'+
@@ -59,6 +63,7 @@ function search(initial=''){
  q.oninput=update
  q.onkeydown=e=>{
   if(e.isComposing)return
+  if(e.key==='Escape'){e.preventDefault();pop.close();return}
   if(e.key==='ArrowDown'||e.key==='ArrowUp'){
    e.preventDefault()
    if(hits.querySelector('.hit'))choose(selected+(e.key==='ArrowDown'?1:-1))

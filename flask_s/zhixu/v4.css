@@ -105,3 +105,12 @@ dialog .calBox{grid-template-columns:1fr}
  .v4-bar .avatar{margin-left:0}
  .v4-bar button svg{height:16px;width:16px}
 }
+#modal.finder form,#modal:has(.focusPicker) form{grid-template-columns:minmax(0,1fr)}
+#modal.finder #hits{height:min(43svh,388px,var(--rows,388px));scrollbar-width:thin}
+#modal.finder .fastBox{border-radius:14px;border-color:var(--line)}
+#modal.finder .fastBox:focus-within,.heading .search:focus-within{border-color:var(--accent);box-shadow:0 0 0 4px var(--soft)}
+#modal.finder .fastBox input{min-width:0}
+#modal.finder #hits>small{display:block;margin:12% auto;text-align:center;max-width:100%;white-space:normal}
+#modal.finder #hits .current{box-shadow:inset 3px 0 var(--accent)}
+#modal.finder #hits :is(a,button){border-radius:11px}
+#modal.finder #hits svg{flex:none}

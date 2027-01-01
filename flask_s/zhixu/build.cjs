@@ -4,7 +4,7 @@ let sprites=[...new Set(names)].filter(n=>icons[n]).map(n=>'<symbol id="ic'+n+'"
 const asset=path=>{if(!fs.existsSync(path))throw Error(path);return path}
 const houArt=Array.from({length:72},(_,i)=>asset('hou/'+i+'.webp'))
 if(new Set(houArt.map(path=>fs.readFileSync(path).toString('base64'))).size!==72)throw Error('缺少独立候景')
-const css=read('main.css')+read('design/office.txt').split('</style>')[0].replace('<style>','')+read('office.css')+read('solar.css')+read('notes.css')+read('v4.css')+read('board.css')+read('grid.css')+read('icons.css')+read('sync.css')+read('brand.css')+read('canvas.css')+read('todos.css')+read('desk/bridge.css')+read('modules.css')+read('notebook.css')
+const css=read('main.css')+read('design/office.txt').split('</style>')[0].replace('<style>','')+read('office.css')+read('solar.css')+read('notes.css')+read('v4.css')+read('board.css')+read('grid.css')+read('icons.css')+read('sync.css')+read('brand.css')+read('canvas.css')+read('todos.css')+read('desk/bridge.css')+read('motion.css')+read('modules.css')+read('notebook.css')
 const themes=[0,1,2,3].map(n=>{
  let src=read(n===2?'design/seasons.txt':'design/neon'+n+'.txt')
  if(!src.includes('</style>'))return '<div>预览中</div>'
@@ -20,8 +20,8 @@ const blank=read('design/blank.html')
 const crypto=require('node:crypto')
 const digest=data=>crypto.createHash('sha256').update(data).digest('hex').slice(0,16)
 const image=path=>('/_zx/'+path.replace('.webp','-'+digest(fs.readFileSync(path))+'.webp'))
-// Existing v1.0.5 tabs may request their lazy task editor after rollout.
-const generated=new Set(['tasks-5074a6761ea035d0.js'])
+// Keep lazy resources used by open v1.0.5 and v1.3.1 tabs.
+const generated=new Set(['tasks-5074a6761ea035d0.js','tasks-1ac29566237f1c30.js','desk-e4954c0daac472af.html','book-2d800220b16ad34a.js'])
 fs.mkdirSync('bundles',{recursive:true})
 function bundle(name,ext,content){
  const file=name+'-'+digest(content)+'.'+ext
@@ -30,7 +30,7 @@ function bundle(name,ext,content){
  return '/_zx/'+file
 }
 const study=require('./study-build.cjs')
-const app=[
+const app=require('./search-build.cjs')(read)+'\n;'+[
  'solar.js','main.js','office.js','location.js','phenology.js','seasons.js','v4.js',
  'board.js','move.js','grid.js','spaces.js','icons.js','journal.js','preferences.js',
  'canvas.js','task-core.js','desk/account.js','desk/bridge.js','sync.js','modules.js','note-entry.js'

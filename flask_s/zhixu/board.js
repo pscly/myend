@@ -68,7 +68,7 @@ function results(){if(pageId==='home')return
  const p=page(),dest=$('#results')
  let out=''
  if(q){
-  if(includesText("待办 清单 todo",q))out+=btn("tasks","待办","ListChecks","pageResult")
+  if(includesText("待办 今日待办 清单 分类 todo",q))out+=btn("tasks","待办","ListChecks","pageResult")
   for(const hit of Todos.search(q))out+=btn('findTodo',hit.title,'ListChecks','pageResult',hit.key)
   for(const s of spaces()){const hits=s.items.filter(i=>matchItem(i,q));if(hits.length||includesText(s.name,q))out+=companyEntry(s,hits.length)}
   for(const x of db.pages){

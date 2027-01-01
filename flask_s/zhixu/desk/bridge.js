@@ -62,6 +62,7 @@ function launchPin(id){
  loadDesk(open)
 }
 window.deskBridge={
+ searchText:TextSearch,
  coverWheelTail,
  home:()=>{up();$('#down').focus({preventScroll:true})},
  dismiss(){mixFrame.classList.remove('atCover');document.body.classList.remove('hasSheet');mixFrame.hidden=pageId!=='home'},

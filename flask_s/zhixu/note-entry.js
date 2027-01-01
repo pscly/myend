@@ -65,5 +65,11 @@ const NoteEntry=(()=>{
     addEventListener('hashchange',jump)
     jump()
   }
-  return {start,present,search:str=>!host.hidden&&book?.search(str)}
+  function find(query){
+    legacy=false
+    if(!host.hidden&&book?.search(query)){goPage('notes');return}
+    target={query}
+    goPage('notes')
+  }
+  return {start,present,find,search:str=>!host.hidden&&book?.search(str)}
 })()
